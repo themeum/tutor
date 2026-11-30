@@ -108,22 +108,6 @@ class TableManager {
 
 		return apply_filters( 'tutor_database_tables', $table_names );
 	}
-	/**
-	 * Create or update a single table using dbDelta.
-	 *
-	 * @since 4.3.0
-	 *
-	 * @param string $schema CREATE TABLE SQL statement.
-	 *
-	 * @return void
-	 */
-	public static function create_table( string $schema ): void {
-		if ( ! function_exists( 'dbDelta' ) ) {
-			require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-		}
-
-		dbDelta( $schema );
-	}
 
 	/**
 	 * Create only the Core tables.
