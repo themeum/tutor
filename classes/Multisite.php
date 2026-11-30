@@ -57,8 +57,6 @@ class Multisite {
 				/**
 				 * Action fired after a subsite is initialized with Tutor LMS.
 				 *
-				 * @since 4.3.0
-				 *
 				 * @param int      $blog_id Blog ID.
 				 * @param \WP_Site $site    Site instance.
 				 */
@@ -81,8 +79,6 @@ class Multisite {
 
 		/**
 		 * Filter whether to drop Tutor tables when a subsite is deleted.
-		 *
-		 * @since 4.3.0
 		 *
 		 * @param bool $should_drop Whether to drop tables. Default true.
 		 * @param int  $blog_id     Blog ID being deleted.
