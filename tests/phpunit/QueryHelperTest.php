@@ -836,6 +836,48 @@ class QueryHelperTest extends \WP_UnitTestCase {
 	}
 
 	/**
+	 * Test prepare_table_name preserves table aliases and applies base prefix for global tables.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @return void
+	 */
+	public function test_prepare_table_name_with_alias_multisite() {
+		global $wpdb;
+
+		$orig_prefix      = $wpdb->prefix;
+		$orig_base_prefix = $wpdb->base_prefix;
+
+		try {
+			$wpdb->base_prefix = 'tms_';
+			$wpdb->prefix      = 'tms_2_';
+
+			// Global tables with alias must use base_prefix.
+			$this->assertSame( 'tms_users u', QueryHelper::prepare_table_name( 'users u' ) );
+			$this->assertSame( 'tms_users u', QueryHelper::prepare_table_name( 'tms_users u' ) );
+			$this->assertSame( 'tms_users u', QueryHelper::prepare_table_name( 'tms_2_users u' ) );
+			$this->assertSame( 'tms_users AS u', QueryHelper::prepare_table_name( 'users AS u' ) );
+			$this->assertSame( 'tms_users AS u', QueryHelper::prepare_table_name( 'tms_users AS u' ) );
+			$this->assertSame( 'tms_usermeta um', QueryHelper::prepare_table_name( 'tms_usermeta um' ) );
+
+			// Site-specific tables with alias must use site prefix.
+			$this->assertSame( 'tms_2_posts p', QueryHelper::prepare_table_name( 'posts p' ) );
+			$this->assertSame( 'tms_2_posts p', QueryHelper::prepare_table_name( 'tms_2_posts p' ) );
+			$this->assertSame( 'tms_2_posts AS p', QueryHelper::prepare_table_name( 'posts AS p' ) );
+
+			// Custom tables starting with global table names with alias are NOT global tables.
+			$this->assertSame( 'tms_2_users_backup ub', QueryHelper::prepare_table_name( 'users_backup ub' ) );
+
+			// Empty or whitespace-only table names return empty string.
+			$this->assertSame( '', QueryHelper::prepare_table_name( '' ) );
+			$this->assertSame( '', QueryHelper::prepare_table_name( '   ' ) );
+		} finally {
+			$wpdb->prefix      = $orig_prefix;
+			$wpdb->base_prefix = $orig_base_prefix;
+		}
+	}
+
+	/**
 	 * Test get_table_prefix.
 	 *
 	 * @since 4.3.0

@@ -9,6 +9,8 @@
 
 namespace Tutor\Helpers;
 
+use Tutor\Core\DB;
+
 /**
  * Do the common db operations through helper methods.
  *
@@ -1398,22 +1400,7 @@ class QueryHelper {
 	 * @return string
 	 */
 	public static function prepare_table_name( string $table_name ) {
-		global $wpdb;
-
-		// Remove an existing prefix (site prefix first).
-		foreach ( array_unique( array( $wpdb->prefix, $wpdb->base_prefix ) ) as $prefix ) {
-			if ( '' !== $prefix && 0 === strpos( $table_name, $prefix ) ) {
-				$table_name = substr( $table_name, strlen( $prefix ) );
-				break;
-			}
-		}
-
-		// Global tables use the network base prefix.
-		if ( in_array( $table_name, $wpdb->tables( 'global', false ), true ) ) {
-			return $wpdb->base_prefix . $table_name;
-		}
-
-		return $wpdb->prefix . $table_name;
+		return DB::prepare_table_name( $table_name );
 	}
 
 	/**

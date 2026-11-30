@@ -1443,6 +1443,48 @@ class DBTest extends \WP_UnitTestCase {
 	}
 
 	/**
+	 * Test DB::prepare_table_name preserves table aliases and applies base prefix for global tables.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @return void
+	 */
+	public function test_prepare_table_name_with_alias_multisite() {
+		global $wpdb;
+
+		$orig_prefix      = $wpdb->prefix;
+		$orig_base_prefix = $wpdb->base_prefix;
+
+		try {
+			$wpdb->base_prefix = 'tms_';
+			$wpdb->prefix      = 'tms_2_';
+
+			// Global tables with alias must use base_prefix.
+			$this->assertSame( 'tms_users u', DB::prepare_table_name( 'users u' ) );
+			$this->assertSame( 'tms_users u', DB::prepare_table_name( 'tms_users u' ) );
+			$this->assertSame( 'tms_users u', DB::prepare_table_name( 'tms_2_users u' ) );
+			$this->assertSame( 'tms_users AS u', DB::prepare_table_name( 'users AS u' ) );
+			$this->assertSame( 'tms_users AS u', DB::prepare_table_name( 'tms_users AS u' ) );
+			$this->assertSame( 'tms_usermeta um', DB::prepare_table_name( 'tms_usermeta um' ) );
+
+			// Site-specific tables with alias must use site prefix.
+			$this->assertSame( 'tms_2_posts p', DB::prepare_table_name( 'posts p' ) );
+			$this->assertSame( 'tms_2_posts p', DB::prepare_table_name( 'tms_2_posts p' ) );
+			$this->assertSame( 'tms_2_posts AS p', DB::prepare_table_name( 'posts AS p' ) );
+
+			// Custom tables starting with global table names with alias are NOT global tables.
+			$this->assertSame( 'tms_2_users_archive ua', DB::prepare_table_name( 'users_archive ua' ) );
+
+			// Empty or whitespace-only table names return empty string.
+			$this->assertSame( '', DB::prepare_table_name( '' ) );
+			$this->assertSame( '', DB::prepare_table_name( '   ' ) );
+		} finally {
+			$wpdb->prefix      = $orig_prefix;
+			$wpdb->base_prefix = $orig_base_prefix;
+		}
+	}
+
+	/**
 	 * Test DB::table() query generation under multisite conditions.
 	 *
 	 * @since 4.3.0

@@ -2096,22 +2096,30 @@ class DB {
 	 * @return string Prefixed table name.
 	 */
 	public static function prepare_table_name( string $table ): string {
-		$db = self::get_db();
+		$table = trim( $table );
+		if ( '' === $table ) {
+			return '';
+		}
+
+		$db    = self::get_db();
+		$parts = preg_split( '/\s+/', $table, 2 );
+		$name  = $parts[0];
+		$alias = isset( $parts[1] ) ? ' ' . $parts[1] : '';
 
 		// Remove an existing prefix (site prefix first).
 		foreach ( array_unique( array( $db->prefix, $db->base_prefix ) ) as $prefix ) {
-			if ( '' !== $prefix && 0 === strpos( $table, $prefix ) ) {
-				$table = substr( $table, strlen( $prefix ) );
+			if ( '' !== $prefix && 0 === strpos( $name, $prefix ) ) {
+				$name = substr( $name, strlen( $prefix ) );
 				break;
 			}
 		}
 
 		// Global tables use the network base prefix.
-		if ( in_array( $table, $db->tables( 'global', false ), true ) ) {
-			return $db->base_prefix . $table;
+		if ( in_array( $name, $db->tables( 'global', false ), true ) ) {
+			return $db->base_prefix . $name . $alias;
 		}
 
-		return $db->prefix . $table;
+		return $db->prefix . $name . $alias;
 	}
 
 	/**
