@@ -14,6 +14,8 @@ defined( 'ABSPATH' ) || exit;
 
 use Tutor\Core\DB;
 use Tutor\Database\Tables\CouponUsagesTable;
+use Tutor\Database\Tables\OrderItemmetaTable;
+use Tutor\Database\Tables\SchedulerTable;
 use Tutor\Ecommerce\CartController;
 use Tutor\Ecommerce\CheckoutController;
 
@@ -235,44 +237,14 @@ class Upgrader {
 				$wpdb->query( "ALTER TABLE {$order_table} ADD COLUMN pre_tax_price DECIMAL(13, 2) NOT NULL AFTER subtotal_price" ); //phpcs:ignore
 			}
 
-			$charset_collate = $wpdb->get_charset_collate();
-			$scheduler_table = DB::has_table( $wpdb->prefix . 'tutor_scheduler' );
-			$item_meta_table = DB::has_table( $wpdb->prefix . 'tutor_order_itemmeta' );
-
 			// Create tutor_scheduler table.
-			if ( ! $scheduler_table ) {
-				$table_schema = "CREATE TABLE {$wpdb->prefix}tutor_scheduler (
-					id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-					type VARCHAR(50) NOT NULL COMMENT 'Type of schedule, e.g., gift, email, reminder',
-					reference_id VARCHAR(255) NOT NULL COMMENT 'Unique reference id, token, etc',
-					scheduled_at_gmt DATETIME NOT NULL COMMENT 'When the action should be executed',
-					status VARCHAR(255) NOT NULL DEFAULT 'processing',
-					payload LONGTEXT,
-					created_at_gmt DATETIME,
-					updated_at_gmt DATETIME,
-					scheduled_by BIGINT UNSIGNED COMMENT 'User who scheduled the action',
-					scheduled_for BIGINT UNSIGNED COMMENT 'Target user of the scheduled action',
-					PRIMARY KEY (id),
-					KEY idx_context_status (type, status),
-					KEY idx_status (status),
-					KEY idx_scheduled_at_gmt (scheduled_at_gmt)
-				) $charset_collate;";
-				dbDelta( $table_schema );
+			if ( ! SchedulerTable::exists() ) {
+				SchedulerTable::create();
 			}
 
 			// Create order_item_meta table.
-			if ( ! $item_meta_table ) {
-				$item_meta_table = "CREATE TABLE {$wpdb->prefix}tutor_order_itemmeta (
-				id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
-				item_id BIGINT(20) UNSIGNED NOT NULL,
-				meta_key VARCHAR(255) NOT NULL,
-				meta_value LONGTEXT NOT NULL,
-				PRIMARY KEY (id),
-				KEY item_id (item_id),
-				KEY meta_key (meta_key),
-				CONSTRAINT fk_tutor_itemmeta FOREIGN KEY (item_id) REFERENCES {$wpdb->prefix}tutor_order_items(id) ON DELETE CASCADE
-			) $charset_collate;";
-				dbDelta( $item_meta_table );
+			if ( ! OrderItemmetaTable::exists() ) {
+				OrderItemmetaTable::create();
 			}
 
 			// Check if the column already exists.
