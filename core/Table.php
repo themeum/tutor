@@ -103,6 +103,10 @@ abstract class Table {
 			require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 		}
 
+		// Avoid foreign key errors: dbDelta() cannot add FOREIGN KEY constraints
+		// to existing tables, so include them only when creating new tables.
+		$include_constraints = $include_constraints && ! static::exists();
+
 		dbDelta( static::get_schema( $include_constraints ) );
 	}
 
