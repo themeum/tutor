@@ -2419,4 +2419,18 @@ class DB {
 	public static function reset_transaction_state(): void {
 		self::$transaction_level = 0;
 	}
+
+	/**
+	 * Get valid sort order.
+	 *
+	 * @since 4.2.4
+	 *
+	 * @param string $order order.
+	 *
+	 * @return string
+	 */
+	public static function get_valid_sort_order( string $order ) {
+		return 'ASC' === strtoupper( $order ) ? 'ASC' : 'DESC';
+	}
+
 }
