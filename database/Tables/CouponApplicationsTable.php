@@ -45,7 +45,8 @@ class CouponApplicationsTable extends Table {
 		$constraints = '';
 		if ( $include_constraints ) {
 			$fk_name     = static::fk_name( 'fk_tutor_coupon_application_coupon_code' );
-			$constraints = ",\n\t\t\tCONSTRAINT {$fk_name} FOREIGN KEY (coupon_code) REFERENCES {$coupons_table}(coupon_code) ON DELETE CASCADE";
+			$constraints = ",
+			CONSTRAINT {$fk_name} FOREIGN KEY (coupon_code) REFERENCES {$coupons_table}(coupon_code) ON DELETE CASCADE";
 		}
 
 		return "CREATE TABLE {$table} (

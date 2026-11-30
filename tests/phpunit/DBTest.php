@@ -1485,6 +1485,45 @@ class DBTest extends \WP_UnitTestCase {
 	}
 
 	/**
+	 * Test DB::has_table() and DB::has_column() support table names starting with digits.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @return void
+	 */
+	public function test_has_table_and_column_with_digit_prefixed_table() {
+		global $wpdb;
+
+		$orig_prefix      = $wpdb->prefix;
+		$orig_base_prefix = $wpdb->base_prefix;
+		$table_name       = '2fa_tutor_digit_test';
+
+		// WP_UnitTestCase rewrites CREATE/DROP TABLE to TEMPORARY, which SHOW TABLES LIKE hides.
+		remove_filter( 'query', array( $this, '_create_temporary_tables' ) );
+		remove_filter( 'query', array( $this, '_drop_temporary_tables' ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$wpdb->query( "CREATE TABLE IF NOT EXISTS `{$table_name}` (id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT, PRIMARY KEY (id))" );
+
+		try {
+			$wpdb->base_prefix = '2fa_';
+			$wpdb->prefix      = '2fa_';
+
+			$this->assertTrue( DB::is_valid_table_name( $table_name ) );
+			$this->assertTrue( DB::has_table( $table_name ) );
+			$this->assertTrue( DB::has_table( 'tutor_digit_test' ) );
+			$this->assertTrue( DB::has_column( $table_name, 'id' ) );
+			$this->assertFalse( DB::has_column( $table_name, 'non_existent' ) );
+		} finally {
+			$wpdb->prefix      = $orig_prefix;
+			$wpdb->base_prefix = $orig_base_prefix;
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$wpdb->query( "DROP TABLE IF EXISTS `{$table_name}`" );
+			add_filter( 'query', array( $this, '_create_temporary_tables' ) );
+			add_filter( 'query', array( $this, '_drop_temporary_tables' ) );
+		}
+	}
+
+	/**
 	 * Test DB::table() query generation under multisite conditions.
 	 *
 	 * @since 4.3.0

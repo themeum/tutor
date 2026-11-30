@@ -1986,6 +1986,22 @@ class DB {
 	}
 
 	/**
+	 * Validate a SQL table name identifier (allows leading digits, e.g. '2fa_posts').
+	 *
+	 * WordPress allows table prefixes starting with digits (`wpdb::set_prefix()`
+	 * permits `[a-z0-9_]`), so table name validation must accept leading digits.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param string $table_name Table name to validate.
+	 *
+	 * @return bool True if valid.
+	 */
+	public static function is_valid_table_name( string $table_name ): bool {
+		return (bool) preg_match( '/^[A-Za-z0-9_]+$/', $table_name );
+	}
+
+	/**
 	 * Check whether a comparison operator is supported.
 	 *
 	 * @since 4.2.0
@@ -2239,7 +2255,7 @@ class DB {
 
 		// Check prefixed table name first.
 		$prefixed = self::prepare_table_name( $table );
-		if ( self::is_valid_identifier( $prefixed ) && self::table_exists_in_db( $prefixed ) ) {
+		if ( self::is_valid_table_name( $prefixed ) && self::table_exists_in_db( $prefixed ) ) {
 			return $prefixed;
 		}
 

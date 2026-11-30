@@ -45,7 +45,8 @@ class OrdermetaTable extends Table {
 		$constraints = '';
 		if ( $include_constraints ) {
 			$fk_name     = static::fk_name( 'fk_tutor_ordermeta_order_id' );
-			$constraints = ",\n\t\t\tCONSTRAINT {$fk_name} FOREIGN KEY (order_id) REFERENCES {$orders_table}(id) ON DELETE CASCADE";
+			$constraints = ",
+			CONSTRAINT {$fk_name} FOREIGN KEY (order_id) REFERENCES {$orders_table}(id) ON DELETE CASCADE";
 		}
 
 		return "CREATE TABLE {$table} (
