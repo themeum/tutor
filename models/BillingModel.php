@@ -97,33 +97,32 @@ class BillingModel {
 		 * It is checked by validate_billing_location().
 		 */
 		$rules = array(
-			'billing_first_name' => 'required',
-			'billing_last_name'  => 'required',
-			'billing_email'      => 'required|email',
+			'billing_first_name' => array( 'required' ),
+			'billing_last_name'  => array( 'required' ),
+			'billing_email'      => array( 'required', 'email' ),
 		);
 
-		foreach ( array( 'billing_phone', 'billing_zip_code', 'billing_address', 'billing_country', 'billing_city' ) as $field ) {
-			$rules[ $field ] = Settings::is_billing_field_required( $field ) ? 'required' : '';
+		// The keys are field names, the values are option keys.
+		foreach ( array_keys( Settings::get_configurable_billing_fields() ) as $field ) {
+			if ( 'billing_state' === $field ) {
+				continue;
+			}
+
+			// An optional field may be left out of the request, so check its format only when it is sent.
+			$rules[ $field ] = Settings::is_billing_field_required( $field ) ? array( 'required' ) : array( 'if_input' );
 		}
 
-		return $rules;
-	}
+		foreach ( self::get_field_formats() as $field => $format ) {
+			if ( isset( $rules[ $field ] ) ) {
+				$rules[ $field ][] = 'regex:/^(' . $format['pattern'] . ')?$/u';
+			}
+		}
 
-	/**
-	 * Get the billing fields that are required by the current settings.
-	 *
-	 * @since 4.3.0
-	 *
-	 * @return string[]
-	 */
-	public function get_active_required_fields() {
-		return array_values(
-			array_filter(
-				$this->required_fields,
-				function ( $field ) {
-					return Settings::is_billing_field_required( $field );
-				}
-			)
+		return array_map(
+			function ( $field_rules ) {
+				return implode( '|', $field_rules );
+			},
+			$rules
 		);
 	}
 
@@ -142,20 +141,18 @@ class BillingModel {
 	 */
 	public function validate_billing_location( string $country, string $state ): array {
 		// An optional country may be left empty, but then a state makes no sense.
-		if ( '' === $country && ! Settings::is_billing_field_required( 'billing_country' ) ) {
-			return '' === $state ? array() : array( __( 'Invalid state', 'tutor' ) );
+		if ( empty( $country ) && ! Settings::is_billing_field_required( 'billing_country' ) ) {
+			return empty( $state ) ? array() : array( __( 'Invalid Country for the given state', 'tutor' ) );
 		}
 
 		$country_info = tutor_get_country_info_by_name( $country );
-
 		if ( ! $country_info ) {
 			return array( __( 'Invalid country', 'tutor' ) );
 		}
 
 		$state_names = array_column( $country_info['states'] ?? array(), 'name' );
-
 		// An optional state may be left empty.
-		if ( '' === $state && ! Settings::is_billing_field_required( 'billing_state' ) ) {
+		if ( empty( $state ) && ! Settings::is_billing_field_required( 'billing_state' ) ) {
 			return array();
 		}
 
@@ -338,7 +335,7 @@ class BillingModel {
 
 		foreach ( self::get_field_formats() as $field => $format ) {
 			$value = trim( (string) ( $data[ $field ] ?? '' ) );
-			if ( '' === $value ) {
+			if ( empty( $value ) ) {
 				continue;
 			}
 
@@ -396,5 +393,23 @@ class BillingModel {
 		 * @param array $formats Field name => array( 'pattern' => string, 'message' => string ).
 		 */
 		return apply_filters( 'tutor_billing_field_formats', $formats );
+	}
+
+	/**
+	 * Get the billing fields that are required by the current settings.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @return string[]
+	 */
+	public function get_active_required_fields() {
+		return array_values(
+			array_filter(
+				$this->required_fields,
+				function ( $field ) {
+					return Settings::is_billing_field_required( $field );
+				}
+			)
+		);
 	}
 }

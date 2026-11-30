@@ -27,14 +27,11 @@ use Tutor\Ecommerce\BillingController;
 use Tutor\Ecommerce\Settings;
 use TUTOR\Icon;
 
-$show_close_button   = $show_close_button ?? false;
-$close_action        = $close_action ?? 'editBilling = false';
-$country_options     = $country_options ?? array();
-$initial_states      = $initial_states ?? array();
-$required = array();
-foreach ( array( 'billing_phone', 'billing_country', 'billing_state', 'billing_city', 'billing_zip_code', 'billing_address' ) as $billing_field ) {
-	$required[ $billing_field ] = Settings::is_billing_field_required( $billing_field );
-}
+$show_close_button = $show_close_button ?? false;
+$close_action      = $close_action ?? 'editBilling = false';
+$country_options   = $country_options ?? array();
+$initial_states    = $initial_states ?? array();
+$required          = Settings::get_required_billing_fields();
 ?>
 
 <?php if ( $show_close_button ) : ?>

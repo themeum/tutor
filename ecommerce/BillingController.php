@@ -267,8 +267,8 @@ class BillingController extends BaseController {
 			'billing_email'      => 'required|email',
 		);
 
-		foreach ( array_keys( Settings::get_configurable_billing_fields() ) as $field ) {
-			$validation_rules[ $field ] = Settings::is_billing_field_required( $field ) ? 'required' : '';
+		foreach ( Settings::get_required_billing_fields() as $field => $is_required ) {
+			$validation_rules[ $field ] = $is_required ? 'required' : '';
 		}
 
 		// Countries without states have nothing to select.

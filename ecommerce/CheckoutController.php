@@ -640,17 +640,13 @@ class CheckoutController {
 
 		$validation = ValidationHelper::validate( $validation_rules, $request );
 
-		foreach ( BillingModel::validate_field_formats( $request ) as $field_errors ) {
-			array_push( $errors, ...$field_errors );
-		}
-
 		if ( $validation->success ) {
 			// Validate the billing country and state to prevent tax reduction abuse.
 			$errors = array_merge(
 				$errors,
 				$this->billing_model->validate_billing_location(
-					$request['billing_country'],
-					$request['billing_state']
+					$request['billing_country'] ?? '',
+					$request['billing_state'] ?? ''
 				)
 			);
 

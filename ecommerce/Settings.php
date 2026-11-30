@@ -556,28 +556,32 @@ class Settings {
 	}
 
 	/**
-	 * Check whether the billing address field is required.
+	 * Check whether a billing field is required.
+	 *
+	 * First name, last name and email are always required. The other fields
+	 * follow their "Billing Address Configuration" setting.
 	 *
 	 * @since 4.3.0
 	 *
+	 * @param string $field Billing field name, such as billing_city.
+	 *
 	 * @return boolean
 	 */
-	public static function is_billing_address_required() {
-		$is_required = (bool) tutor_utils()->get_option( OptionKeys::IS_BILLING_ADDRESS_REQUIRED, true );
+	public static function is_billing_field_required( string $field ) {
+		if ( in_array( $field, array( 'billing_first_name', 'billing_last_name', 'billing_email' ), true ) ) {
+			return true;
+		}
 
-		/**
-		 * Filters whether the billing address field is required.
-		 *
-		 * @since 4.3.0
-		 *
-		 * @param bool $is_required Whether the billing address is required.
-		 */
-		return (bool) apply_filters( 'tutor_is_billing_address_required', $is_required );
+		$fields = self::get_configurable_billing_fields();
+		if ( isset( $fields[ $field ] ) ) {
+			return (bool) tutor_utils()->get_option( $fields[ $field ], true );
+		}
+
+		return false;
 	}
 
 	/**
-	 * Billing fields whose required state is controlled by a setting,
-	 * mapped to their option key.
+	 * Billing fields whose required state is controlled by a setting, mapped to their option key.
 	 *
 	 * @since 4.3.0
 	 *
@@ -594,37 +598,14 @@ class Settings {
 		);
 	}
 
-	/**
-	 * Check whether a billing field is required.
-	 *
-	 * First name, last name and email are always required. The other fields
-	 * follow their "Billing Address Configuration" setting.
-	 *
-	 * @since 4.3.0
-	 *
-	 * @param string $field Billing field name, such as billing_city.
-	 *
-	 * @return boolean
-	 */
-	public static function is_billing_field_required( string $field ) {
-		$fields = self::get_configurable_billing_fields();
+	public static function get_required_billing_fields() {
+		$required_fields             = array();
+		$configurable_billing_fields = array_keys( self::get_configurable_billing_fields() );
 
-		if ( ! isset( $fields[ $field ] ) ) {
-			$is_required = in_array( $field, array( 'billing_first_name', 'billing_last_name', 'billing_email' ), true );
-		} elseif ( 'billing_address' === $field ) {
-			$is_required = self::is_billing_address_required();
-		} else {
-			$is_required = (bool) tutor_utils()->get_option( $fields[ $field ], true );
+		foreach ( $configurable_billing_fields as $billing_field ) {
+			$required_fields[ $billing_field ] = self::is_billing_field_required( $billing_field );
 		}
 
-		/**
-		 * Filters whether a billing field is required.
-		 *
-		 * @since 4.3.0
-		 *
-		 * @param bool   $is_required Whether the field is required.
-		 * @param string $field       Billing field name.
-		 */
-		return (bool) apply_filters( 'tutor_is_billing_fields_required', $is_required, $field );
+		return $required_fields;
 	}
 }
