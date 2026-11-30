@@ -15,7 +15,7 @@ namespace Tutor\Database;
 
 defined( 'ABSPATH' ) || exit;
 
-use Tutor\Core\Table;
+use Tutor\Database\Tables\Table;
 use Tutor\Database\Tables\QuizAttemptsTable;
 use Tutor\Database\Tables\QuizAttemptAnswersTable;
 use Tutor\Database\Tables\QuizQuestionsTable;

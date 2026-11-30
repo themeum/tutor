@@ -47,7 +47,7 @@ class CartsTable extends Table {
 		$constraints = '';
 		if ( $include_constraints ) {
 			$fk_user     = static::fk_name( 'fk_tutor_cart_user_id' );
-			$constraints = ", CONSTRAINT {$fk_user} FOREIGN KEY (user_id) REFERENCES {$users_table}(ID) ON DELETE CASCADE";
+			$constraints = ",\n\t\t\tCONSTRAINT {$fk_user} FOREIGN KEY (user_id) REFERENCES {$users_table}(ID) ON DELETE CASCADE";
 		}
 
 		return "CREATE TABLE {$table} (

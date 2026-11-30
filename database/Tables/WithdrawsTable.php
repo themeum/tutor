@@ -41,7 +41,7 @@ class WithdrawsTable extends Table {
 		$table   = static::get_name();
 		$collate = static::get_charset_collate();
 
-		return "CREATE TABLE IF NOT EXISTS {$table} (
+		return "CREATE TABLE {$table} (
 			withdraw_id bigint(20) NOT NULL AUTO_INCREMENT,
 			user_id bigint(20) DEFAULT NULL,
 			amount decimal(16,2) DEFAULT NULL,

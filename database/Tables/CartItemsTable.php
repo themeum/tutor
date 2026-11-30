@@ -59,7 +59,7 @@ class CartItemsTable extends Table {
 			cart_id BIGINT(20) UNSIGNED NOT NULL,
 			course_id BIGINT(20) UNSIGNED NOT NULL,
 			item_type VARCHAR(255),
-			item_details JSON,
+			item_details LONGTEXT,
 			PRIMARY KEY (id),
 			KEY cart_id (cart_id),
 			KEY course_id (course_id){$constraints}

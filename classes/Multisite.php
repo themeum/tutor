@@ -33,6 +33,7 @@ class Multisite {
 
 		add_action( 'wp_initialize_site', array( $this, 'on_initialize_site' ), 10, 2 );
 		add_action( 'wp_uninitialize_site', array( $this, 'on_uninitialize_site' ), 5 );
+		add_action( 'init', array( $this, 'maybe_provision_current_site' ), 1 );
 		add_action( 'init', array( $this, 'ensure_admin_capabilities' ) );
 	}
 
@@ -99,23 +100,36 @@ class Multisite {
 	}
 
 	/**
-	 * Network activation runner to provision all existing sites in network.
+	 * Network activation runner.
+	 *
+	 * Provisions the current site immediately; remaining subsites are lazily
+	 * provisioned on their first request via {@see maybe_provision_current_site()}
+	 * to avoid timeouts on large networks.
 	 *
 	 * @since 4.3.0
 	 *
 	 * @return void
 	 */
 	public static function activate_network(): void {
-		$site_ids = get_sites(
-			array(
-				'fields' => 'ids',
-				'number' => 0,
-			)
-		);
+		self::provision_site();
+	}
 
-		foreach ( $site_ids as $blog_id ) {
-			self::run_in_site( (int) $blog_id, array( __CLASS__, 'provision_site' ) );
+	/**
+	 * Lazily provision the current subsite if Tutor has not been initialized on it yet.
+	 *
+	 * Covers existing subsites after network activation as well as sites created
+	 * while the plugin was inactive.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @return void
+	 */
+	public function maybe_provision_current_site(): void {
+		if ( wp_installing() || get_option( 'tutor_version' ) ) {
+			return;
 		}
+
+		self::provision_site();
 	}
 
 	/**

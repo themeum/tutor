@@ -53,7 +53,13 @@ abstract class Table {
 	 * @return string
 	 */
 	public static function get_name(): string {
-		return DB::prepare_table_name( static::$table );
+		global $wpdb;
+
+		if ( in_array( static::$table, $wpdb->tables( 'global', false ), true ) ) {
+			return $wpdb->base_prefix . static::$table;
+		}
+
+		return $wpdb->prefix . static::$table;
 	}
 
 	/**

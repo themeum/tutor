@@ -257,7 +257,7 @@ class Upgrader {
 				$is_type_column_exists   = DB::has_column( $cart_item_table, $type_column );
 
 				if ( ! $is_detail_column_exists ) {
-					$wpdb->query( "ALTER TABLE {$cart_item_table} ADD {$detail_column} JSON AFTER course_id" );
+					$wpdb->query( "ALTER TABLE {$cart_item_table} ADD {$detail_column} LONGTEXT AFTER course_id" );
 				}
 
 				if ( ! $is_type_column_exists ) {
