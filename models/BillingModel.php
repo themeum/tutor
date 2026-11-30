@@ -102,28 +102,19 @@ class BillingModel {
 			'billing_email'      => array( 'required', 'email' ),
 		);
 
-		// The keys are field names, the values are option keys.
-		foreach ( array_keys( Settings::get_configurable_billing_fields() ) as $field ) {
-			if ( 'billing_state' === $field ) {
-				continue;
+		foreach ( Settings::get_required_billing_fields() as $field => $is_required ) {
+			if ( 'billing_state' !== $field ) {
+				$rules[ $field ] = $is_required ? 'required' : 'if_input';
 			}
-
-			// An optional field may be left out of the request, so check its format only when it is sent.
-			$rules[ $field ] = Settings::is_billing_field_required( $field ) ? array( 'required' ) : array( 'if_input' );
 		}
 
 		foreach ( self::get_field_formats() as $field => $format ) {
 			if ( isset( $rules[ $field ] ) ) {
-				$rules[ $field ][] = 'regex:/^(' . $format['pattern'] . ')?$/u';
+				$rules[ $field ] .= '|regex:/^(' . $format['pattern'] . ')?$/u';
 			}
 		}
 
-		return array_map(
-			function ( $field_rules ) {
-				return implode( '|', $field_rules );
-			},
-			$rules
-		);
+		return $rules;
 	}
 
 	/**

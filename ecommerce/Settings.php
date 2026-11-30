@@ -599,13 +599,9 @@ class Settings {
 	}
 
 	public static function get_required_billing_fields() {
-		$required_fields             = array();
-		$configurable_billing_fields = array_keys( self::get_configurable_billing_fields() );
-
-		foreach ( $configurable_billing_fields as $billing_field ) {
-			$required_fields[ $billing_field ] = self::is_billing_field_required( $billing_field );
-		}
-
-		return $required_fields;
+		return array_map(
+			fn( $option_key ) => (bool) tutor_utils()->get_option( $option_key, true ),
+			self::get_configurable_billing_fields()
+		);
 	}
 }
