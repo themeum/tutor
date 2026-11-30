@@ -13,7 +13,6 @@ namespace Tutor\Database\Tables;
 defined( 'ABSPATH' ) || exit;
 
 use Tutor\Core\DB;
-use Tutor\Core\Table;
 
 /**
  * Class CouponUsagesTable

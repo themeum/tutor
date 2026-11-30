@@ -12,8 +12,6 @@ namespace Tutor\Database\Tables;
 
 defined( 'ABSPATH' ) || exit;
 
-use Tutor\Core\Table;
-
 /**
  * Class OrdermetaTable
  *

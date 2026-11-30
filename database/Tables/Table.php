@@ -11,7 +11,9 @@
  * @since 4.3.0
  */
 
-namespace Tutor\Core;
+namespace Tutor\Database\Tables;
+
+use Tutor\Core\DB;
 
 defined( 'ABSPATH' ) || exit;
 
