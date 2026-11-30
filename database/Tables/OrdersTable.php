@@ -46,7 +46,7 @@ class OrdersTable extends Table {
 		return "CREATE TABLE {$table} (
 			id BIGINT(20) UNSIGNED AUTO_INCREMENT,
 			parent_id BIGINT(20) UNSIGNED DEFAULT 0,
-			transaction_id VARCHAR(255),
+			transaction_id VARCHAR(255) COMMENT 'Transaction id from payment gateway',
 			user_id BIGINT(20) UNSIGNED NOT NULL,
 			order_type VARCHAR(50) NOT NULL,
 			order_status VARCHAR(50) NOT NULL,
@@ -54,7 +54,7 @@ class OrdersTable extends Table {
 			subtotal_price DECIMAL(13, 2) NOT NULL,
 			pre_tax_price DECIMAL(13, 2) NOT NULL,
 			tax_type VARCHAR(50),
-			tax_rate DECIMAL(13, 2),
+			tax_rate DECIMAL(13, 2) COMMENT 'Tax percentage',
 			tax_amount DECIMAL(13, 2),
 			total_price DECIMAL(13, 2) NOT NULL,
 			net_payment DECIMAL(13, 2) NOT NULL,
