@@ -193,7 +193,7 @@ class Multisite {
 		switch_to_blog( $blog_id );
 		try {
 			$callback();
-		} catch ( \Exception $e ) {
+		} catch ( \Throwable $e ) {
 			error_log(
 				sprintf( 'Tutor: site initialization failed for blog ID %d: %s', $blog_id, $e->getMessage() )
 			);
