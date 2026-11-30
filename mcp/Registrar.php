@@ -2,7 +2,7 @@
 /**
  * Tutor MCP server + Free (core) feature abilities.
  *
- * Pro-only tools (assignments, enrollments) register from Tutor Pro.
+ * Pro-only tools (assignments, bundles, etc.) register from Tutor Pro.
  *
  * @package Tutor\Mcp
  * @author  Themeum <support@themeum.com>
