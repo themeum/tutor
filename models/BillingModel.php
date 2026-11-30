@@ -97,9 +97,9 @@ class BillingModel {
 		 * It is checked by validate_billing_location().
 		 */
 		$rules = array(
-			'billing_first_name' => array( 'required' ),
-			'billing_last_name'  => array( 'required' ),
-			'billing_email'      => array( 'required', 'email' ),
+			'billing_first_name' => 'required',
+			'billing_last_name'  => 'required',
+			'billing_email'      => 'required|email',
 		);
 
 		foreach ( Settings::get_required_billing_fields() as $field => $is_required ) {
