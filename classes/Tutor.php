@@ -457,17 +457,31 @@ final class Tutor extends Singleton {
 		 * Adding Tutor Database tables to $wpdb;
 		 *
 		 * @since 1.4.2
-		 * @since 4.3.0 Registering tables dynamically like before.
-		 * Example:
-		 *  $wpdb->tutor_courses = $wpdb->prefix . 'tutor_courses';
-		 *  $wpdb->tutor_lessons = $wpdb->prefix . 'tutor_lessons';
-		 *  $wpdb->tutor_quizzes = $wpdb->prefix . 'tutor_quizzes';
-		 * ... etc
 		 */
 		global $wpdb;
-		foreach ( TableManager::get_table_names() as $base_name => $prefixed_name ) {
-			$wpdb->{$base_name} = $prefixed_name;
-		}
+
+		/**
+		 * TODO: Dynamically register all table names using
+		 * TableManager::get_table_names() in the future.
+		 */
+
+		$wpdb->tutor_earnings                = $wpdb->prefix . 'tutor_earnings';
+		$wpdb->tutor_gradebooks              = $wpdb->prefix . 'tutor_gradebooks';
+		$wpdb->tutor_gradebooks_results      = $wpdb->prefix . 'tutor_gradebooks_results';
+		$wpdb->tutor_quiz_attempts           = $wpdb->prefix . 'tutor_quiz_attempts';
+		$wpdb->tutor_quiz_attempt_answers    = $wpdb->prefix . 'tutor_quiz_attempt_answers';
+		$wpdb->tutor_quiz_questions          = $wpdb->prefix . 'tutor_quiz_questions';
+		$wpdb->tutor_quiz_question_answers   = $wpdb->prefix . 'tutor_quiz_question_answers';
+		$wpdb->tutor_withdraws               = $wpdb->prefix . 'tutor_withdraws';
+		$wpdb->tutor_email_queue             = $wpdb->prefix . 'tutor_email_queue';
+		$wpdb->tutor_order_items             = $wpdb->prefix . 'tutor_order_items';
+		$wpdb->tutor_orders                  = $wpdb->prefix . 'tutor_orders';
+		$wpdb->tutor_ordermeta               = $wpdb->prefix . 'tutor_ordermeta';
+		$wpdb->tutor_subscription_plan_items = $wpdb->prefix . 'tutor_subscription_plan_items';
+		$wpdb->tutor_subscription_plans      = $wpdb->prefix . 'tutor_subscription_plans';
+		$wpdb->tutor_subscriptions           = $wpdb->prefix . 'tutor_subscriptions';
+		$wpdb->tutor_subscriptionmeta        = $wpdb->prefix . 'tutor_subscriptionmeta';
+		$wpdb->tutor_order_itemmeta          = $wpdb->prefix . 'tutor_order_itemmeta';
 
 		/**
 		 * Changing default wp doing ajax return based on tutor ajax action
