@@ -159,6 +159,20 @@ class Multisite {
 			return;
 		}
 
+		// Rewrite Flush.
+		Permalink::set_permalink_flag();
+
+		// Set scheduler.
+		if ( ! wp_next_scheduled( 'tutor_once_in_day_run_schedule' ) ) {
+			wp_schedule_event( tutor_time(), 'twicedaily', 'tutor_once_in_day_run_schedule' );
+		}
+
+		// Save First activation Time.
+		$first_activation_date = get_option( 'tutor_first_activation_time' );
+		if ( ! $first_activation_date ) {
+			update_option( 'tutor_first_activation_time', tutor_time() );
+		}
+
 		update_option( 'tutor_option', Tutor::default_options() );
 		Tutor::manage_tutor_roles_and_permissions();
 		Tutor::save_data();
