@@ -130,10 +130,10 @@ class Multisite {
 	 * @return void
 	 */
 	public function ensure_admin_capabilities(): void {
-		if ( current_user_can( 'administrator' ) && ! current_user_can( tutor()->instructor_role ) ) {
+		if ( User::is_admin() && ! current_user_can( tutor()->instructor_role ) ) {
 			$user = wp_get_current_user();
 			if ( $user && $user->exists() ) {
-				$user->add_role( 'manage_tutor' );
+				$user->add_cap( 'manage_tutor' );
 				$user->add_role( tutor()->instructor_role );
 			}
 		}
