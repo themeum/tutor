@@ -48,6 +48,10 @@ class Multisite {
 	 * @return void
 	 */
 	public function on_initialize_site( \WP_Site $site, array $args = array() ): void {
+		if ( ! is_plugin_active_for_network( plugin_basename( TUTOR_FILE ) ) ) {
+			return;
+		}
+
 		$blog_id = (int) $site->blog_id;
 
 		self::run_in_site(
@@ -125,11 +129,16 @@ class Multisite {
 	 * @return void
 	 */
 	public function maybe_provision_current_site(): void {
-		if ( wp_installing() || get_option( 'tutor_version' ) ) {
+		if ( wp_installing() || get_option( 'tutor_version' ) || get_transient( 'tutor_provisioning' )  ) {
 			return;
 		}
 
-		self::provision_site();
+		set_transient( 'tutor_provisioning', 1, MINUTE_IN_SECONDS );
+		try {
+			self::provision_site();
+		} finally {
+			delete_transient( 'tutor_provisioning' );
+		}
 	}
 
 	/**
