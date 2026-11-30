@@ -58,4 +58,3 @@ class CouponApplicationsTable extends Table {
 		) {$collate};";
 	}
 }
-
