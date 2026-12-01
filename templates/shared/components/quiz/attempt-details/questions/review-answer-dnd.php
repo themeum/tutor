@@ -127,7 +127,7 @@ if ( 'ordering' === $question_type ) {
 					<?php if ( ! empty( $row['given_image'] ) ) : ?>
 						<img src="<?php echo esc_url( $row['given_image'] ); ?>" alt="<?php echo esc_attr( $given_text ); ?>">
 					<?php endif; ?>
-					<span class="tutor-quiz-review-item-text"><?php echo esc_html( $given_text ); ?></span>
+					<span class="tutor-quiz-review-item-text"><?php echo esc_html( '' !== $given_text ? $given_text : ( ! empty( $answer_title ) ? '-' : '' ) ); ?></span>
 				</div>
 				<div class="tutor-quiz-review-item tutor-quiz-review-correct" data-option="neutral">
 					<?php if ( ! empty( $answer_title ) ) : ?>
