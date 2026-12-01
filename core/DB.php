@@ -1986,6 +1986,22 @@ class DB {
 	}
 
 	/**
+	 * Validate a SQL table name identifier (allows leading digits, e.g. '2fa_posts').
+	 *
+	 * WordPress allows table prefixes starting with digits (`wpdb::set_prefix()`
+	 * permits `[a-z0-9_]`), so table name validation must accept leading digits.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param string $table_name Table name to validate.
+	 *
+	 * @return bool True if valid.
+	 */
+	public static function is_valid_table_name( string $table_name ): bool {
+		return (bool) preg_match( '/^[A-Za-z0-9_]+$/', $table_name );
+	}
+
+	/**
 	 * Check whether a comparison operator is supported.
 	 *
 	 * @since 4.2.0
@@ -2085,22 +2101,41 @@ class DB {
 	}
 
 	/**
-	 * Prepare table name with WordPress prefix if not already prefixed.
+	 * Prepare table name with the appropriate prefix.
+	 * Supports both single-site and multisite installations.
 	 *
 	 * @since 4.2.0
+	 * @since 4.3.0 Added multisite base prefix support.
 	 *
 	 * @param string $table Table name.
 	 *
 	 * @return string Prefixed table name.
 	 */
 	public static function prepare_table_name( string $table ): string {
-		$db     = self::get_db();
-		$prefix = isset( $db->prefix ) ? $db->prefix : '';
-		if ( ! empty( $prefix ) && 0 !== strpos( $table, $prefix ) ) {
-			return $prefix . $table;
+		$table = trim( $table );
+		if ( '' === $table ) {
+			return '';
 		}
 
-		return $table;
+		$db    = self::get_db();
+		$parts = preg_split( '/\s+/', $table, 2 );
+		$name  = $parts[0];
+		$alias = isset( $parts[1] ) ? ' ' . $parts[1] : '';
+
+		// Remove an existing prefix (site prefix first).
+		foreach ( array_unique( array( $db->prefix, $db->base_prefix ) ) as $prefix ) {
+			if ( '' !== $prefix && 0 === strpos( $name, $prefix ) ) {
+				$name = substr( $name, strlen( $prefix ) );
+				break;
+			}
+		}
+
+		// Global tables use the network base prefix.
+		if ( in_array( $name, $db->tables( 'global', false ), true ) ) {
+			return $db->base_prefix . $name . $alias;
+		}
+
+		return $db->prefix . $name . $alias;
 	}
 
 	/**
@@ -2220,7 +2255,7 @@ class DB {
 
 		// Check prefixed table name first.
 		$prefixed = self::prepare_table_name( $table );
-		if ( self::is_valid_identifier( $prefixed ) && self::table_exists_in_db( $prefixed ) ) {
+		if ( self::is_valid_table_name( $prefixed ) && self::table_exists_in_db( $prefixed ) ) {
 			return $prefixed;
 		}
 
