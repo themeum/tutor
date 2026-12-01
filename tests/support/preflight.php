@@ -74,7 +74,8 @@ function tutor_preflight_host_allowed( string $url, string $patterns ): bool {
 
 	foreach ( array_filter( array_map( 'trim', explode( ',', $patterns ) ) ) as $pattern ) {
 		$pattern = strtolower( $pattern );
-		if ( $pattern === $host || ( 0 === strpos( $pattern, '*.' ) && str_ends_with( $host, substr( $pattern, 1 ) ) ) ) {
+		$suffix  = substr( $pattern, 1 );
+		if ( $pattern === $host || ( 0 === strpos( $pattern, '*.' ) && substr( $host, -strlen( $suffix ) ) === $suffix ) ) {
 			return true;
 		}
 	}
