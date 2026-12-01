@@ -46,7 +46,7 @@ class TableManager {
 	 *
 	 * @since 4.3.0
 	 *
-	 * @var array<class-string<\Tutor\Core\Table>>
+	 * @var array<class-string<\Tutor\Database\Tables\Table>>
 	 */
 	const CORE_TABLE_CLASSES = array(
 		QuizAttemptsTable::class,
@@ -73,7 +73,7 @@ class TableManager {
 	 *
 	 * @since 4.3.0
 	 *
-	 * @return array<class-string<\Tutor\Core\Table>> Array of table classes.
+	 * @return array<class-string<\Tutor\Database\Tables\Table>> Array of table classes.
 	 */
 	protected static function get_table_classes(): array {
 		$classes = apply_filters( 'tutor_database_table_classes', self::CORE_TABLE_CLASSES );

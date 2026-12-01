@@ -48,6 +48,10 @@ class Multisite {
 	 * @return void
 	 */
 	public function on_initialize_site( \WP_Site $site, array $args = array() ): void {
+		if ( ! function_exists( 'is_plugin_active_for_network' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
+
 		if ( ! is_plugin_active_for_network( plugin_basename( TUTOR_FILE ) ) ) {
 			return;
 		}
@@ -129,7 +133,7 @@ class Multisite {
 	 * @return void
 	 */
 	public function maybe_provision_current_site(): void {
-		if ( wp_installing() || get_option( 'tutor_version' ) || get_transient( 'tutor_provisioning' )  ) {
+		if ( wp_installing() || get_option( 'tutor_version' ) || get_transient( 'tutor_provisioning' ) ) {
 			return;
 		}
 
