@@ -45,6 +45,7 @@ use Tutor\Components\Constants\Variant;
 				->icon_only()
 				->flip_rtl()
 				->attr( 'href', esc_url( $back_url ) )
+				->attr( '@click', 'handleBack($event)' )
 				->render();
 			?>
 			<h4 
