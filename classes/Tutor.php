@@ -1037,27 +1037,34 @@ final class Tutor extends Singleton {
 	 * Handle plugin un-installation
 	 *
 	 * @since 2.6.2
+	 * @since 4.3.0 Added multisite support to erase data across all subsites.
 	 *
 	 * @return void
 	 */
 	public static function tutor_uninstall() {
-		self::erase_tutor_data();
+		$erase_data = (bool) tutor_utils()->get_option( 'delete_on_uninstall' );
+
+		if ( is_multisite() ) {
+			Multisite::uninstall_network( $erase_data );
+		} else {
+			self::erase_tutor_data( $erase_data );
+		}
 	}
 
 	/**
 	 * Erase tutor data
 	 *
 	 * @since 2.6.2
+	 * @since 4.3.0 Added optional $should_erase_data parameter added.
+	 *
+	 * @param bool $should_erase_data Whether to erase all the data related to tutor.
 	 *
 	 * @return void
 	 */
-	public static function erase_tutor_data() {
-		global $wpdb;
+	public static function erase_tutor_data( bool $should_erase_data = false ) {
+		if ( $should_erase_data ) {
+			global $wpdb;
 
-		$is_erase_data = tutor_utils()->get_option( 'delete_on_uninstall' );
-		// Deleting Data.
-
-		if ( $is_erase_data ) {
 			/**
 			 * Deleting Post Type, Meta Data, taxonomy
 			 */

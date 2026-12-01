@@ -99,8 +99,6 @@ class Multisite {
 		/**
 		 * Action fired after subsite tables have been cleaned up.
 		 *
-		 * @since 4.3.0
-		 *
 		 * @param int      $blog_id Blog ID.
 		 * @param \WP_Site $site    Site instance.
 		 */
@@ -120,6 +118,35 @@ class Multisite {
 	 */
 	public static function activate_network(): void {
 		self::provision_site();
+	}
+
+	/**
+	 * Network uninstall runner to erase Tutor data across all sites in the network.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @return void
+	 */
+	public static function uninstall_network( bool $should_erase_data = false ): void {
+		if ( ! $should_erase_data ) {
+			return;
+		}
+
+		$site_ids = get_sites(
+			array(
+				'fields' => 'ids',
+				'number' => 0,
+			)
+		);
+
+		foreach ( $site_ids as $blog_id ) {
+			self::run_in_site(
+				(int) $blog_id,
+				function () use ( $should_erase_data ) {
+					Tutor::erase_tutor_data( $should_erase_data );
+				}
+			);
+		}
 	}
 
 	/**

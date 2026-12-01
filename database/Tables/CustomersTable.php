@@ -59,4 +59,3 @@ class CustomersTable extends Table {
 		) {$collate};";
 	}
 }
-
