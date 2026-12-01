@@ -167,10 +167,14 @@ class Q_And_A {
 		$context     = Input::post( 'context' );
 
 		if ( $question_id ) {
-			$course_id = tutor_utils()->get_course_id_by( 'qa_question', $question_id );
+			$parent = get_comment( $question_id );
+			if ( ! $parent || self::COMMENT_TYPE !== $parent->comment_type || (int) $parent->comment_parent ) {
+				$this->response_bad_request( tutor_utils()->error_message() );
+			}
+			$course_id = (int) $parent->comment_post_ID;
 		}
 
-		if ( ! $course_id || ! $this->has_qna_access( $user_id, $course_id ) ) {
+		if ( ! $course_id || ! self::is_enabled_for_course( $course_id ) || ! $this->has_qna_access( $user_id, $course_id ) ) {
 			$this->response_bad_request( tutor_utils()->error_message() );
 		}
 
@@ -276,7 +280,8 @@ class Q_And_A {
 		tutor_utils()->checking_nonce();
 
 		$question_id = Input::post( 'question_id', 0, Input::TYPE_INT );
-		if ( ! $question_id || ! tutor_utils()->can_user_manage( 'qa_question', $question_id ) ) {
+		$comment     = get_comment( $question_id );
+		if ( ! $comment || self::COMMENT_TYPE !== $comment->comment_type || ! tutor_utils()->can_user_manage( 'qa_question', $question_id ) ) {
 			$this->response_bad_request( tutor_utils()->error_message( 'authorization' ) );
 		}
 
