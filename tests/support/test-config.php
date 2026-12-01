@@ -183,7 +183,8 @@ final class TutorTestConfig {
 				return true;
 			}
 
-			if ( 0 === strpos( $pattern, '*.' ) && str_ends_with( $host, substr( $pattern, 1 ) ) ) {
+			$suffix = substr( $pattern, 1 );
+			if ( 0 === strpos( $pattern, '*.' ) && substr( $host, -strlen( $suffix ) ) === $suffix ) {
 				return true;
 			}
 		}
