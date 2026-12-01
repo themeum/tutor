@@ -615,7 +615,7 @@ class Course extends Tutor_Base {
 	 * Validate price for course create
 	 *
 	 * @since 3.0.0
-	 * @since 4.2.3 Reject WC products the current user is not authorized to use.
+	 * @since 4.3.0 Reject WC products the current user is not authorized to use.
 	 *
 	 * @param array $params array of params.
 	 * @param array $errors array of errors.
