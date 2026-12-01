@@ -530,12 +530,20 @@ class Q_And_A {
 	/**
 	 * Load more q & a
 	 *
-	 * @since v2.0.6
+	 * @since 2.0.6
 	 *
 	 * @return void send wp_json response
 	 */
 	public static function load_more() {
 		tutor_utils()->checking_nonce();
+
+		$course_id = Input::post( 'course_id', 0, Input::TYPE_INT );
+		if ( tutor()->course_post_type !== get_post_type( $course_id )
+			|| ! self::is_enabled_for_course( $course_id )
+			|| ! self::has_qna_access( get_current_user_id(), $course_id ) ) {
+			wp_send_json_error( array( 'message' => tutor_utils()->error_message( 'authorization' ) ) );
+		}
+
 		ob_start();
 		tutor_load_template( 'single.course.enrolled.question_and_answer' );
 		$html = ob_get_clean();
