@@ -125,6 +125,8 @@ class Multisite {
 	 *
 	 * @since 4.3.0
 	 *
+	 * @param bool $should_erase_data Whether to erase all the data related to tutor.
+	 *
 	 * @return void
 	 */
 	public static function uninstall_network( bool $should_erase_data = false ): void {
