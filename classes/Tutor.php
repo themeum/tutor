@@ -1471,7 +1471,7 @@ final class Tutor extends Singleton {
 	 * @since 4.0.5
 	 *
 	 * @since 4.0.6 read_private_{items} permissions removed
-	 * @since 4.2.4 Grant missing assignment capabilities to administrator and instructor roles.
+	 * @since 4.3.0 Grant missing assignment capabilities to administrator and instructor roles.
 	 */
 	public function update_instructor_capability() {
 		// Remove edit_others content cap from tutor_instructor role.
@@ -1522,7 +1522,7 @@ final class Tutor extends Singleton {
 			update_option( 'tutor_removed_read_private_items_permission', true, false );
 		}
 
-		// Grant missing assignment capabilities @since 4.2.4.
+		// Grant missing assignment capabilities @since 4.3.0.
 		if ( ! $is_added_assignment_permissions ) {
 			$assignment_caps = array(
 				'edit_tutor_assignment',
