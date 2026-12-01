@@ -659,7 +659,7 @@ class Course extends Tutor_Base {
 	 * Validate WC product author
 	 *
 	 * @since 4.2.2
-	 * @since 4.2.3 Support create flows with $course_id = 0 (owner-only).
+	 * @since 4.3.0 Support create flows with $course_id = 0 (owner-only).
 	 *
 	 * @param int $product_id product id.
 	 * @param int $course_id course id. Pass 0 when the course does not exist yet.
