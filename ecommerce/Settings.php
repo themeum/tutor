@@ -598,6 +598,13 @@ class Settings {
 		);
 	}
 
+	/**
+	 * Gets the required state of each configurable billing field.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @return array<string, bool> Map of billing field name to its required state.
+	 */
 	public static function get_required_billing_fields() {
 		return array_map(
 			fn( $option_key ) => (bool) tutor_utils()->get_option( $option_key, true ),
