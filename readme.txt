@@ -338,6 +338,11 @@ Tutor LMS allows you to offer certificates to your students upon course completi
 
 == Changelog ==
 
+= 4.2.4 - 01 Dec, 2026
+
+Update: Improved Zoom meeting functionality. (Pro)
+Fix: Resolved an issue where updating a course removed multi-instructors. (Pro)
+
 = 4.2.3 - 26 Nov, 2026
 
 Fix: Resolved an issue where students were unable to access the discussion page.
