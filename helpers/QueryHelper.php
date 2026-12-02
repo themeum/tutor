@@ -9,6 +9,8 @@
 
 namespace Tutor\Helpers;
 
+use Tutor\Core\DB;
+
 /**
  * Do the common db operations through helper methods.
  *
@@ -1387,21 +1389,18 @@ class QueryHelper {
 	}
 
 	/**
-	 * Prepare table name with prefix.
+	 * Prepare table name with the appropriate prefix.
+	 * Supports both single-site and multisite installations.
 	 *
 	 * @since 3.7.0
+	 * @since 4.3.0 Added multisite base prefix support.
 	 *
 	 * @param string $table_name table name.
 	 *
 	 * @return string
 	 */
 	public static function prepare_table_name( string $table_name ) {
-		$table_prefix = self::get_table_prefix();
-		if ( strpos( $table_name, $table_prefix ) !== 0 ) {
-			$table_name = $table_prefix . $table_name;
-		}
-
-		return $table_name;
+		return DB::prepare_table_name( $table_name );
 	}
 
 	/**
