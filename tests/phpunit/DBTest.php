@@ -2745,15 +2745,18 @@ class DBTest extends \WP_UnitTestCase {
 		}
 
 		// Table prefix starting with a digit (e.g. '2fa_') is valid in table()/from()/join().
-		$orig_prefix  = $wpdb->prefix;
-		$wpdb->prefix = '2fa_';
+		$orig_prefix      = $wpdb->prefix;
+		$orig_base_prefix = $wpdb->base_prefix;
+		$wpdb->prefix      = '2fa_';
+		$wpdb->base_prefix = '2fa_';
 		try {
 			$sql = DB::table( 'users' )
 				->join( 'posts', '2fa_users.ID', '=', '2fa_posts.post_author' )
 				->to_sql();
 			$this->assertSame( 'SELECT * FROM 2fa_users INNER JOIN 2fa_posts ON 2fa_users.ID = 2fa_posts.post_author', $sql );
 		} finally {
-			$wpdb->prefix = $orig_prefix;
+			$wpdb->prefix      = $orig_prefix;
+			$wpdb->base_prefix = $orig_base_prefix;
 		}
 	}
 
