@@ -1089,9 +1089,6 @@ class Course extends Tutor_Base {
 	public function ajax_create_course() {
 		tutor_utils()->check_nonce();
 
-		$course_id = intval( wp_unslash( $_POST['ID'] ?? 0 ) );
-		$this->check_access( $course_id ); // Check user cap for the given id before processing.
-
 		$params = Input::sanitize_array(
 			//phpcs:ignore WordPress.Security.NonceVerification.Missing
 			$_POST,
@@ -1100,6 +1097,12 @@ class Course extends Tutor_Base {
 				'course_material_includes' => 'sanitize_textarea_field',
 			)
 		);
+
+		// This endpoint only creates new courses. Strip any fields that could
+		// cause wp_insert_post() to update an existing post or write arbitrary meta.
+		unset( $params['ID'], $params['import_id'], $params['meta_input'] );
+
+		$this->check_access();
 
 		$params['post_type'] = tutor()->course_post_type;
 
