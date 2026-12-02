@@ -141,6 +141,10 @@ class DB {
     public function value( string $column );
     public function pluck( string $column, ?string $key = null ): array;
     public function count( string $column = '*' ): int;
+    public function sum( string $column );
+    public function min( string $column );
+    public function max( string $column );
+    public function avg( string $column );
     public function exists(): bool;
 
     // Mutations
@@ -515,6 +519,10 @@ $results = DB::table('posts')
 | `value( $column )` | `mixed\|null` | Retrieves a single field value from the first matching row. |
 | `pluck( $column, $key )` | `array` | Extracts a flat list of column values, optionally indexed by `$key`. |
 | `count( $column )` | `int` | Returns total row count matching the query. |
+| `sum( $column )` | `int\|float` | Returns sum of matching column values, or `0` if no rows match. |
+| `min( $column )` | `mixed` | Returns minimum matching column value, or `null` if no rows match. |
+| `max( $column )` | `mixed` | Returns maximum matching column value, or `null` if no rows match. |
+| `avg( $column )` | `int\|float\|null` | Returns average of matching column values, or `null` if no rows match. |
 | `exists()` | `bool` | Returns `true` if at least one matching record exists. |
 
 ```php
@@ -525,6 +533,15 @@ $user = DB::table('users')->where('ID', 1)->first('ARRAY_A');
 $course_map = DB::table('posts')
     ->where('post_type', 'courses')
     ->pluck('post_title', 'ID');
+
+// Aggregate values
+$total_marks = DB::table('tutor_quiz_questions')
+    ->where('quiz_id', 10)
+    ->sum('question_mark');
+
+$avg_price = DB::table('tutor_orders')->where('order_status', 'completed')->avg('total_price');
+$min_price = DB::table('tutor_orders')->min('total_price');
+$max_price = DB::table('tutor_orders')->max('total_price');
 
 // Check existence
 if ( DB::table('tutor_enrolments')->where('user_id', 5)->where('course_id', 12)->exists() ) {

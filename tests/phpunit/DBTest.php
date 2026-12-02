@@ -2506,4 +2506,121 @@ class DBTest extends \WP_UnitTestCase {
 			$wpdb->prefix = $orig_prefix;
 		}
 	}
+
+	/**
+	 * Test sum(), min(), max(), and avg() aggregate methods.
+	 *
+	 * @return void
+	 */
+	public function test_aggregate_methods() {
+		global $wpdb;
+
+		$prefix    = $wpdb->prefix;
+		$post_type = 'qb_agg_' . wp_rand( 1000, 9999 );
+		$meta_key  = 'qb_agg_meta_' . wp_rand( 1000, 9999 );
+
+		try {
+			DB::table( 'posts' )->insert_multiple(
+				array(
+					array(
+						'post_title'  => 'beta',
+						'post_type'   => $post_type,
+						'post_status' => 'publish',
+						'menu_order'  => 10,
+					),
+					array(
+						'post_title'  => 'alpha',
+						'post_type'   => $post_type,
+						'post_status' => 'publish',
+						'menu_order'  => 20,
+					),
+					array(
+						'post_title'  => 'gamma',
+						'post_type'   => $post_type,
+						'post_status' => 'publish',
+						'menu_order'  => 20,
+					),
+					array(
+						'post_title'  => 'delta',
+						'post_type'   => $post_type,
+						'post_status' => 'publish',
+						'menu_order'  => 30,
+					),
+				)
+			);
+
+			// Integer sum, avg, min, max, and distinct sum.
+			$this->assertSame( 80, DB::table( 'posts' )->where( 'post_type', $post_type )->sum( 'menu_order' ) );
+			$this->assertSame( 60, DB::table( 'posts' )->distinct()->where( 'post_type', $post_type )->sum( 'menu_order' ) );
+			$this->assertSame( 20.0, DB::table( 'posts' )->where( 'post_type', $post_type )->avg( 'menu_order' ) );
+			$this->assertEquals( 10, DB::table( 'posts' )->where( 'post_type', $post_type )->min( 'menu_order' ) );
+			$this->assertEquals( 30, DB::table( 'posts' )->where( 'post_type', $post_type )->max( 'menu_order' ) );
+
+			// String min and max.
+			$this->assertSame( 'alpha', DB::table( 'posts' )->where( 'post_type', $post_type )->min( 'post_title' ) );
+			$this->assertSame( 'gamma', DB::table( 'posts' )->where( 'post_type', $post_type )->max( 'post_title' ) );
+
+			// Decimal sum and avg via postmeta.
+			DB::table( 'postmeta' )->insert_multiple(
+				array(
+					array(
+						'post_id'    => 1,
+						'meta_key'   => $meta_key,
+						'meta_value' => '1.5',
+					),
+					array(
+						'post_id'    => 2,
+						'meta_key'   => $meta_key,
+						'meta_value' => '2.5',
+					),
+					array(
+						'post_id'    => 3,
+						'meta_key'   => $meta_key,
+						'meta_value' => '3.5',
+					),
+				)
+			);
+
+			$this->assertSame( 7.5, DB::table( 'postmeta' )->where( 'meta_key', $meta_key )->sum( 'meta_value' ) );
+			$this->assertSame( 2.5, DB::table( 'postmeta' )->where( 'meta_key', $meta_key )->avg( 'meta_value' ) );
+
+			// Empty / no matching rows.
+			$empty = DB::table( 'posts' )->where( 'post_type', $post_type . '_missing' );
+			$this->assertSame( 0, $empty->sum( 'menu_order' ) );
+			$this->assertNull( $empty->min( 'menu_order' ) );
+			$this->assertNull( $empty->max( 'menu_order' ) );
+			$this->assertNull( $empty->avg( 'menu_order' ) );
+
+			// Invalid column or '*' returns safe defaults without executing SQL.
+			$valid = DB::table( 'posts' )->where( 'post_type', $post_type );
+			$this->assertSame( 0, $valid->sum( '*' ) );
+			$this->assertSame( 0, $valid->sum( 'bad col' ) );
+			$this->assertNull( $valid->min( '*' ) );
+			$this->assertNull( $valid->min( 'bad col' ) );
+			$this->assertNull( $valid->max( '*' ) );
+			$this->assertNull( $valid->max( 'bad col' ) );
+			$this->assertNull( $valid->avg( '*' ) );
+			$this->assertNull( $valid->avg( 'bad col' ) );
+
+			// Builder state is preserved after calling aggregates.
+			$builder = DB::table( 'posts' )
+				->select( 'ID', 'menu_order' )
+				->where( 'post_type', $post_type )
+				->order_by( 'menu_order', 'DESC' )
+				->limit( 2 )
+				->offset( 1 );
+
+			$this->assertSame( 80, $builder->sum( 'menu_order' ) );
+			$this->assertEquals( 10, $builder->min( 'menu_order' ) );
+			$this->assertEquals( 30, $builder->max( 'menu_order' ) );
+			$this->assertSame( 20.0, $builder->avg( 'menu_order' ) );
+			$this->assertSame(
+				"SELECT ID, menu_order FROM {$prefix}posts WHERE post_type = '{$post_type}' ORDER BY menu_order DESC LIMIT 2 OFFSET 1",
+				$builder->to_sql()
+			);
+		} finally {
+			DB::table( 'posts' )->where( 'post_type', $post_type )->delete();
+			DB::table( 'postmeta' )->where( 'meta_key', $meta_key )->delete();
+		}
+	}
 }

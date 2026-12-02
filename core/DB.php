@@ -1513,7 +1513,93 @@ class DB {
 			$column = '*';
 		}
 
-		// Save state that count() modifies.
+		return (int) $this->aggregate( 'COUNT', $column );
+	}
+
+	/**
+	 * Get the sum of a column's values matching the query.
+	 *
+	 * @since 4.2.0
+	 *
+	 * @param string $column Column name to sum.
+	 *
+	 * @return int|float Sum of matching column values, or 0 if no rows match.
+	 */
+	public function sum( string $column ) {
+		if ( '*' === $column || ! self::is_valid_column( $column ) ) {
+			return 0;
+		}
+
+		$result = $this->aggregate( 'SUM', $column );
+
+		return is_numeric( $result ) ? $result + 0 : 0;
+	}
+
+	/**
+	 * Get the minimum value of a column matching the query.
+	 *
+	 * @since 4.2.0
+	 *
+	 * @param string $column Column name.
+	 *
+	 * @return mixed Minimum value or null if no rows match.
+	 */
+	public function min( string $column ) {
+		if ( '*' === $column || ! self::is_valid_column( $column ) ) {
+			return null;
+		}
+
+		return $this->aggregate( 'MIN', $column );
+	}
+
+	/**
+	 * Get the maximum value of a column matching the query.
+	 *
+	 * @since 4.2.0
+	 *
+	 * @param string $column Column name.
+	 *
+	 * @return mixed Maximum value or null if no rows match.
+	 */
+	public function max( string $column ) {
+		if ( '*' === $column || ! self::is_valid_column( $column ) ) {
+			return null;
+		}
+
+		return $this->aggregate( 'MAX', $column );
+	}
+
+	/**
+	 * Get the average value of a column matching the query.
+	 *
+	 * @since 4.2.0
+	 *
+	 * @param string $column Column name.
+	 *
+	 * @return int|float|null Average value or null if no rows match.
+	 */
+	public function avg( string $column ) {
+		if ( '*' === $column || ! self::is_valid_column( $column ) ) {
+			return null;
+		}
+
+		$result = $this->aggregate( 'AVG', $column );
+
+		return is_numeric( $result ) ? $result + 0 : null;
+	}
+
+	/**
+	 * Execute an aggregate SQL function (COUNT, SUM, MIN, MAX, AVG).
+	 *
+	 * @since 4.2.0
+	 *
+	 * @param string $function SQL aggregate function name.
+	 * @param string $column   Column name (or '*' for COUNT).
+	 *
+	 * @return string|null Raw scalar result from $wpdb->get_var().
+	 */
+	private function aggregate( string $function, string $column ) {
+		// Save state that aggregate() modifies.
 		$saved_columns  = $this->columns;
 		$saved_raw      = $this->raw_columns;
 		$saved_order    = $this->order_by_clauses;
@@ -1522,20 +1608,20 @@ class DB {
 		$saved_distinct = $this->is_distinct;
 		$saved_lock     = $this->lock;
 
-		// Override for count.
+		// Override for aggregate.
 		$this->columns = array();
 		$this->lock    = '';
 
 		if ( $saved_distinct ) {
 			if ( '*' !== $column ) {
-				$this->raw_columns = array( "COUNT(DISTINCT {$column}) AS aggregate" );
-			} elseif ( 1 === count( $saved_columns ) && self::is_valid_column( $saved_columns[0] ) && '*' !== $saved_columns[0] ) {
+				$this->raw_columns = array( "{$function}(DISTINCT {$column}) AS aggregate" );
+			} elseif ( 'COUNT' === $function && 1 === count( $saved_columns ) && self::is_valid_column( $saved_columns[0] ) && '*' !== $saved_columns[0] ) {
 				$this->raw_columns = array( "COUNT(DISTINCT {$saved_columns[0]}) AS aggregate" );
 			} else {
-				$this->raw_columns = array( "COUNT({$column}) AS aggregate" );
+				$this->raw_columns = array( "{$function}({$column}) AS aggregate" );
 			}
 		} else {
-			$this->raw_columns = array( "COUNT({$column}) AS aggregate" );
+			$this->raw_columns = array( "{$function}({$column}) AS aggregate" );
 		}
 
 		$this->order_by_clauses = array();
@@ -1555,7 +1641,7 @@ class DB {
 		$this->lock             = $saved_lock;
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		return (int) self::get_db()->get_var( $sql );
+		return self::get_db()->get_var( $sql );
 	}
 
 	/**
