@@ -19,6 +19,7 @@ use Tutor\Components\ConfirmationModal;
 use Tutor\Components\Modal;
 use Tutor\Components\SvgIcon;
 use Tutor\Components\Table;
+use Tutor\Core\DB;
 use Tutor\Core\Input;
 use Tutor\Helpers\HttpHelper;
 use Tutor\Helpers\QueryHelper;
@@ -129,6 +130,7 @@ class Quiz {
 		add_action( 'template_redirect', array( $this, 'start_the_quiz' ) );
 		add_action( 'template_redirect', array( $this, 'answering_quiz' ) );
 		add_action( 'template_redirect', array( $this, 'finishing_quiz_attempt' ) );
+		add_action( 'tutor_quiz/start/after', array( $this, 'store_served_questions' ), 10, 3 );
 
 		/**
 		 * Instructor quiz review and feedback Ajax API.
@@ -813,6 +815,30 @@ class Quiz {
 	}
 
 	/**
+	 * Store served questions
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param int $quiz_id   quiz id.
+	 * @param int $user_id   user id.
+	 * @param int $attempt_id attempt id.
+	 *
+	 * @return void
+	 */
+	public function store_served_questions( int $quiz_id, int $user_id, int $attempt_id ) {
+		$served_questions = tutor_utils()->get_random_questions_by_quiz( $quiz_id );
+		if ( ! empty( $served_questions ) ) {
+			$attempt      = tutor_utils()->get_attempt( $attempt_id );
+			$attempt_info = maybe_unserialize( $attempt->attempt_info );
+
+			$attempt_info['served_questions'] = $served_questions;
+			$data = array( 'attempt_info' => maybe_serialize( $attempt_info ) );
+
+			DB::table( 'tutor_quiz_attempts' )->where( 'attempt_id', $attempt_id )->update( $data );
+		}
+	}
+
+	/**
 	 * Answering quiz
 	 *
 	 * @since 1.0.0
@@ -951,37 +977,25 @@ class Quiz {
 			}
 
 			// Get total marks of all question comes.
-			$question_ids = tutor_utils()->avalue_dot( 'quiz_question_ids', $attempt_answer );
-			$question_ids = array_filter( $question_ids, fn ( $id ) => is_numeric( $id ) && intval( $id ) > 0 );
+			$question_ids = QuizModel::get_served_question_ids( $attempt );
 			$quiz_answers = tutor_utils()->avalue_dot( 'quiz_question', $attempt_answer );
 
 			// Calculate and set the total marks in attempt table for this question.
 			if ( tutor_utils()->count( $question_ids ) ) {
-				$question_ids_string = QueryHelper::prepare_in_clause( $question_ids );
-
 				// Get total marks of the questions from question table.
-				//phpcs:disable
-				$query = $wpdb->prepare(
-					"SELECT SUM(question_mark)
-						FROM {$wpdb->prefix}tutor_quiz_questions
-						WHERE 1 = %d
-							AND quiz_id = %d
-							AND question_id IN({$question_ids_string});
-					",
-					1,
-					$attempt->quiz_id
-				);
-				$total_question_marks = $wpdb->get_var( $query );
-				//phpcs:enable
+				$total_question_marks = DB::table( 'tutor_quiz_questions' )
+					->select_raw( 'SUM(question_mark) as total_marks' )
+					->where( 'quiz_id', $attempt->quiz_id )
+					->where_in( 'question_id', $question_ids )
+					->first();
 
+				$total_question_marks = intval( $total_question_marks ? $total_question_marks->total_marks : 0 );
 				$total_question_marks = apply_filters( 'tutor_filter_update_before_question_mark', $total_question_marks, $question_ids, $user_id, $attempt_id );
 
 				// Set the the total mark in the attempt table for the question.
-				$wpdb->update(
-					$wpdb->prefix . 'tutor_quiz_attempts',
-					array( 'total_marks' => $total_question_marks ),
-					array( 'attempt_id' => $attempt_id )
-				);
+				DB::table( 'tutor_quiz_attempts' )
+					->where( 'attempt_id', $attempt_id )
+					->update( array( 'total_marks' => $total_question_marks ) );
 			}
 
 			$total_marks               = 0;

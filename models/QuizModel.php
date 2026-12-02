@@ -2047,4 +2047,52 @@ class QuizModel {
 
 		return is_array( $overrides_map ) ? $overrides_map : array();
 	}
+
+	/**
+	 * Get the served questions from attempt info.
+	 *
+	 * Consistent extraction for the served_questions map stored inside
+	 * attempt_info, keyed by question ID.
+	 *
+	 * @since 4.1.0
+	 *
+	 * @param int|object $attempt attempt id or object.
+	 *
+	 * @return array Served questions.
+	 */
+	public static function get_served_questions_by_attempt( $attempt ) {
+		if ( is_numeric( $attempt ) ) {
+			$attempt = tutor_utils()->get_attempt( $attempt );
+		}
+
+		if ( ! is_object( $attempt ) ) {
+			return array();
+		}
+
+		$attempt_info     = maybe_unserialize( $attempt->attempt_info ?? '' );
+		$served_questions = is_array( $attempt_info ) ? ( $attempt_info['served_questions'] ?? array() ) : array();
+
+		return is_array( $served_questions ) ? $served_questions : array();
+	}
+
+	/**
+	 * Get the served question ids from attempt.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param int|object $attempt attempt id or object.
+	 *
+	 * @return array<int> Served question ids.
+	 */
+	public static function get_served_question_ids( $attempt ) : array {
+		$served_questions = self::get_served_questions_by_attempt( $attempt );
+		$question_ids     = array();
+		foreach ( $served_questions as $question ) {
+			if ( isset( $question->question_id ) && is_numeric( $question->question_id ) ) {
+				$question_ids[] = (int) $question->question_id;
+			}
+		}
+
+		return $question_ids;
+	}
 }
