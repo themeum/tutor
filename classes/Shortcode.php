@@ -469,6 +469,11 @@ class Shortcode {
 		$current_page = max( 1, Input::post( 'current_page', 1, Input::TYPE_INT ) );
 		$keyword      = Input::post( 'keyword', '' );
 
+		// Prevent search by email address from public instructor list.
+		if ( strpos( $keyword, '@' ) !== false ) {
+			$keyword = '';
+		}
+
 		$category = (array) tutor_utils()->array_get( 'category', $_post, array() );
 		$category = array_filter( $category, fn( $cat ) => is_numeric( $cat ) );
 
