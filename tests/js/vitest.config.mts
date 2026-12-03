@@ -15,5 +15,6 @@ export default defineConfig({
   test: {
     environment: 'happy-dom',
     include: ['tests/js/**/*.test.ts'],
+    reporters: process.env.CI ? ['default', 'github-actions'] : ['default'],
   },
 });
