@@ -15,6 +15,8 @@ defined( 'ABSPATH' ) || exit;
 use Tutor\Core\Input;
 use Tutor\Helpers\QueryHelper;
 use Tutor\Helpers\UrlHelper;
+use Tutor\Models\CourseModel;
+
 /**
  * Handle ratings related logics
  *
@@ -98,6 +100,11 @@ class Reviews {
 	 */
 	public function tutor_single_course_reviews_load_more() {
 		tutor_utils()->checking_nonce();
+
+		$course_id = Input::post( 'course_id', 0, Input::TYPE_INT );
+		if ( ! CourseModel::is_course_accessible( $course_id ) ) {
+			wp_send_json_error( array( 'message' => tutor_utils()->error_message( 'invalid_req' ) ) );
+		}
 
 		ob_start();
 		tutor_load_template( 'single.course.reviews' );
