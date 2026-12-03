@@ -54,19 +54,22 @@ class Reviews {
 	public function delete_review() {
 		tutor_utils()->checking_nonce();
 
-		// Check if user is privileged.
-		if ( ! current_user_can( 'administrator' ) ) {
+		if ( ! User::is_admin() ) {
 			wp_send_json_error( array( 'message' => tutor_utils()->error_message() ) );
 		}
-		$review_id = Input::post( 'id', 0, Input::TYPE_INT );
-		$delete    = self::delete( $review_id );
 
-		if ( $delete ) {
-			wp_send_json_success();
-		} else {
-			wp_send_json_error( array( 'message' => __( 'Something went wrong!', 'tutor' ) ) );
+		$review_id = Input::post( 'id', 0, Input::TYPE_INT );
+		$comment   = get_comment( $review_id );
+		if ( $comment->comment_type !== self::COURSE_RATING ) {
+			wp_send_json_error( array( 'message' => __( 'Invalid review ID.', 'tutor' ) ) );
 		}
-		exit;
+
+		$delete = self::delete( $review_id );
+		if ( ! $delete ) {
+			wp_send_json_error( array( 'message' => __( 'Failed to delete review.', 'tutor' ) ) );
+		}
+
+		wp_send_json_success( array( 'message' => __( 'Review deleted successfully.', 'tutor' ) ) );
 	}
 
 	/**
