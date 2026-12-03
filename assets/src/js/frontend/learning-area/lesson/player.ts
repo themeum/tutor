@@ -275,10 +275,10 @@ class LessonPlayer {
             if (isYouTubePlyr(instance)) {
               instance.embed.seekTo(best_watch_time);
             } else {
-              instance.currentTime = previousDuration;
+              instance.media.currentTime = previousDuration;
             }
           }
-        }, 0);
+        }, 500);
       }
 
       /**
