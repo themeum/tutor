@@ -9,7 +9,7 @@ import {
   resolveProvider,
   setPlayerElementHooks,
   type VideoPlayerElement,
-} from './elements';
+} from '@Core/ts/services/player/elements';
 
 describe('elements', () => {
   it('creates video element for html5 source', () => {

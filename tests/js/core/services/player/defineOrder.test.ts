@@ -10,7 +10,7 @@ vi.mock('@videojs/html/video/skin', () => {
 
 describe('player engine define order', () => {
   it('defines tutor-video-player before the skin module evaluates', async () => {
-    await import('./index');
+    await import('@Core/ts/services/player/index');
 
     // The skin's controls resolve the player store once, at upgrade; a host class that
     // registers after the skin leaves every control unbound.

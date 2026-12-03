@@ -1,9 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { type VideoPlayerElement } from '@Core/ts/services/player/elements';
+import { TutorPlayerService } from '@Core/ts/services/player/PlayerService';
 import { type TutorPlayer } from '@Core/ts/types/player';
-
-import { type VideoPlayerElement } from './elements';
-import { TutorPlayerService } from './PlayerService';
 
 const fakePlayer = (): TutorPlayer => ({
   provider: 'html5',

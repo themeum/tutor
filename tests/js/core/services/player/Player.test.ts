@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createTutorPlayer, type PlayerStore } from './Player';
+import { createTutorPlayer, type PlayerStore } from '@Core/ts/services/player/Player';
 
 const createStore = (overrides: Partial<PlayerStore> = {}) => {
   const listeners = new Set<() => void>();

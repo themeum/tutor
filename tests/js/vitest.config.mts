@@ -2,16 +2,18 @@ import { fileURLToPath } from 'node:url';
 
 import { defineConfig } from 'vitest/config';
 
-const rootDir = fileURLToPath(new URL('.', import.meta.url));
+const rootDir = fileURLToPath(new URL('../..', import.meta.url));
 
 export default defineConfig({
+  root: rootDir,
   resolve: {
     alias: {
       '@Core': `${rootDir}assets/core`,
+      '@LearningArea': `${rootDir}assets/src/js/frontend/learning-area`,
     },
   },
   test: {
     environment: 'happy-dom',
-    include: ['assets/**/*.test.ts'],
+    include: ['tests/js/**/*.test.ts'],
   },
 });

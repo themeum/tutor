@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { detectSource, providerFromUrl, vimeoVideoId, youtubeVideoId } from './providers';
+import { detectSource, providerFromUrl, vimeoVideoId, youtubeVideoId } from '@Core/ts/services/player/providers';
 
 describe('youtubeVideoId', () => {
   it.each([

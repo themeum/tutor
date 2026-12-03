@@ -8,7 +8,7 @@ import {
   LessonPlaybackController,
   type PlayerData,
   readPlayerData,
-} from './player';
+} from '@LearningArea/lesson/player';
 
 type Handler = (payload: unknown) => void;
 

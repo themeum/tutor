@@ -48,6 +48,8 @@ function copy() {
         '!./*.lock',
         '!./*.js',
         '!./*.mjs',
+        '!./*.ts',
+        '!./*.mts',
         '!./*.json',
         '!./**/*.ignore',
         '!yarn-error.log',

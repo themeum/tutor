@@ -1,7 +1,7 @@
 import { VimeoAdapter } from '@videojs/vimeo-video';
 import { describe, expect, it, vi } from 'vitest';
 
-import { hookVimeoPlayer, patchVimeoProvider } from './vimeoPatch';
+import { hookVimeoPlayer, patchVimeoProvider } from '@Core/ts/services/player/vimeoPatch';
 
 const makePlayer = <T extends Record<string, unknown>>(overrides: T) => ({
   off: vi.fn(),
