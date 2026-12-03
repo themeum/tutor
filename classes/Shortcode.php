@@ -300,7 +300,7 @@ class Shortcode {
 	private function prepare_instructor_list( $current_page, $atts, $cat_ids = array(), $keyword = '' ) {
 
 		$default_pagination = tutor_utils()->get_option( 'pagination_per_page', 9 );
-		$limit              = (int) sanitize_text_field( tutor_utils()->array_get( 'count', $atts, $default_pagination ) );
+		$limit              = absint( sanitize_text_field( tutor_utils()->array_get( 'count', $atts, $default_pagination ) ) );
 		$page               = $current_page - 1;
 		$rating_filter      = Input::post( 'rating_filter', '' );
 
@@ -459,18 +459,13 @@ class Shortcode {
 	public function load_filtered_instructor() {
 		tutor_utils()->checking_nonce();
 
-		// phpcs:disable WordPress.Security.NonceVerification.Missing --nonce already verified
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing --nonce already verified
 		$_post        = tutor_sanitize_data( $_POST );
-		$current_page = (int) sanitize_text_field( tutor_utils()->array_get( 'current_page', $_post, 1 ) );
-		$keyword      = (string) sanitize_text_field( tutor_utils()->array_get( 'keyword', $_post, '' ) );
+		$current_page = max( 1, Input::post( 'current_page', 1, Input::TYPE_INT ) );
+		$keyword      = Input::post( 'keyword', '' );
 
 		$category = (array) tutor_utils()->array_get( 'category', $_post, array() );
-		$category = array_filter(
-			$category,
-			function ( $cat ) {
-				return is_numeric( $cat );
-			}
-		);
+		$category = array_filter( $category, fn( $cat ) => is_numeric( $cat ) );
 
 		$data = $this->prepare_instructor_list( $current_page, $_post, $category, $keyword );
 
