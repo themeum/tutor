@@ -130,7 +130,6 @@ class Quiz {
 		add_action( 'template_redirect', array( $this, 'start_the_quiz' ) );
 		add_action( 'template_redirect', array( $this, 'answering_quiz' ) );
 		add_action( 'template_redirect', array( $this, 'finishing_quiz_attempt' ) );
-		add_action( 'tutor_quiz/start/after', array( $this, 'store_served_questions' ), 10, 3 );
 
 		/**
 		 * Instructor quiz review and feedback Ajax API.
@@ -815,30 +814,6 @@ class Quiz {
 	}
 
 	/**
-	 * Store served questions
-	 *
-	 * @since 4.3.0
-	 *
-	 * @param int $quiz_id   quiz id.
-	 * @param int $user_id   user id.
-	 * @param int $attempt_id attempt id.
-	 *
-	 * @return void
-	 */
-	public function store_served_questions( int $quiz_id, int $user_id, int $attempt_id ) {
-		$served_questions = tutor_utils()->get_random_questions_by_quiz( $quiz_id );
-		if ( ! empty( $served_questions ) ) {
-			$attempt      = tutor_utils()->get_attempt( $attempt_id );
-			$attempt_info = maybe_unserialize( $attempt->attempt_info );
-
-			$attempt_info['served_questions'] = $served_questions;
-			$data = array( 'attempt_info' => maybe_serialize( $attempt_info ) );
-
-			DB::table( 'tutor_quiz_attempts' )->where( 'attempt_id', $attempt_id )->update( $data );
-		}
-	}
-
-	/**
 	 * Answering quiz
 	 *
 	 * @since 1.0.0
@@ -977,8 +952,9 @@ class Quiz {
 			}
 
 			// Get total marks of all question comes.
-			$question_ids = QuizModel::get_served_question_ids( $attempt );
-			$quiz_answers = tutor_utils()->avalue_dot( 'quiz_question', $attempt_answer );
+			$served_questions = tutor_utils()->get_random_questions_by_quiz( $attempt->quiz_id );
+			$question_ids     = wp_list_pluck( (array) $served_questions, 'question_id' );
+			$quiz_answers     = tutor_utils()->avalue_dot( 'quiz_question', $attempt_answer );
 
 			// Calculate and set the total marks in attempt table for this question.
 			if ( tutor_utils()->count( $question_ids ) ) {
