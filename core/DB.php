@@ -405,6 +405,8 @@ class DB {
 	 *
 	 * @param string $column Column name or aliased expression.
 	 *
+	 * @throws InvalidArgumentException If column name or alias is invalid.
+	 *
 	 * @return void
 	 */
 	private function add_select_column( string $column ): void {
@@ -413,6 +415,8 @@ class DB {
 			$this->columns[] = $aliased;
 		} elseif ( self::is_valid_column( $column ) ) {
 			$this->columns[] = $column;
+		} else {
+			throw new InvalidArgumentException( esc_html( "Invalid column or alias '{$column}' in select()." ) );
 		}
 	}
 
@@ -1273,13 +1277,16 @@ class DB {
 	 *
 	 * @param string ...$columns Column names to group by.
 	 *
+	 * @throws InvalidArgumentException If any column name is invalid.
+	 *
 	 * @return self
 	 */
 	public function group_by( string ...$columns ): self {
 		foreach ( $columns as $column ) {
-			if ( self::is_valid_column( $column ) ) {
-				$this->group_by_columns[] = $column;
+			if ( ! self::is_valid_column( $column ) ) {
+				throw new InvalidArgumentException( esc_html( "Invalid column name '{$column}' in group_by()." ) );
 			}
+			$this->group_by_columns[] = $column;
 		}
 
 		return $this;
@@ -1319,11 +1326,13 @@ class DB {
 	 * @param string $column    Column name.
 	 * @param string $direction ASC or DESC, default ASC.
 	 *
+	 * @throws InvalidArgumentException If column name is invalid.
+	 *
 	 * @return self
 	 */
 	public function order_by( string $column, string $direction = 'ASC' ): self {
 		if ( ! self::is_valid_column( $column ) ) {
-			return $this;
+			throw new InvalidArgumentException( esc_html( "Invalid column name '{$column}' in order_by()." ) );
 		}
 
 		$direction                = 'DESC' === strtoupper( $direction ) ? 'DESC' : 'ASC';
@@ -1504,14 +1513,14 @@ class DB {
 	/**
 	 * Get the sum of a column's values matching the query.
 	 *
-	 * @since 4.2.0
+	 * @since 4.3.0
 	 *
 	 * @param string $column Column name to sum.
 	 *
 	 * @return int|float Sum of matching column values, or 0 if no rows match.
 	 */
 	public function sum( string $column ) {
-		if ( '*' === $column || ! self::is_valid_column( $column ) ) {
+		if ( false !== strpos( $column, '*' ) || ! self::is_valid_column( $column ) ) {
 			return 0;
 		}
 
@@ -1523,48 +1532,58 @@ class DB {
 	/**
 	 * Get the minimum value of a column matching the query.
 	 *
-	 * @since 4.2.0
+	 * Numeric values are cast to int or float; non-numeric values (e.g. dates,
+	 * strings) are returned as strings.
+	 *
+	 * @since 4.3.0
 	 *
 	 * @param string $column Column name.
 	 *
 	 * @return mixed Minimum value or null if no rows match.
 	 */
 	public function min( string $column ) {
-		if ( '*' === $column || ! self::is_valid_column( $column ) ) {
+		if ( false !== strpos( $column, '*' ) || ! self::is_valid_column( $column ) ) {
 			return null;
 		}
 
-		return $this->aggregate( 'MIN', $column );
+		$result = $this->aggregate( 'MIN', $column );
+
+		return is_numeric( $result ) ? $result + 0 : $result;
 	}
 
 	/**
 	 * Get the maximum value of a column matching the query.
 	 *
-	 * @since 4.2.0
+	 * Numeric values are cast to int or float; non-numeric values (e.g. dates,
+	 * strings) are returned as strings.
+	 *
+	 * @since 4.3.0
 	 *
 	 * @param string $column Column name.
 	 *
 	 * @return mixed Maximum value or null if no rows match.
 	 */
 	public function max( string $column ) {
-		if ( '*' === $column || ! self::is_valid_column( $column ) ) {
+		if ( false !== strpos( $column, '*' ) || ! self::is_valid_column( $column ) ) {
 			return null;
 		}
 
-		return $this->aggregate( 'MAX', $column );
+		$result = $this->aggregate( 'MAX', $column );
+
+		return is_numeric( $result ) ? $result + 0 : $result;
 	}
 
 	/**
 	 * Get the average value of a column matching the query.
 	 *
-	 * @since 4.2.0
+	 * @since 4.3.0
 	 *
 	 * @param string $column Column name.
 	 *
 	 * @return int|float|null Average value or null if no rows match.
 	 */
 	public function avg( string $column ) {
-		if ( '*' === $column || ! self::is_valid_column( $column ) ) {
+		if ( false !== strpos( $column, '*' ) || ! self::is_valid_column( $column ) ) {
 			return null;
 		}
 
@@ -1576,7 +1595,7 @@ class DB {
 	/**
 	 * Execute an aggregate SQL function (COUNT, SUM, MIN, MAX, AVG).
 	 *
-	 * @since 4.2.0
+	 * @since 4.3.0
 	 *
 	 * @param string $function SQL aggregate function name.
 	 * @param string $column   Column name (or '*' for COUNT).
@@ -1593,37 +1612,39 @@ class DB {
 		$saved_distinct = $this->is_distinct;
 		$saved_lock     = $this->lock;
 
-		// Override for aggregate.
-		$this->columns = array();
-		$this->lock    = '';
+		try {
+			// Override for aggregate.
+			$this->columns = array();
+			$this->lock    = '';
 
-		if ( $saved_distinct ) {
-			if ( '*' !== $column ) {
-				$this->raw_columns = array( "{$function}(DISTINCT {$column}) AS aggregate" );
-			} elseif ( 'COUNT' === $function && 1 === count( $saved_columns ) && self::is_valid_column( $saved_columns[0] ) && '*' !== $saved_columns[0] ) {
-				$this->raw_columns = array( "COUNT(DISTINCT {$saved_columns[0]}) AS aggregate" );
+			if ( $saved_distinct ) {
+				if ( '*' !== $column ) {
+					$this->raw_columns = array( "{$function}(DISTINCT {$column}) AS aggregate" );
+				} elseif ( 'COUNT' === $function && 1 === count( $saved_columns ) && self::is_valid_column( $saved_columns[0] ) && '*' !== $saved_columns[0] ) {
+					$this->raw_columns = array( "COUNT(DISTINCT {$saved_columns[0]}) AS aggregate" );
+				} else {
+					$this->raw_columns = array( "{$function}({$column}) AS aggregate" );
+				}
 			} else {
 				$this->raw_columns = array( "{$function}({$column}) AS aggregate" );
 			}
-		} else {
-			$this->raw_columns = array( "{$function}({$column}) AS aggregate" );
+
+			$this->order_by_clauses = array();
+			$this->limit_value      = null;
+			$this->offset_value     = 0;
+			$this->is_distinct      = false;
+
+			$sql = $this->build_select_query();
+		} finally {
+			// Restore state even if build_select_query() throws.
+			$this->columns          = $saved_columns;
+			$this->raw_columns      = $saved_raw;
+			$this->order_by_clauses = $saved_order;
+			$this->limit_value      = $saved_limit;
+			$this->offset_value     = $saved_offset;
+			$this->is_distinct      = $saved_distinct;
+			$this->lock             = $saved_lock;
 		}
-
-		$this->order_by_clauses = array();
-		$this->limit_value      = null;
-		$this->offset_value     = 0;
-		$this->is_distinct      = false;
-
-		$sql = $this->build_select_query();
-
-		// Restore state.
-		$this->columns          = $saved_columns;
-		$this->raw_columns      = $saved_raw;
-		$this->order_by_clauses = $saved_order;
-		$this->limit_value      = $saved_limit;
-		$this->offset_value     = $saved_offset;
-		$this->is_distinct      = $saved_distinct;
-		$this->lock             = $saved_lock;
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		return self::get_db()->get_var( $sql );
@@ -1867,9 +1888,10 @@ class DB {
 		$columns    = is_array( $first_row ) ? array_keys( $first_row ) : array();
 		$valid_cols = array();
 		foreach ( $columns as $col ) {
-			if ( self::is_valid_identifier( $col ) ) {
-				$valid_cols[] = $col;
+			if ( ! self::is_valid_identifier( (string) $col ) ) {
+				throw new InvalidArgumentException( esc_html( "Invalid column name '{$col}' in insert_multiple()." ) );
 			}
+			$valid_cols[] = $col;
 		}
 
 		if ( empty( $valid_cols ) ) {
@@ -1913,12 +1935,13 @@ class DB {
 	 * NULL values produce `SET column = NULL`.
 	 *
 	 * @since 4.2.0
+	 * @since 4.3.0 Added $allow_all parameter.
 	 *
 	 * @param array $data      Assoc array of column => value pairs to update.
 	 * @param bool  $allow_all Explicit opt-in to update all rows when no WHERE conditions are set.
 	 *
 	 * @throws DatabaseException        If a database error occurs.
-	 * @throws InvalidArgumentException If called on a derived table or without WHERE conditions when $allow_all is false.
+	 * @throws InvalidArgumentException If called on a derived table, if any column name is invalid, or without WHERE conditions when $allow_all is false.
 	 *
 	 * @return bool True on success.
 	 */
@@ -1933,8 +1956,8 @@ class DB {
 
 		$set_parts = array();
 		foreach ( $data as $column => $value ) {
-			if ( ! self::is_valid_identifier( $column ) ) {
-				continue;
+			if ( ! self::is_valid_identifier( (string) $column ) ) {
+				throw new InvalidArgumentException( esc_html( "Invalid column name '{$column}' in update()." ) );
 			}
 
 			if ( is_null( $value ) ) {
@@ -1952,13 +1975,13 @@ class DB {
 		$set_clause   = implode( ', ', $set_parts );
 		$where_clause = $this->build_where_sql();
 
-		if ( empty( $where_clause ) && ! $allow_all ) {
+		if ( '' === $where_clause && ! $allow_all ) {
 			throw new InvalidArgumentException( 'Update operations require a WHERE condition unless $allow_all is true.' );
 		}
 
 		$table_name = ! empty( $this->alias ) ? "{$this->table} AS {$this->alias}" : $this->table;
 		$sql        = "UPDATE {$table_name} SET {$set_clause}";
-		if ( ! empty( $where_clause ) ) {
+		if ( '' !== $where_clause ) {
 			$sql .= " WHERE {$where_clause}";
 		}
 
@@ -1978,6 +2001,7 @@ class DB {
 	 * Delete rows matching the accumulated WHERE conditions.
 	 *
 	 * @since 4.2.0
+	 * @since 4.3.0 Added $allow_all parameter.
 	 *
 	 * @param bool $allow_all Explicit opt-in to delete all rows when no WHERE conditions are set.
 	 *
@@ -1993,7 +2017,7 @@ class DB {
 
 		$where_clause = $this->build_where_sql();
 
-		if ( empty( $where_clause ) && ! $allow_all ) {
+		if ( '' === $where_clause && ! $allow_all ) {
 			throw new InvalidArgumentException( 'Delete operations require a WHERE condition unless $allow_all is true.' );
 		}
 
@@ -2003,7 +2027,7 @@ class DB {
 			$sql = "DELETE FROM {$this->table}";
 		}
 
-		if ( ! empty( $where_clause ) ) {
+		if ( '' !== $where_clause ) {
 			$sql .= " WHERE {$where_clause}";
 		}
 
@@ -2505,7 +2529,7 @@ class DB {
 	/**
 	 * Prepare a raw SQL expression with optional bindings.
 	 *
-	 * @since 4.2.0
+	 * @since 4.3.0
 	 *
 	 * @param string $expression Raw SQL expression.
 	 * @param array  $bindings   Optional values to bind.

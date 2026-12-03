@@ -655,12 +655,12 @@ class DBTest extends \WP_UnitTestCase {
 
 		$prefix = $wpdb->prefix;
 
-		// Malicious select column attempt should be ignored; malicious where column should throw.
-		$sql = DB::table( 'tutor_orders' )
-			->select( 'id', 'status; DROP TABLE tutor_orders; --' )
-			->to_sql();
-
-		$this->assertSame( "SELECT id FROM {$prefix}tutor_orders", $sql );
+		// Malicious select and where columns should throw.
+		$this->assert_throws_invalid_argument(
+			function () {
+				DB::table( 'tutor_orders' )->select( 'id', 'status; DROP TABLE tutor_orders; --' );
+			}
+		);
 
 		$this->assert_throws_invalid_argument(
 			function () {
@@ -810,15 +810,12 @@ class DBTest extends \WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_select_invalid_aliases_rejected() {
-		global $wpdb;
-
-		$prefix = $wpdb->prefix;
-		$sql    = DB::table( 'orders' )
-			->select( 'id AS valid_id', 'id AS 123invalid', 'id; DROP TABLE orders; --' )
-			->to_sql();
-
-		$expected = "SELECT id AS valid_id FROM {$prefix}orders";
-		$this->assertSame( $expected, $sql );
+		$this->assert_throws_invalid_argument(
+			fn() => DB::table( 'orders' )->select( 'id AS valid_id', 'id AS 123invalid' )
+		);
+		$this->assert_throws_invalid_argument(
+			fn() => DB::table( 'orders' )->select( 'id; DROP TABLE orders; --' )
+		);
 	}
 
 	/**
@@ -1009,30 +1006,54 @@ class DBTest extends \WP_UnitTestCase {
 	public function test_write_operations_preserve_casing_and_reject_invalid() {
 		$unique_key = 'qb_test_case_' . time() . '_' . wp_rand( 1000, 9999 );
 
-		// insert_multiple with mixed casing and invalid column.
-		$rows = array(
-			array(
-				'option_name'            => $unique_key,
-				'option_value'           => 'val1',
-				'autoload'               => 'no',
-				'invalid; DROP TABLE;--' => 'injected',
-			),
+		// insert_multiple with invalid column throws.
+		$this->assert_throws_invalid_argument(
+			fn() => DB::table( 'options' )->insert_multiple(
+				array(
+					array(
+						'option_name'            => $unique_key,
+						'option_value'           => 'val1',
+						'autoload'               => 'no',
+						'invalid; DROP TABLE;--' => 'injected',
+					),
+				)
+			)
 		);
 
-		$result = DB::table( 'options' )->insert_multiple( $rows );
+		// Valid insert_multiple succeeds.
+		$result = DB::table( 'options' )->insert_multiple(
+			array(
+				array(
+					'option_name'  => $unique_key,
+					'option_value' => 'val1',
+					'autoload'     => 'no',
+				),
+			)
+		);
 		$this->assertTrue( $result );
 
 		// Verify row was inserted.
 		$val = DB::table( 'options' )->where( 'option_name', $unique_key )->value( 'option_value' );
 		$this->assertSame( 'val1', $val );
 
-		// update with invalid column ignored.
+		// update with invalid column throws.
+		$this->assert_throws_invalid_argument(
+			fn() => DB::table( 'options' )
+				->where( 'option_name', $unique_key )
+				->update(
+					array(
+						'option_value'           => 'val2',
+						'invalid; DROP TABLE;--' => 'ignored',
+					)
+				)
+		);
+
+		// Valid update succeeds.
 		$update_result = DB::table( 'options' )
 			->where( 'option_name', $unique_key )
 			->update(
 				array(
-					'option_value'           => 'val2',
-					'invalid; DROP TABLE;--' => 'ignored',
+					'option_value' => 'val2',
 				)
 			);
 		$this->assertTrue( $update_result );
@@ -2786,6 +2807,35 @@ class DBTest extends \WP_UnitTestCase {
 		$this->assert_throws_invalid_argument( fn() => DB::table( 'posts' )->update( array( 'post_title' => 'x' ) ) );
 		$this->assert_throws_invalid_argument( fn() => DB::table( 'posts' )->delete() );
 
+		// Positive path: update( $data, true ) and delete( true ) execute without WHERE when explicitly allowed.
+		$mock_db              = new class() extends \wpdb {
+			public $queries = array();
+			public function __construct() {}
+			public function _real_escape( $data ) {
+				return addslashes( (string) $data );
+			}
+			public function query( $query ) {
+				$this->queries[] = $query;
+				return 3;
+			}
+		};
+		$mock_db->prefix      = $wpdb->prefix;
+		$mock_db->base_prefix = $wpdb->base_prefix;
+		DB::set_db( $mock_db );
+		try {
+			$this->assertTrue( DB::table( 'posts' )->update( array( 'post_title' => 'x' ), true ) );
+			$this->assertSame( 3, DB::table( 'posts' )->delete( true ) );
+			$this->assertSame( "UPDATE {$wpdb->prefix}posts SET post_title = 'x'", $mock_db->queries[0] );
+			$this->assertSame( "DELETE FROM {$wpdb->prefix}posts", $mock_db->queries[1] );
+		} finally {
+			DB::set_db( null );
+		}
+
+		// select(), group_by(), and order_by() throw on invalid columns.
+		$this->assert_throws_invalid_argument( fn() => DB::table( 'posts' )->select( 'bad; col' ) );
+		$this->assert_throws_invalid_argument( fn() => DB::table( 'posts' )->group_by( 'bad col' ) );
+		$this->assert_throws_invalid_argument( fn() => DB::table( 'posts' )->order_by( 'bad col' ) );
+
 		// insert() validates column names.
 		$this->assert_throws_invalid_argument( fn() => DB::table( 'posts' )->insert( array( 'bad col' => 'value' ) ) );
 		$this->assert_throws_invalid_argument( fn() => DB::table( 'posts' )->insert( array( 'ID; DROP TABLE wp_posts' => 1 ) ) );
@@ -2833,12 +2883,13 @@ class DBTest extends \WP_UnitTestCase {
 				)
 			);
 
-			// Integer sum, avg, min, max, and distinct sum.
+			// Integer sum, avg, min, max, and distinct sum/avg.
 			$this->assertSame( 80, DB::table( 'posts' )->where( 'post_type', $post_type )->sum( 'menu_order' ) );
 			$this->assertSame( 60, DB::table( 'posts' )->distinct()->where( 'post_type', $post_type )->sum( 'menu_order' ) );
 			$this->assertSame( 20.0, DB::table( 'posts' )->where( 'post_type', $post_type )->avg( 'menu_order' ) );
-			$this->assertEquals( 10, DB::table( 'posts' )->where( 'post_type', $post_type )->min( 'menu_order' ) );
-			$this->assertEquals( 30, DB::table( 'posts' )->where( 'post_type', $post_type )->max( 'menu_order' ) );
+			$this->assertSame( 20.0, DB::table( 'posts' )->distinct()->where( 'post_type', $post_type )->avg( 'menu_order' ) );
+			$this->assertSame( 10, DB::table( 'posts' )->where( 'post_type', $post_type )->min( 'menu_order' ) );
+			$this->assertSame( 30, DB::table( 'posts' )->where( 'post_type', $post_type )->max( 'menu_order' ) );
 
 			// String min and max.
 			$this->assertSame( 'alpha', DB::table( 'posts' )->where( 'post_type', $post_type )->min( 'post_title' ) );
@@ -2875,16 +2926,37 @@ class DBTest extends \WP_UnitTestCase {
 			$this->assertNull( $empty->max( 'menu_order' ) );
 			$this->assertNull( $empty->avg( 'menu_order' ) );
 
-			// Invalid column or '*' returns safe defaults without executing SQL.
+			// Invalid column, '*', or 't.*' returns safe defaults without executing SQL.
 			$valid = DB::table( 'posts' )->where( 'post_type', $post_type );
 			$this->assertSame( 0, $valid->sum( '*' ) );
+			$this->assertSame( 0, $valid->sum( 't.*' ) );
 			$this->assertSame( 0, $valid->sum( 'bad col' ) );
 			$this->assertNull( $valid->min( '*' ) );
+			$this->assertNull( $valid->min( 't.*' ) );
 			$this->assertNull( $valid->min( 'bad col' ) );
 			$this->assertNull( $valid->max( '*' ) );
+			$this->assertNull( $valid->max( 't.*' ) );
 			$this->assertNull( $valid->max( 'bad col' ) );
 			$this->assertNull( $valid->avg( '*' ) );
+			$this->assertNull( $valid->avg( 't.*' ) );
 			$this->assertNull( $valid->avg( 'bad col' ) );
+
+			// Builder state is preserved after calling aggregates, even when build_select_query() throws.
+			$missing_table = DB::table( 'posts' )->select( 'ID' )->where( 'ID', 1 )->limit( 5 );
+			$ref_table     = new \ReflectionProperty( DB::class, 'table' );
+			$ref_table->setAccessible( true );
+			$ref_table->setValue( $missing_table, '' );
+			try {
+				$missing_table->sum( 'menu_order' );
+				$this->fail( 'Expected InvalidArgumentException was not thrown.' );
+			} catch ( \InvalidArgumentException $e ) {
+				$ref_cols  = new \ReflectionProperty( DB::class, 'columns' );
+				$ref_limit = new \ReflectionProperty( DB::class, 'limit_value' );
+				$ref_cols->setAccessible( true );
+				$ref_limit->setAccessible( true );
+				$this->assertSame( array( 'ID' ), $ref_cols->getValue( $missing_table ) );
+				$this->assertSame( 5, $ref_limit->getValue( $missing_table ) );
+			}
 
 			// Builder state is preserved after calling aggregates.
 			$builder = DB::table( 'posts' )

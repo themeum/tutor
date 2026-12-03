@@ -520,8 +520,8 @@ $results = DB::table('posts')
 | `pluck( $column, $key )` | `array` | Extracts a flat list of column values, optionally indexed by `$key`. |
 | `count( $column )` | `int` | Returns total row count matching the query. |
 | `sum( $column )` | `int\|float` | Returns sum of matching column values, or `0` if no rows match. |
-| `min( $column )` | `mixed` | Returns minimum matching column value, or `null` if no rows match. |
-| `max( $column )` | `mixed` | Returns maximum matching column value, or `null` if no rows match. |
+| `min( $column )` | `mixed` | Returns minimum matching column value (`int\|float` for numeric, `string` otherwise), or `null` if no rows match. |
+| `max( $column )` | `mixed` | Returns maximum matching column value (`int\|float` for numeric, `string` otherwise), or `null` if no rows match. |
 | `avg( $column )` | `int\|float\|null` | Returns average of matching column values, or `null` if no rows match. |
 | `exists()` | `bool` | Returns `true` if at least one matching record exists. |
 
@@ -863,7 +863,7 @@ DB::get_last_query();                   // Returns $wpdb->last_query
 ## Security Architecture
 
 1. **Prepared Statements:** All literal values passed into `where()`, `where_in()`, `where_between()`, `insert()`, `update()`, and raw bindings are passed through `$wpdb->prepare()`. Raw expression methods (`select_raw()`, `where_raw()`, `or_where_raw()`, `having_raw()`, `order_by_raw()`) throw `InvalidArgumentException` if `prepare()` fails or produces an empty expression.
-2. **Identifier Validation:** Column identifiers and table names are strictly validated against `/^[A-Za-z_*][A-Za-z0-9_.*]*$/`. All `where_*` builders (including `where_like()` and `where_between()` and their `or_`/`not_` variants) as well as `insert()` (`is_valid_identifier()`) throw `InvalidArgumentException` on invalid column names. Column aliases in `select()` are parsed and verified against strict column and alias patterns (`is_valid_column` and `is_valid_identifier`). Join conditions (including closure-based `on()` and `or_on()` conditions) validate both columns and operators against allowlists before inclusion. Characters that could trigger SQL injection (semicolons, comments, quotes, brackets) are rejected.
+2. **Identifier Validation:** Column identifiers and table names are strictly validated against `/^[A-Za-z_*][A-Za-z0-9_.*]*$/`. Invalid columns or aliases throw `InvalidArgumentException` across `select()`, `group_by()`, `order_by()`, all `where_*` builders (including `where_like()` and `where_between()` and their `or_`/`not_` variants), and all write methods (`insert()`, `insert_multiple()`, `update()` via `is_valid_identifier()`). Aggregate methods (`sum()`, `min()`, `max()`, `avg()`) also reject wildcard `*` expressions. Join conditions (including closure-based `on()` and `or_on()` conditions) validate both columns and operators against allowlists before inclusion. Characters that could trigger SQL injection (semicolons, comments, quotes, brackets) are rejected.
 3. **Mass-Mutation Guard & LIKE-Injection Protection:** `update()` and `delete()` refuse to execute without a `WHERE` clause (throwing `InvalidArgumentException`) unless `$allow_all = true` is explicitly passed. `where_like()` automatically processes input values via `$wpdb->esc_like()`, preventing wildcard abuse (`%` or `_`).
 4. **Schema Inspection Safety:** `has_table()`, `has_column()`, and `has_columns()` validate all identifiers before running schema queries. Table lookups employ `$wpdb->esc_like()` with `SHOW TABLES LIKE`, and column queries quote validated table names within backticks.
 5. **Robust Exception & Rollback Handling:** `DB::transaction()` catches all `\Throwable` instances (both exceptions and fatal PHP errors), ensuring transactions roll back reliably. Secondary rollback failures are trapped so the original root cause exception propagates cleanly.
