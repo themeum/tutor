@@ -275,7 +275,9 @@ class LessonPlayer {
             if (isYouTubePlyr(instance)) {
               instance.embed.seekTo(best_watch_time);
             } else {
-              instance.media.currentTime = previousDuration;
+              // instance.media is not in the Plyr 3.5 type definitions but exists at runtime
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              (instance as any).media.currentTime = previousDuration;
             }
           }
         }, 500);
