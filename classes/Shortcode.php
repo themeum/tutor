@@ -301,8 +301,13 @@ class Shortcode {
 
 		$default_pagination = tutor_utils()->get_option( 'pagination_per_page', 9 );
 		$limit              = absint( sanitize_text_field( tutor_utils()->array_get( 'count', $atts, $default_pagination ) ) );
-		$page               = $current_page - 1;
-		$rating_filter      = Input::post( 'rating_filter', '' );
+		$limit              = max( 1, $limit );
+
+		$current_page = max( 1, absint( $current_page ) );
+		$page         = $current_page - 1;
+
+		$rating_filter = Input::post( 'rating_filter', '' );
+		$start         = $limit * $page;
 
 		/**
 		 * Sort by Relevant | New | Popular
@@ -311,8 +316,8 @@ class Shortcode {
 		 */
 		$short_by = Input::post( 'short_by', 'ASC' );
 
-		$instructors       = tutor_utils()->get_instructors( $limit * $page, $limit, $keyword, '', '', $short_by, 'approved', $cat_ids, $rating_filter );
-		$instructors_count = tutor_utils()->get_instructors( $limit * $page, $limit, $keyword, '', '', $short_by, 'approved', $cat_ids, $rating_filter, true );
+		$instructors       = tutor_utils()->get_instructors( $start, $limit, $keyword, '', '', $short_by, 'approved', $cat_ids, $rating_filter );
+		$instructors_count = tutor_utils()->get_instructors( $start, $limit, $keyword, '', '', $short_by, 'approved', $cat_ids, $rating_filter, true );
 
 		$layout      = sanitize_text_field( tutor_utils()->array_get( 'layout', $atts, '' ) );
 		$layout      = in_array( $layout, $this->instructor_layout ) ? $layout : tutor_utils()->get_option( 'instructor_list_layout', $this->instructor_layout[0] );
