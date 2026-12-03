@@ -2758,6 +2758,37 @@ class DBTest extends \WP_UnitTestCase {
 			$wpdb->prefix      = $orig_prefix;
 			$wpdb->base_prefix = $orig_base_prefix;
 		}
+
+		// where_like() and where_between() (and variants) throw on invalid columns.
+		$this->assert_throws_invalid_argument( fn() => DB::table( 'posts' )->where_like( 'bad col', 'a' ) );
+		$this->assert_throws_invalid_argument( fn() => DB::table( 'posts' )->where_not_like( 'bad col', 'a' ) );
+		$this->assert_throws_invalid_argument( fn() => DB::table( 'posts' )->or_where_like( 'bad col', 'a' ) );
+		$this->assert_throws_invalid_argument( fn() => DB::table( 'posts' )->or_where_not_like( 'bad col', 'a' ) );
+		$this->assert_throws_invalid_argument( fn() => DB::table( 'posts' )->where_between( 'bad col', 1, 10 ) );
+		$this->assert_throws_invalid_argument( fn() => DB::table( 'posts' )->where_not_between( 'bad col', 1, 10 ) );
+		$this->assert_throws_invalid_argument( fn() => DB::table( 'posts' )->or_where_between( 'bad col', 1, 10 ) );
+		$this->assert_throws_invalid_argument( fn() => DB::table( 'posts' )->or_where_not_between( 'bad col', 1, 10 ) );
+
+		// Raw expression methods throw on empty expressions or failed prepare().
+		$this->assert_throws_invalid_argument( fn() => DB::table( 'posts' )->where_raw( '' ) );
+		$this->assert_throws_invalid_argument( fn() => DB::table( 'posts' )->or_where_raw( '   ' ) );
+		$this->assert_throws_invalid_argument( fn() => DB::table( 'posts' )->select_raw( '' ) );
+		$this->assert_throws_invalid_argument( fn() => DB::table( 'posts' )->having_raw( '' ) );
+		$this->assert_throws_invalid_argument( fn() => DB::table( 'posts' )->order_by_raw( '' ) );
+
+		$this->setExpectedIncorrectUsage( 'wpdb::prepare' );
+		$this->assert_throws_invalid_argument( fn() => DB::table( 'posts' )->where_raw( 'ID = %d AND post_author = %d', array( 1 ) ) );
+		$this->assert_throws_invalid_argument( fn() => DB::table( 'posts' )->select_raw( 'COUNT(%s, %s)', array( 'a' ) ) );
+		$this->assert_throws_invalid_argument( fn() => DB::table( 'posts' )->having_raw( 'COUNT(*) > %d AND SUM(ID) > %d', array( 1 ) ) );
+		$this->assert_throws_invalid_argument( fn() => DB::table( 'posts' )->order_by_raw( 'FIELD(ID, %d, %d)', array( 1 ) ) );
+
+		// update() and delete() refuse to run without a WHERE condition unless $allow_all is true.
+		$this->assert_throws_invalid_argument( fn() => DB::table( 'posts' )->update( array( 'post_title' => 'x' ) ) );
+		$this->assert_throws_invalid_argument( fn() => DB::table( 'posts' )->delete() );
+
+		// insert() validates column names.
+		$this->assert_throws_invalid_argument( fn() => DB::table( 'posts' )->insert( array( 'bad col' => 'value' ) ) );
+		$this->assert_throws_invalid_argument( fn() => DB::table( 'posts' )->insert( array( 'ID; DROP TABLE wp_posts' => 1 ) ) );
 	}
 
 	/**

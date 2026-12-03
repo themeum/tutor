@@ -430,12 +430,7 @@ class DB {
 	 * @return self
 	 */
 	public function select_raw( string $expression, array $bindings = array() ): self {
-		if ( ! empty( $bindings ) ) {
-			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- User-provided expression with bindings.
-			$expression = self::get_db()->prepare( $expression, $bindings );
-		}
-
-		$this->raw_columns[] = $expression;
+		$this->raw_columns[] = $this->prepare_raw_expression( $expression, $bindings );
 
 		return $this;
 	}
@@ -1305,12 +1300,7 @@ class DB {
 	 * @return self
 	 */
 	public function having_raw( string $expression, array $bindings = array() ): self {
-		if ( ! empty( $bindings ) ) {
-			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Raw expression with user-controlled bindings.
-			$expression = self::get_db()->prepare( $expression, $bindings );
-		}
-
-		$this->havings[] = $expression;
+		$this->havings[] = $this->prepare_raw_expression( $expression, $bindings );
 
 		return $this;
 	}
@@ -1353,12 +1343,7 @@ class DB {
 	 * @return self
 	 */
 	public function order_by_raw( string $expression, array $bindings = array() ): self {
-		if ( ! empty( $bindings ) ) {
-			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
-			$expression = self::get_db()->prepare( $expression, $bindings );
-		}
-
-		$this->order_by_clauses[] = $expression;
+		$this->order_by_clauses[] = $this->prepare_raw_expression( $expression, $bindings );
 
 		return $this;
 	}
@@ -1827,13 +1812,19 @@ class DB {
 	 * @param array $format Optional format specifiers (%s, %d, %f) for each value.
 	 *
 	 * @throws DatabaseException        If a database error occurs.
-	 * @throws InvalidArgumentException If called on a derived table.
+	 * @throws InvalidArgumentException If called on a derived table or if any column name is invalid.
 	 *
 	 * @return int Inserted row ID.
 	 */
 	public function insert( array $data, array $format = array() ): int {
 		if ( $this->is_derived ) {
 			throw new InvalidArgumentException( 'Insert operations are not allowed on a derived table.' );
+		}
+
+		foreach ( array_keys( $data ) as $column ) {
+			if ( ! self::is_valid_identifier( (string) $column ) ) {
+				throw new InvalidArgumentException( esc_html( "Invalid column name '{$column}' in insert()." ) );
+			}
 		}
 
 		$db = self::get_db();
@@ -1923,14 +1914,15 @@ class DB {
 	 *
 	 * @since 4.2.0
 	 *
-	 * @param array $data Assoc array of column => value pairs to update.
+	 * @param array $data      Assoc array of column => value pairs to update.
+	 * @param bool  $allow_all Explicit opt-in to update all rows when no WHERE conditions are set.
 	 *
 	 * @throws DatabaseException        If a database error occurs.
-	 * @throws InvalidArgumentException If called on a derived table.
+	 * @throws InvalidArgumentException If called on a derived table or without WHERE conditions when $allow_all is false.
 	 *
 	 * @return bool True on success.
 	 */
-	public function update( array $data ): bool {
+	public function update( array $data, bool $allow_all = false ): bool {
 		if ( $this->is_derived ) {
 			throw new InvalidArgumentException( 'Update operations are not allowed on a derived table.' );
 		}
@@ -1960,6 +1952,10 @@ class DB {
 		$set_clause   = implode( ', ', $set_parts );
 		$where_clause = $this->build_where_sql();
 
+		if ( empty( $where_clause ) && ! $allow_all ) {
+			throw new InvalidArgumentException( 'Update operations require a WHERE condition unless $allow_all is true.' );
+		}
+
 		$table_name = ! empty( $this->alias ) ? "{$this->table} AS {$this->alias}" : $this->table;
 		$sql        = "UPDATE {$table_name} SET {$set_clause}";
 		if ( ! empty( $where_clause ) ) {
@@ -1981,22 +1977,25 @@ class DB {
 	/**
 	 * Delete rows matching the accumulated WHERE conditions.
 	 *
-	 * WARNING: Calling delete() without any where() conditions will
-	 * delete ALL rows from the table.
-	 *
 	 * @since 4.2.0
 	 *
+	 * @param bool $allow_all Explicit opt-in to delete all rows when no WHERE conditions are set.
+	 *
 	 * @throws DatabaseException        If a database error occurs.
-	 * @throws InvalidArgumentException If called on a derived table.
+	 * @throws InvalidArgumentException If called on a derived table or without WHERE conditions when $allow_all is false.
 	 *
 	 * @return int Number of affected rows.
 	 */
-	public function delete(): int {
+	public function delete( bool $allow_all = false ): int {
 		if ( $this->is_derived ) {
 			throw new InvalidArgumentException( 'Delete operations are not allowed on a derived table.' );
 		}
 
 		$where_clause = $this->build_where_sql();
+
+		if ( empty( $where_clause ) && ! $allow_all ) {
+			throw new InvalidArgumentException( 'Delete operations require a WHERE condition unless $allow_all is true.' );
+		}
 
 		if ( ! empty( $this->alias ) ) {
 			$sql = "DELETE {$this->alias} FROM {$this->table} AS {$this->alias}";
@@ -2427,11 +2426,13 @@ class DB {
 	 * @param string $type    BETWEEN or NOT BETWEEN.
 	 * @param string $boolean AND or OR.
 	 *
+	 * @throws InvalidArgumentException If column name is invalid.
+	 *
 	 * @return self
 	 */
 	private function add_where_between( string $column, $min, $max, string $type, string $boolean ): self {
 		if ( ! self::is_valid_column( $column ) ) {
-			return $this;
+			throw new InvalidArgumentException( esc_html( "Invalid column name '{$column}'." ) );
 		}
 
 		$min_prepared = self::prepare_value( $min );
@@ -2457,11 +2458,13 @@ class DB {
 	 * @param string $type    LIKE or NOT LIKE.
 	 * @param string $boolean AND or OR.
 	 *
+	 * @throws InvalidArgumentException If column name is invalid.
+	 *
 	 * @return self
 	 */
 	private function add_where_like( string $column, string $value, string $type, string $boolean ): self {
 		if ( ! self::is_valid_column( $column ) ) {
-			return $this;
+			throw new InvalidArgumentException( esc_html( "Invalid column name '{$column}'." ) );
 		}
 
 		$db = self::get_db();
@@ -2486,20 +2489,42 @@ class DB {
 	 * @param array  $bindings   Values to bind.
 	 * @param string $boolean    AND or OR.
 	 *
+	 * @throws InvalidArgumentException If expression preparation fails or results in an empty string.
+	 *
 	 * @return self
 	 */
 	private function add_where_raw( string $expression, array $bindings, string $boolean ): self {
+		$this->wheres[] = array(
+			'sql'     => $this->prepare_raw_expression( $expression, $bindings ),
+			'boolean' => $boolean,
+		);
+
+		return $this;
+	}
+
+	/**
+	 * Prepare a raw SQL expression with optional bindings.
+	 *
+	 * @since 4.2.0
+	 *
+	 * @param string $expression Raw SQL expression.
+	 * @param array  $bindings   Optional values to bind.
+	 *
+	 * @throws InvalidArgumentException If expression preparation fails or results in an empty string.
+	 *
+	 * @return string Prepared SQL expression.
+	 */
+	private function prepare_raw_expression( string $expression, array $bindings ): string {
 		if ( ! empty( $bindings ) ) {
 			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Raw expression with user-controlled bindings.
 			$expression = self::get_db()->prepare( $expression, $bindings );
 		}
 
-		$this->wheres[] = array(
-			'sql'     => $expression,
-			'boolean' => $boolean,
-		);
+		if ( ! is_string( $expression ) || '' === trim( $expression ) ) {
+			throw new InvalidArgumentException( 'Raw SQL expression preparation failed or resulted in an empty expression.' );
+		}
 
-		return $this;
+		return $expression;
 	}
 
 	// ─────────────────────────────────────────────
