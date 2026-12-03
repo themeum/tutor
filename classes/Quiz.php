@@ -1255,7 +1255,8 @@ class Quiz {
 		$wpdb->update( $wpdb->prefix . 'tutor_quiz_attempts', $attempt_info, array( 'attempt_id' => $attempt_id ) );
 		do_action( 'tutor_quiz_finished', $attempt_id, $quiz_id, $attempt->user_id );
 
-		wp_redirect( tutor_utils()->input_old( '_wp_http_referer' ) );
+		wp_safe_redirect( wp_get_referer() ?: get_permalink( $quiz_id ) );
+		exit;
 	}
 
 	/**
