@@ -54,7 +54,7 @@ const createSwcLoaderOptions = (isDevelopment) => ({
     },
   },
   env: {
-    targets: 'Chrome >= 58, Firefox >= 54, Safari >= 10.1, Edge >= 16',
+    targets: 'Chrome >= 94, Firefox >= 93, Safari >= 16.4, Edge >= 94',
   },
 });
 
@@ -125,7 +125,7 @@ const createConfig = (env, options) => {
         },
         {
           test: /\.(js|ts|jsx|tsx)$/,
-          exclude: [/node_modules/, /\.cy\.(ts|tsx)$/],
+          exclude: [/node_modules/, /\.(test|spec)\.(ts|tsx)$/, path.resolve(__dirname, 'tests')],
           use: [
             {
               loader: 'builtin:swc-loader',
@@ -249,7 +249,7 @@ const createConfig = (env, options) => {
           extractComments: false,
           minimizerOptions: {
             compress: false,
-            ecma: 2015,
+            ecma: 2020,
             mangle: {
               reserved: ['__'],
             },
