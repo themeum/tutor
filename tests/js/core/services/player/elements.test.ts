@@ -92,6 +92,10 @@ describe('resolveProvider', () => {
 });
 
 describe('deferred provider adapters', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
   it('loads a provider adapter on demand, exactly once, patched before the element upgrades', async () => {
     expect(customElements.get('vimeo-video')).toBeUndefined();
     defineVideoPlayer();

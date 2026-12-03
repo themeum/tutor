@@ -14,6 +14,15 @@ export default defineConfig({
   },
   test: {
     environment: 'happy-dom',
+    environmentOptions: {
+      happyDOM: {
+        settings: {
+          navigation: {
+            disableChildFrameNavigation: true,
+          },
+        },
+      },
+    },
     include: ['tests/js/**/*.test.ts'],
     reporters: process.env.CI ? ['default', 'github-actions'] : ['default'],
   },
