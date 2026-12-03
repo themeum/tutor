@@ -434,6 +434,11 @@ export class LessonPlaybackController {
 
     // Learning Area pages run Alpine and the `tutorTooltip` component; legacy pages don't.
     const alpine = window.Alpine;
+    const message = sprintf(
+      /* translators: %s is the required watch percentage (e.g., 80) */
+      __('Watch at least %s%% to complete the lesson.', 'tutor'),
+      Number(required_percentage),
+    );
 
     if (
       !btn.parentElement?.classList.contains('tutor-tooltip-wrap') &&
@@ -443,34 +448,34 @@ export class LessonPlaybackController {
       wrapper.className = alpine ? 'tutor-tooltip-wrap' : 'tooltip-wrap';
 
       if (alpine) {
-        wrapper.setAttribute('x-data', 'tutorTooltip({ placement: "top" })');
+        wrapper.setAttribute('x-data', '{ ...tutorTooltip({ placement: "top", arrow: "center" }), isLoading: false }');
+        wrapper.setAttribute('x-ref', 'trigger');
       }
 
       btn.parentNode?.insertBefore(wrapper, btn);
       wrapper.appendChild(btn);
 
       if (alpine) {
-        btn.setAttribute('x-ref', 'trigger');
+        const template = document.createElement('template');
+        template.setAttribute('x-teleport', 'body');
+        const tooltipEl = document.createElement('div');
+        tooltipEl.setAttribute('x-ref', 'content');
+        tooltipEl.className = 'tutor-tooltip';
+        tooltipEl.setAttribute('x-show', 'open');
+        tooltipEl.setAttribute('x-cloak', '');
+        tooltipEl.setAttribute('x-transition', '');
+        tooltipEl.textContent = message;
+        template.content.appendChild(tooltipEl);
+        wrapper.appendChild(template);
+
+        alpine.initTree(wrapper);
+        return;
       }
     }
 
-    const sibling = btn.nextElementSibling;
-    const hasTooltip = sibling?.classList.contains('tutor-tooltip') || sibling?.classList.contains('tooltip-txt');
-
-    if (!hasTooltip) {
-      const message = sprintf(
-        /* translators: %s is the required watch percentage (e.g., 80) */
-        __('Watch at least %s%% to complete the lesson.', 'tutor'),
-        required_percentage,
-      );
-
-      if (alpine) {
-        btn.insertAdjacentHTML(
-          'afterend',
-          `<div x-ref="content" class="tutor-tooltip" x-show="open" x-cloak x-transition>${message}</div>`,
-        );
-        alpine.initTree(btn.parentElement as HTMLElement);
-      } else {
+    if (!alpine) {
+      const sibling = btn.nextElementSibling;
+      if (!sibling?.classList.contains('tooltip-txt')) {
         // Pre-migration markup: the stylesheet shows this span on hover.
         btn.insertAdjacentHTML('afterend', `<span class="tooltip-txt tooltip-bottom">${message}</span>`);
       }

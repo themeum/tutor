@@ -298,8 +298,13 @@ describe('LessonPlaybackController completion button', () => {
       emit('ready');
 
       const btn = document.querySelector('button[name="complete_lesson_btn"]') as HTMLButtonElement;
-      expect(btn.parentElement?.classList.contains('tutor-tooltip-wrap')).toBe(true);
-      expect(btn.nextElementSibling?.classList.contains('tutor-tooltip')).toBe(true);
+      const wrapper = btn.parentElement;
+      const template = btn.nextElementSibling as HTMLTemplateElement | null;
+      expect(wrapper?.classList.contains('tutor-tooltip-wrap')).toBe(true);
+      expect(wrapper?.getAttribute('x-ref')).toBe('trigger');
+      expect(template?.tagName).toBe('TEMPLATE');
+      expect(template?.getAttribute('x-teleport')).toBe('body');
+      expect(template?.content.querySelector('.tutor-tooltip')?.textContent).toContain('80%');
       expect(globalWindow.Alpine.initTree).toHaveBeenCalledTimes(1);
     } finally {
       delete globalWindow.Alpine;

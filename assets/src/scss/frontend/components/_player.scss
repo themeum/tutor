@@ -8,6 +8,7 @@
   aspect-ratio: 16 / 9;
   border-radius: inherit;
   overflow: hidden;
+
   // Keep the spinner's z-index local so it cannot paint over sticky headers or dropdowns.
   isolation: isolate;
 
@@ -17,6 +18,7 @@
     background: $tutor-surface-base;
     border-radius: inherit;
     z-index: $tutor-z-header;
+
     @include tutor-transition((opacity, visibility));
     @include tutor-loading-spinner($tutor-actions-brand-primary, $tutor-surface-base);
 

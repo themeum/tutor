@@ -1,3 +1,5 @@
+@use "../../../../../v2-library/src/scss/mixins/spinner";
+
 .tutor-video-player {
 	position: relative;
 	aspect-ratio: 16 / 9;
@@ -5,10 +7,10 @@
 	overflow: hidden;
 
 	.loading-spinner {
-		&:before {
+		&::before {
 			top: 50%;
 			margin-top: -25px;
-			margin-left: -25px;
+			margin-inline-start: -25px;
 		}
 	}
 }
@@ -43,7 +45,7 @@
 			border-radius: inherit;
 			z-index: 10;
 
-			@include spinner(var(--tutor-color-primary), #eee);
+			@include spinner.spinner(var(--tutor-color-primary), #eee);
 		}
 
 		.loading-spinner::before {

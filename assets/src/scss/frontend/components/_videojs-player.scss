@@ -1,5 +1,4 @@
 // Video.js lesson player engine (ticket 04).
-//
 // The packaged skin (`@videojs/html/video/skin`) sizes only native `<video>`/`<audio>`, so
 // embed media is sized here; the embed iframe stays unclickable below instead of cropping
 // it to hide YouTube's chrome (the crop zoomed every non-16:9 video).
@@ -23,6 +22,7 @@ tutor-video-player {
 .tutor-video-player {
   --media-border-radius: 0;
   --media-video-border-radius: 0;
+
   aspect-ratio: 16 / 9;
   border-radius: inherit;
   overflow: hidden;
