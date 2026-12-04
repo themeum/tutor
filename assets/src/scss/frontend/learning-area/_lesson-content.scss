@@ -129,6 +129,12 @@
       border: 1px solid $tutor-border-idle;
       border-radius: $tutor-radius-lg;
       overflow: hidden;
+
+      .tutor-lesson-video-wrapper {
+        border-start-start-radius: inherit;
+        border-start-end-radius: inherit;
+        overflow: hidden;
+      }
     }
   }
 
@@ -142,6 +148,10 @@
       .tutor-lesson-image-wrapper {
         margin-inline: -$tutor-spacing-6;
         margin-bottom: $tutor-spacing-6;
+        border-radius: 0;
+        border-end-start-radius: $tutor-radius-2xl;
+        border-end-end-radius: $tutor-radius-2xl;
+        overflow: hidden;
       }
 
       .tutor-tabs-nav {

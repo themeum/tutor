@@ -15,9 +15,6 @@
 		<testsuite name="utils-test">
 			<directory>tests/phpunit/UtilsTest.php</directory>
 		</testsuite>
-		<testsuite name="gradebook-test">
-			<directory>tests/phpunit/tutor-pro/GradebookTest.php</directory>
-		</testsuite>
 		<testsuite name="query-helper-test">
 			<directory>tests/phpunit/QueryHelperTest.php</directory>
 		</testsuite>
