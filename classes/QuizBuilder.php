@@ -810,7 +810,7 @@ class QuizBuilder {
 		$errors  = array();
 
 		$validation = $this->validate_payload( $payload );
-		if ( $validation->success && tutor()->topics_post_type !== get_post_type( $topic_id ) ) {
+		if ( tutor()->topics_post_type !== get_post_type( $topic_id ) ) {
 			$validation->success              = false;
 			$validation->errors['topic_id'][] = __( 'Invalid topic id provided', 'tutor' );
 		}
@@ -821,7 +821,7 @@ class QuizBuilder {
 		}
 
 		$existing_quiz_id = (int) ( $payload['ID'] ?? 0 );
-		if ( $validation->success && $existing_quiz_id && (int) wp_get_post_parent_id( $existing_quiz_id ) !== (int) $topic_id ) {
+		if ( $existing_quiz_id && (int) wp_get_post_parent_id( $existing_quiz_id ) !== (int) $topic_id ) {
 			$validation->success              = false;
 			$validation->errors['topic_id'][] = __( 'Quiz does not belong to the submitted topic', 'tutor' );
 		}
