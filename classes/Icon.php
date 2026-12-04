@@ -167,8 +167,6 @@ final class Icon {
 	const DOWNLOAD_COLORIZE          = 'download-colorize';
 	const DRAG                       = 'drag';
 	const DRAG_VERTICAL              = 'drag-vertical';
-	const DROIP                      = 'droip';
-	const DROIP_COLORIZED            = 'droip-colorized';
 	const DROP                       = 'drop';
 	const DUPLICATE                  = 'duplicate';
 	const DWG                        = 'dwg';
@@ -254,6 +252,8 @@ final class Icon {
 	const JSON                       = 'json';
 	const JSON_FILE                  = 'json-file';
 	const KEY                        = 'key';
+	const KIRKI                      = 'kirki';
+	const KIRKI_COLORIZED            = 'kirki-colorized';
 	const LANDSCAPE                  = 'landscape';
 	const LANDSCAPE_FILLED           = 'landscape-filled';
 	const LEAGUE                     = 'league';
