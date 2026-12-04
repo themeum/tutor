@@ -965,7 +965,7 @@ class Quiz {
 					->where_in( 'question_id', $question_ids )
 					->first();
 
-				$total_question_marks = intval( $total_question_marks ? $total_question_marks->total_marks : 0 );
+				$total_question_marks = floatval( $total_question_marks ? $total_question_marks->total_marks : 0 );
 				$total_question_marks = apply_filters( 'tutor_filter_update_before_question_mark', $total_question_marks, $question_ids, $user_id, $attempt_id );
 
 				// Set the the total mark in the attempt table for the question.
