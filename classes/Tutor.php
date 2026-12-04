@@ -854,6 +854,13 @@ final class Tutor extends Singleton {
 			'edit_tutor_questions',
 			'publish_tutor_questions',
 			'edit_tutor_questions',
+
+			'edit_tutor_assignment',
+			'read_tutor_assignment',
+			'delete_tutor_assignment',
+			'delete_tutor_assignments',
+			'edit_tutor_assignments',
+			'publish_tutor_assignments',
 		);
 
 		$instructor = get_role( $instructor_role );
@@ -1139,11 +1146,13 @@ final class Tutor extends Singleton {
 	 * @since 4.0.5
 	 *
 	 * @since 4.0.6 read_private_{items} permissions removed
+	 * @since 4.3.0 Grant missing assignment capabilities to administrator and instructor roles.
 	 */
 	public function update_instructor_capability() {
 		// Remove edit_others content cap from tutor_instructor role.
 		$is_removed_edit_other_items_permissions = get_option( 'tutor_removed_edit_other_items_permission', false );
 		$is_removed_private_items_permissions    = get_option( 'tutor_removed_read_private_items_permission', false );
+		$is_added_assignment_permissions         = get_option( 'tutor_added_assignment_permissions', false );
 
 		$role = get_role( tutor()->instructor_role );
 		if ( ! ( $role instanceof \WP_Role ) ) {
@@ -1186,6 +1195,31 @@ final class Tutor extends Singleton {
 			}
 
 			update_option( 'tutor_removed_read_private_items_permission', true, false );
+		}
+
+		// Grant missing assignment capabilities @since 4.3.0.
+		if ( ! $is_added_assignment_permissions ) {
+			$assignment_caps = array(
+				'edit_tutor_assignment',
+				'read_tutor_assignment',
+				'delete_tutor_assignment',
+				'delete_tutor_assignments',
+				'edit_tutor_assignments',
+				'publish_tutor_assignments',
+			);
+
+			foreach ( $assignment_caps as $cap ) {
+				$role->add_cap( $cap );
+			}
+
+			$administrator = get_role( 'administrator' );
+			if ( $administrator instanceof \WP_Role ) {
+				foreach ( $assignment_caps as $cap ) {
+					$administrator->add_cap( $cap );
+				}
+			}
+
+			update_option( 'tutor_added_assignment_permissions', true, false );
 		}
 	}
 }
