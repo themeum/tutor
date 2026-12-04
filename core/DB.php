@@ -1482,12 +1482,14 @@ class DB {
 	 */
 	public function first( string $output = 'OBJECT' ) {
 		// Temporarily set limit to 1.
-		$saved_limit       = $this->limit_value;
-		$this->limit_value = 1;
+		$saved_limit = $this->limit_value;
 
-		$sql = $this->build_select_query();
-
-		$this->limit_value = $saved_limit;
+		try {
+			$this->limit_value = 1;
+			$sql               = $this->build_select_query();
+		} finally {
+			$this->limit_value = $saved_limit;
+		}
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		return self::get_db()->get_row( $sql, $output );
@@ -1701,17 +1703,19 @@ class DB {
 		$saved_raw     = $this->raw_columns;
 		$saved_limit   = $this->limit_value;
 
-		// Override for single value.
-		$this->columns     = array( $column );
-		$this->raw_columns = array();
-		$this->limit_value = 1;
+		try {
+			// Override for single value.
+			$this->columns     = array( $column );
+			$this->raw_columns = array();
+			$this->limit_value = 1;
 
-		$sql = $this->build_select_query();
-
-		// Restore state.
-		$this->columns     = $saved_columns;
-		$this->raw_columns = $saved_raw;
-		$this->limit_value = $saved_limit;
+			$sql = $this->build_select_query();
+		} finally {
+			// Restore state.
+			$this->columns     = $saved_columns;
+			$this->raw_columns = $saved_raw;
+			$this->limit_value = $saved_limit;
+		}
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		return self::get_db()->get_var( $sql );
@@ -1743,13 +1747,15 @@ class DB {
 		$saved_columns = $this->columns;
 		$saved_raw     = $this->raw_columns;
 
-		$this->columns     = $cols;
-		$this->raw_columns = array();
+		try {
+			$this->columns     = $cols;
+			$this->raw_columns = array();
 
-		$results = $this->get( 'ARRAY_A' );
-
-		$this->columns     = $saved_columns;
-		$this->raw_columns = $saved_raw;
+			$results = $this->get( 'ARRAY_A' );
+		} finally {
+			$this->columns     = $saved_columns;
+			$this->raw_columns = $saved_raw;
+		}
 
 		if ( empty( $results ) ) {
 			return array();
@@ -1773,6 +1779,10 @@ class DB {
 	 * @return bool True if at least one matching record exists.
 	 */
 	public function exists(): bool {
+		if ( ! empty( $this->group_by_columns ) || ! empty( $this->havings ) || ( ! empty( $this->raw_columns ) && ! empty( $this->order_by_clauses ) ) ) {
+			return null !== $this->first();
+		}
+
 		$saved_columns = $this->columns;
 		$saved_raw     = $this->raw_columns;
 		$saved_limit   = $this->limit_value;

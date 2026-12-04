@@ -2908,6 +2908,75 @@ class DBTest extends \WP_UnitTestCase {
 		} finally {
 			DB::set_db( null );
 		}
+
+		// exists() works with select_raw() aliases referenced in group_by() / having_raw().
+		$agg_post_type = 'qb_exists_agg_' . wp_rand( 1000, 9999 );
+		DB::table( 'posts' )->insert(
+			array(
+				'post_title'  => 'exists_agg_test',
+				'post_type'   => $agg_post_type,
+				'post_status' => 'publish',
+			)
+		);
+		try {
+			$this->assertTrue(
+				DB::table( 'posts' )
+					->select_raw( 'COUNT(*) AS c' )
+					->where( 'post_type', $agg_post_type )
+					->group_by( 'post_type' )
+					->having_raw( 'c >= %d', array( 1 ) )
+					->exists()
+			);
+			$this->assertFalse(
+				DB::table( 'posts' )
+					->select_raw( 'COUNT(*) AS c' )
+					->where( 'post_type', $agg_post_type )
+					->group_by( 'post_type' )
+					->having_raw( 'c > %d', array( 5 ) )
+					->exists()
+			);
+		} finally {
+			DB::table( 'posts' )->where( 'post_type', $agg_post_type )->delete();
+		}
+
+		// first(), value(), and pluck() restore builder state if build_select_query() throws.
+		$ref_table = new \ReflectionProperty( DB::class, 'table' );
+		$ref_cols  = new \ReflectionProperty( DB::class, 'columns' );
+		$ref_raw   = new \ReflectionProperty( DB::class, 'raw_columns' );
+		$ref_limit = new \ReflectionProperty( DB::class, 'limit_value' );
+		$ref_table->setAccessible( true );
+		$ref_cols->setAccessible( true );
+		$ref_raw->setAccessible( true );
+		$ref_limit->setAccessible( true );
+
+		$b_first = DB::table( 'posts' )->limit( 5 );
+		$ref_table->setValue( $b_first, '' );
+		try {
+			$b_first->first();
+			$this->fail( 'Expected InvalidArgumentException was not thrown.' );
+		} catch ( \InvalidArgumentException $e ) {
+			$this->assertSame( 5, $ref_limit->getValue( $b_first ) );
+		}
+
+		$b_value = DB::table( 'posts' )->select( 'ID' )->select_raw( 'COUNT(*) AS c' )->where( 'ID', 1 )->limit( 5 );
+		$ref_table->setValue( $b_value, '' );
+		try {
+			$b_value->value( 'post_title' );
+			$this->fail( 'Expected InvalidArgumentException was not thrown.' );
+		} catch ( \InvalidArgumentException $e ) {
+			$this->assertSame( array( 'ID' ), $ref_cols->getValue( $b_value ) );
+			$this->assertSame( array( 'COUNT(*) AS c' ), $ref_raw->getValue( $b_value ) );
+			$this->assertSame( 5, $ref_limit->getValue( $b_value ) );
+		}
+
+		$b_pluck = DB::table( 'posts' )->select( 'ID' )->select_raw( 'COUNT(*) AS c' )->offset( 5 );
+		try {
+			$b_pluck->pluck( 'post_title' );
+			$this->fail( 'Expected InvalidArgumentException was not thrown.' );
+		} catch ( \InvalidArgumentException $e ) {
+			$this->assertSame( array( 'ID' ), $ref_cols->getValue( $b_pluck ) );
+			$this->assertSame( array( 'COUNT(*) AS c' ), $ref_raw->getValue( $b_pluck ) );
+		}
 	}
 
 	/**
