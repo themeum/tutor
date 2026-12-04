@@ -33,6 +33,7 @@ $question_answers                        = QuizModel::get_answers_by_quiz_questi
 $question_answers                        = is_array( $question_answers ) ? array_values( $question_answers ) : array();
 $given_raw                               = $question->given_answer ?? null;
 $given_answer                            = maybe_unserialize( $given_raw );
+$is_skipped                              = ! empty( $is_skipped );
 
 $normalize = static function ( $value ) {
 	return strtolower( trim( wp_strip_all_tags( (string) $value ) ) );
@@ -63,7 +64,7 @@ if ( 'ordering' === $question_type ) {
 			'given_image'   => $selected_item ? $get_image_url( $selected_item ) : '',
 			'correct_text'  => $correct_item->answer_title ?? '',
 			'correct_image' => $get_image_url( $correct_item ),
-			'given_status'  => $is_row_ok ? 'correct' : 'incorrect',
+			'given_status'  => $is_skipped ? 'neutral' : ( $is_row_ok ? 'correct' : 'incorrect' ),
 		);
 	}
 } elseif ( 'matching' === $question_type ) {
@@ -80,13 +81,13 @@ if ( 'ordering' === $question_type ) {
 			'given_image'   => $is_image_matching && $selected_item ? $get_image_url( $selected_item ) : '',
 			'correct_text'  => $correct_text,
 			'correct_image' => $is_image_matching ? $get_image_url( $correct_item ) : '',
-			'given_status'  => $is_row_ok ? 'correct' : 'incorrect',
+			'given_status'  => $is_skipped ? 'neutral' : ( $is_row_ok ? 'correct' : 'incorrect' ),
 		);
 	}
 } elseif ( 'image_answering' === $question_type ) {
 	$given_map      = is_array( $given_answer ) ? $given_answer : array();
 	$answer_status  = QuizModel::get_attempt_answer_status( $question );
-	$row_item_state = 'correct' === $answer_status ? 'correct' : ( 'pending' === $answer_status ? 'pending' : 'incorrect' );
+	$row_item_state = $is_skipped ? 'neutral' : ( 'correct' === $answer_status ? 'correct' : ( 'pending' === $answer_status ? 'pending' : 'incorrect' ) );
 
 	foreach ( $question_answers as $correct_item ) {
 		$answer_id    = (int) ( $correct_item->answer_id ?? 0 );
@@ -126,7 +127,7 @@ if ( 'ordering' === $question_type ) {
 					<?php if ( ! empty( $row['given_image'] ) ) : ?>
 						<img src="<?php echo esc_url( $row['given_image'] ); ?>" alt="<?php echo esc_attr( $given_text ); ?>">
 					<?php endif; ?>
-					<span class="tutor-quiz-review-item-text"><?php echo esc_html( '' !== $given_text ? $given_text : '—' ); ?></span>
+					<span class="tutor-quiz-review-item-text"><?php echo esc_html( '' !== $given_text ? $given_text : ( ! empty( $answer_title ) ? '-' : '' ) ); ?></span>
 				</div>
 				<div class="tutor-quiz-review-item tutor-quiz-review-correct" data-option="neutral">
 					<?php if ( ! empty( $answer_title ) ) : ?>

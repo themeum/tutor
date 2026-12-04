@@ -19,6 +19,7 @@ if ( ! isset( $question ) || ! is_object( $question ) ) {
 $question_answers = QuizModel::get_answers_by_quiz_question( (int) $question->question_id );
 $question_answers = is_array( $question_answers ) ? $question_answers : array();
 $given_values     = array();
+$is_skipped       = ! empty( $is_skipped );
 
 if ( isset( $question->given_answer ) ) {
 	$given_raw = maybe_unserialize( $question->given_answer );
@@ -88,7 +89,7 @@ $correct_lines      = array();
 
 		$given_token_set[] = array(
 			'value'  => $given_text,
-			'status' => $is_match ? 'correct' : 'incorrect',
+			'status' => $is_skipped ? 'neutral' : ( $is_match ? 'correct' : 'incorrect' ),
 		);
 		$correct_set[]     = array(
 			'value'  => $correct_text,
@@ -97,7 +98,7 @@ $correct_lines      = array();
 	}
 
 	$given_cursor        += $dash_count;
-	$given_markup_lines[] = $render_sentence( $answer_title, $given_token_set, 'incorrect' );
+	$given_markup_lines[] = $render_sentence( $answer_title, $given_token_set, $is_skipped ? 'neutral' : 'incorrect' );
 	$correct_lines[]      = $render_sentence( $answer_title, $correct_set, 'correct' );
 	?>
 <?php endforeach; ?>

@@ -304,9 +304,16 @@
     overflow: hidden;
 
     &:has(.tutor-quiz-review-item-title) {
-      @include tutor-flex(column, flex-start, center);
+      @include tutor-flex(column, flex-start, flex-start);
 
       gap: $tutor-spacing-none;
+
+      .tutor-quiz-review-item-text {
+        @include tutor-flex(row, center);
+
+        flex: 1;
+        width: 100%;
+      }
     }
 
     .tutor-quiz-review-item-title {
