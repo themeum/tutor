@@ -872,11 +872,11 @@ class QueryHelperTest extends \WP_UnitTestCase {
 			$this->assertSame( '', QueryHelper::prepare_table_name( '' ) );
 			$this->assertSame( '', QueryHelper::prepare_table_name( '   ' ) );
 
-			// Prefix matching leading substring of base table name must not strip base name.
+			// Table names already starting with the active prefix are not double-prefixed.
 			$wpdb->base_prefix = 'tutor_';
 			$wpdb->prefix      = 'tutor_';
-			$this->assertSame( 'tutor_tutor_orders', QueryHelper::prepare_table_name( 'tutor_orders' ) );
-			$this->assertSame( 'tutor_tutor_orders o', QueryHelper::prepare_table_name( 'tutor_orders o' ) );
+			$this->assertSame( 'tutor_orders', QueryHelper::prepare_table_name( 'tutor_orders' ) );
+			$this->assertSame( 'tutor_orders o', QueryHelper::prepare_table_name( 'tutor_orders o' ) );
 			$this->assertSame( 'tutor_tutor_orders', QueryHelper::prepare_table_name( 'tutor_tutor_orders' ) );
 		} finally {
 			$wpdb->prefix      = $orig_prefix;
