@@ -167,11 +167,11 @@ class Q_And_A {
 		$context     = Input::post( 'context' );
 
 		if ( $question_id ) {
-			$parent = get_comment( $question_id );
-			if ( ! $parent || self::COMMENT_TYPE !== $parent->comment_type || (int) $parent->comment_parent ) {
+			$comment   = get_comment( $question_id );
+			$course_id = (int) tutor_utils()->get_course_id_by( 'qa_question', $question_id );
+			if ( ! $course_id || ! $comment || (int) $comment->comment_parent ) {
 				$this->response_bad_request( tutor_utils()->error_message() );
 			}
-			$course_id = (int) $parent->comment_post_ID;
 		}
 
 		if ( ! $course_id || ! self::is_enabled_for_course( $course_id ) || ! $this->has_qna_access( $user_id, $course_id ) ) {
@@ -280,8 +280,7 @@ class Q_And_A {
 		tutor_utils()->checking_nonce();
 
 		$question_id = Input::post( 'question_id', 0, Input::TYPE_INT );
-		$comment     = get_comment( $question_id );
-		if ( ! $comment || self::COMMENT_TYPE !== $comment->comment_type || ! tutor_utils()->can_user_manage( 'qa_question', $question_id ) ) {
+		if ( ! $question_id || ! tutor_utils()->can_user_manage( 'qa_question', $question_id ) ) {
 			$this->response_bad_request( tutor_utils()->error_message( 'authorization' ) );
 		}
 
@@ -573,13 +572,12 @@ class Q_And_A {
 		$context       = Input::post( 'context', 'dashboard' );
 		$user_id       = get_current_user_id();
 
-		$question = $comment_id ? get_comment( $comment_id ) : null;
-		if ( ! $question || self::COMMENT_TYPE !== $question->comment_type ) {
+		$course_id = $comment_id ? (int) tutor_utils()->get_course_id_by( 'qa_question', $comment_id ) : 0;
+		if ( ! $course_id ) {
 			$this->response_bad_request( __( 'Invalid comment ID', 'tutor' ) );
 		}
 
-		$course_id = (int) $question->comment_post_ID;
-		$allowed   = 'learning-area' === $context ? self::has_qna_access( $user_id, $course_id ) : tutor_utils()->can_user_manage( 'qa_question', $comment_id );
+		$allowed = 'learning-area' === $context ? self::has_qna_access( $user_id, $course_id ) : tutor_utils()->can_user_manage( 'qa_question', $comment_id );
 		if ( ! $allowed ) {
 			$this->response_bad_request( tutor_utils()->error_message( 'authorization' ) );
 		}
