@@ -2839,6 +2839,75 @@ class DBTest extends \WP_UnitTestCase {
 		// insert() validates column names.
 		$this->assert_throws_invalid_argument( fn() => DB::table( 'posts' )->insert( array( 'bad col' => 'value' ) ) );
 		$this->assert_throws_invalid_argument( fn() => DB::table( 'posts' )->insert( array( 'ID; DROP TABLE wp_posts' => 1 ) ) );
+
+		// insert_multiple() throws when subsequent row keys differ from the first row.
+		$this->assert_throws_invalid_argument(
+			fn() => DB::table( 'options' )->insert_multiple(
+				array(
+					array( 'option_name' => 'a', 'option_value' => '1' ),
+					array( 'option_name' => 'b' ),
+				)
+			)
+		);
+		$this->assert_throws_invalid_argument(
+			fn() => DB::table( 'options' )->insert_multiple(
+				array(
+					array( 'option_name' => 'a', 'option_value' => '1' ),
+					array( 'option_name' => 'b', 'autoload' => 'no' ),
+				)
+			)
+		);
+
+		// offset() without limit() throws; offset()->limit() in reverse order succeeds.
+		$this->assert_throws_invalid_argument( fn() => DB::table( 'posts' )->offset( 5 )->to_sql() );
+		$this->assertSame(
+			"SELECT * FROM {$wpdb->prefix}posts LIMIT 10 OFFSET 5",
+			DB::table( 'posts' )->offset( 5 )->limit( 10 )->to_sql()
+		);
+
+		// update() and delete() throw when JOINs are present.
+		$this->assert_throws_invalid_argument(
+			fn() => DB::table( 'posts' )
+				->join( 'users', 'posts.post_author', '=', 'users.ID' )
+				->where( 'posts.ID', 1 )
+				->update( array( 'post_title' => 'x' ) )
+		);
+		$this->assert_throws_invalid_argument(
+			fn() => DB::table( 'posts' )
+				->join( 'users', 'posts.post_author', '=', 'users.ID' )
+				->where( 'posts.ID', 1 )
+				->delete()
+		);
+
+		// exists() executes SELECT 1 ... LIMIT 1 without fetching full rows and preserves builder state.
+		$exists_db              = new class() extends \wpdb {
+			public $last_sql = '';
+			public function __construct() {}
+			public function _real_escape( $data ) {
+				return addslashes( (string) $data );
+			}
+			public function get_var( $query = null, $x = 0, $y = 0 ) {
+				$this->last_sql = $query;
+				return '1';
+			}
+		};
+		$exists_db->prefix      = $wpdb->prefix;
+		$exists_db->base_prefix = $wpdb->base_prefix;
+		DB::set_db( $exists_db );
+		try {
+			$exists_builder = DB::table( 'posts' )->select( 'ID', 'post_title' )->where( 'ID', 1 )->limit( 10 );
+			$this->assertTrue( $exists_builder->exists() );
+			$this->assertSame(
+				"SELECT 1 FROM {$wpdb->prefix}posts WHERE ID = 1 LIMIT 1 OFFSET 0",
+				$exists_db->last_sql
+			);
+			$this->assertSame(
+				"SELECT ID, post_title FROM {$wpdb->prefix}posts WHERE ID = 1 LIMIT 10 OFFSET 0",
+				$exists_builder->to_sql()
+			);
+		} finally {
+			DB::set_db( null );
+		}
 	}
 
 	/**
@@ -2883,13 +2952,14 @@ class DBTest extends \WP_UnitTestCase {
 				)
 			);
 
-			// Integer sum, avg, min, max, and distinct sum/avg.
+			// Integer sum, avg, raw min/max, and distinct sum/avg.
 			$this->assertSame( 80, DB::table( 'posts' )->where( 'post_type', $post_type )->sum( 'menu_order' ) );
 			$this->assertSame( 60, DB::table( 'posts' )->distinct()->where( 'post_type', $post_type )->sum( 'menu_order' ) );
 			$this->assertSame( 20.0, DB::table( 'posts' )->where( 'post_type', $post_type )->avg( 'menu_order' ) );
 			$this->assertSame( 20.0, DB::table( 'posts' )->distinct()->where( 'post_type', $post_type )->avg( 'menu_order' ) );
-			$this->assertSame( 10, DB::table( 'posts' )->where( 'post_type', $post_type )->min( 'menu_order' ) );
-			$this->assertSame( 30, DB::table( 'posts' )->where( 'post_type', $post_type )->max( 'menu_order' ) );
+			$this->assertSame( '10', DB::table( 'posts' )->where( 'post_type', $post_type )->min( 'menu_order' ) );
+			$this->assertSame( '30', DB::table( 'posts' )->where( 'post_type', $post_type )->max( 'menu_order' ) );
+			$this->assertSame( 4, DB::table( 'posts' )->where( 'post_type', $post_type )->count( 't.*' ) );
 
 			// String min and max.
 			$this->assertSame( 'alpha', DB::table( 'posts' )->where( 'post_type', $post_type )->min( 'post_title' ) );
@@ -2918,6 +2988,17 @@ class DBTest extends \WP_UnitTestCase {
 
 			$this->assertSame( 7.5, DB::table( 'postmeta' )->where( 'meta_key', $meta_key )->sum( 'meta_value' ) );
 			$this->assertSame( 2.5, DB::table( 'postmeta' )->where( 'meta_key', $meta_key )->avg( 'meta_value' ) );
+
+			// Leading-zero strings are preserved raw by min() / max().
+			DB::table( 'postmeta' )->insert(
+				array(
+					'post_id'    => 4,
+					'meta_key'   => $meta_key . '_pad',
+					'meta_value' => '00123',
+				)
+			);
+			$this->assertSame( '00123', DB::table( 'postmeta' )->where( 'meta_key', $meta_key . '_pad' )->min( 'meta_value' ) );
+			$this->assertSame( '00123', DB::table( 'postmeta' )->where( 'meta_key', $meta_key . '_pad' )->max( 'meta_value' ) );
 
 			// Empty / no matching rows.
 			$empty = DB::table( 'posts' )->where( 'post_type', $post_type . '_missing' );
@@ -2977,6 +3058,7 @@ class DBTest extends \WP_UnitTestCase {
 		} finally {
 			DB::table( 'posts' )->where( 'post_type', $post_type )->delete();
 			DB::table( 'postmeta' )->where( 'meta_key', $meta_key )->delete();
+			DB::table( 'postmeta' )->where( 'meta_key', $meta_key . '_pad' )->delete();
 		}
 	}
 }

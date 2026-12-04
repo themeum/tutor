@@ -1503,7 +1503,7 @@ class DB {
 	 * @return int Total matching row count.
 	 */
 	public function count( string $column = '*' ): int {
-		if ( '*' !== $column && ! self::is_valid_column( $column ) ) {
+		if ( '*' !== $column && ( false !== strpos( $column, '*' ) || ! self::is_valid_column( $column ) ) ) {
 			$column = '*';
 		}
 
@@ -1532,9 +1532,6 @@ class DB {
 	/**
 	 * Get the minimum value of a column matching the query.
 	 *
-	 * Numeric values are cast to int or float; non-numeric values (e.g. dates,
-	 * strings) are returned as strings.
-	 *
 	 * @since 4.3.0
 	 *
 	 * @param string $column Column name.
@@ -1546,16 +1543,11 @@ class DB {
 			return null;
 		}
 
-		$result = $this->aggregate( 'MIN', $column );
-
-		return is_numeric( $result ) ? $result + 0 : $result;
+		return $this->aggregate( 'MIN', $column );
 	}
 
 	/**
 	 * Get the maximum value of a column matching the query.
-	 *
-	 * Numeric values are cast to int or float; non-numeric values (e.g. dates,
-	 * strings) are returned as strings.
 	 *
 	 * @since 4.3.0
 	 *
@@ -1568,9 +1560,7 @@ class DB {
 			return null;
 		}
 
-		$result = $this->aggregate( 'MAX', $column );
-
-		return is_numeric( $result ) ? $result + 0 : $result;
+		return $this->aggregate( 'MAX', $column );
 	}
 
 	/**
@@ -1783,7 +1773,24 @@ class DB {
 	 * @return bool True if at least one matching record exists.
 	 */
 	public function exists(): bool {
-		return null !== $this->first();
+		$saved_columns = $this->columns;
+		$saved_raw     = $this->raw_columns;
+		$saved_limit   = $this->limit_value;
+
+		try {
+			$this->columns     = array();
+			$this->raw_columns = array( '1' );
+			$this->limit_value = 1;
+
+			$sql = $this->build_select_query();
+		} finally {
+			$this->columns     = $saved_columns;
+			$this->raw_columns = $saved_raw;
+			$this->limit_value = $saved_limit;
+		}
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		return null !== self::get_db()->get_var( $sql );
 	}
 
 	/**
@@ -1902,9 +1909,13 @@ class DB {
 
 		$value_groups = array();
 		foreach ( $rows as $row ) {
+			if ( ! is_array( $row ) || count( $row ) !== count( $valid_cols ) || ! empty( array_diff( $valid_cols, array_keys( $row ) ) ) ) {
+				throw new InvalidArgumentException( 'All rows in insert_multiple() must have the same columns as the first row.' );
+			}
+
 			$row_parts = array();
 			foreach ( $valid_cols as $col ) {
-				$val = $row[ $col ] ?? null;
+				$val = $row[ $col ];
 				if ( is_null( $val ) ) {
 					$row_parts[] = 'NULL';
 				} else {
@@ -1948,6 +1959,10 @@ class DB {
 	public function update( array $data, bool $allow_all = false ): bool {
 		if ( $this->is_derived ) {
 			throw new InvalidArgumentException( 'Update operations are not allowed on a derived table.' );
+		}
+
+		if ( ! empty( $this->joins ) ) {
+			throw new InvalidArgumentException( 'Update operations do not support JOIN clauses.' );
 		}
 
 		if ( empty( $data ) ) {
@@ -2013,6 +2028,10 @@ class DB {
 	public function delete( bool $allow_all = false ): int {
 		if ( $this->is_derived ) {
 			throw new InvalidArgumentException( 'Delete operations are not allowed on a derived table.' );
+		}
+
+		if ( ! empty( $this->joins ) ) {
+			throw new InvalidArgumentException( 'Delete operations do not support JOIN clauses.' );
 		}
 
 		$where_clause = $this->build_where_sql();
@@ -2741,6 +2760,9 @@ class DB {
 	 */
 	private function build_limit_sql(): string {
 		if ( is_null( $this->limit_value ) || $this->limit_value < 0 ) {
+			if ( $this->offset_value > 0 ) {
+				throw new InvalidArgumentException( 'OFFSET requires a LIMIT clause.' );
+			}
 			return '';
 		}
 
