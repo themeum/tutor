@@ -12,6 +12,7 @@ namespace TUTOR;
 
 defined( 'ABSPATH' ) || exit;
 
+use Tutor\Cache\TutorCache;
 use Tutor\Components\Constants\Size;
 use Tutor\Components\Constants\Variant;
 use Tutor\Components\Button;
@@ -728,7 +729,10 @@ class Quiz {
 			wp_die( esc_html( self::unavailable_quiz_message() ) );
 		}
 
-		self::quiz_attempt( $course->ID, $quiz_id, $user_id );
+		$attempt_id = self::quiz_attempt( $course->ID, $quiz_id, $user_id );
+		if ( ! $attempt_id ) {
+			wp_die( esc_html__( 'You have reached the maximum number of allowed attempts for this quiz.', 'tutor' ) );
+		}
 		wp_safe_redirect( get_permalink( $quiz_id ) );
 		die();
 	}
@@ -754,6 +758,25 @@ class Quiz {
 
 		// Check & die if don't have quiz access.
 		QuizModel::has_quiz_access( $quiz_id, $course_id );
+
+		$quiz_model = new QuizModel();
+		$attempts   = $quiz_model->quiz_attempts( $quiz_id, $user_id );
+		if ( is_array( $attempts ) ) {
+			foreach ( $attempts as $existing_attempt ) {
+				if ( QuizModel::ATTEMPT_STARTED === $existing_attempt->attempt_status ) {
+					return (int) $existing_attempt->attempt_id;
+				}
+			}
+
+			$attempted_count        = count( $attempts );
+			$quiz_settings          = tutor_utils()->get_quiz_option( $quiz_id );
+			$limit_attempts_allowed = '1' === (string) ( $quiz_settings['limit_attempts_allowed'] ?? '0' );
+			$attempts_allowed       = (int) ( $quiz_settings['attempts_allowed'] ?? 0 );
+
+			if ( ! self::can_retry_quiz( $limit_attempts_allowed, $attempts_allowed, $attempted_count ) ) {
+				return 0;
+			}
+		}
 
 		do_action( 'tutor_quiz/start/before', $quiz_id, $user_id );
 
@@ -805,6 +828,8 @@ class Quiz {
 		$attempt_id = (int) $wpdb->insert_id;
 
 		if ( $attempt_id ) {
+			TutorCache::set( "tutor_is_started_quiz_{$user_id}_{$quiz_id}", false );
+			TutorCache::set( "tutor_quiz_attempts_for_{$user_id}_{$quiz_id}", false );
 			do_action( 'tutor_quiz/start/after', $quiz_id, $user_id, $attempt_id );
 			return $attempt_id;
 		} else {
@@ -908,6 +933,15 @@ class Quiz {
 
 		// Check & die if don't have quiz access. quiz_id/course_id derive from owned attempt; no POST quiz_id needed.
 		QuizModel::has_quiz_access( (int) $attempt->quiz_id, (int) $attempt->course_id );
+
+		if ( QuizModel::ATTEMPT_STARTED !== $attempt->attempt_status ) {
+			return false;
+		}
+
+		if ( self::is_attempt_expired( $attempt ) ) {
+			self::mark_attempt_timeout( $attempt );
+			return false;
+		}
 
 		// Sanitize data by helper method.
 		$attempt_answers = isset( $_POST['attempt'] ) ? tutor_sanitize_data( $_POST['attempt'] ) : false; //phpcs:ignore
@@ -1252,6 +1286,13 @@ class Quiz {
 		if ( ! is_object( $attempt ) ) {
 			wp_die( esc_html__( 'No active quiz attempt found', 'tutor' ) );
 		}
+
+		if ( self::is_attempt_expired( $attempt ) ) {
+			self::mark_attempt_timeout( $attempt );
+			wp_safe_redirect( wp_get_referer() );
+			exit();
+		}
+
 		$attempt_id = $attempt->attempt_id;
 
 		$attempt_info = array(
@@ -1327,6 +1368,63 @@ class Quiz {
 	}
 
 	/**
+	 * Check whether a started quiz attempt has exceeded its server-side time limit.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param object $attempt       Quiz attempt object.
+	 * @param int    $grace_seconds Grace period in seconds for client auto-submit latency.
+	 *
+	 * @return bool
+	 */
+	public static function is_attempt_expired( object $attempt, int $grace_seconds = 10 ): bool {
+		$attempt_info       = maybe_unserialize( $attempt->attempt_info ?? '' );
+		$time_limit_seconds = (int) tutor_utils()->avalue_dot( 'time_limit.time_limit_seconds', $attempt_info );
+		if ( $time_limit_seconds <= 0 || empty( $attempt->attempt_started_at ) ) {
+			return false;
+		}
+
+		$started_at = strtotime( $attempt->attempt_started_at );
+		if ( false === $started_at ) {
+			return false;
+		}
+
+		$grace_seconds = (int) apply_filters( 'tutor_quiz_time_limit_grace_seconds', $grace_seconds, $attempt );
+		return tutor_time() > ( $started_at + $time_limit_seconds + max( 0, $grace_seconds ) );
+	}
+
+	/**
+	 * Mark an active quiz attempt as timed out.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param object $attempt Quiz attempt object.
+	 *
+	 * @return void
+	 */
+	private static function mark_attempt_timeout( object $attempt ): void {
+		global $wpdb;
+
+		$attempt_id = (int) $attempt->attempt_id;
+		$quiz_id    = (int) $attempt->quiz_id;
+		$user_id    = (int) $attempt->user_id;
+
+		$data = array(
+			'attempt_status'   => QuizModel::ATTEMPT_TIMEOUT,
+			'total_marks'      => self::get_quiz_total_marks( $quiz_id ),
+			'earned_marks'     => 0,
+			'attempt_ended_at' => gmdate( 'Y-m-d H:i:s', tutor_time() ),
+		);
+
+		$wpdb->update( $wpdb->prefix . 'tutor_quiz_attempts', $data, array( 'attempt_id' => $attempt_id ) );
+
+		TutorCache::set( "tutor_is_started_quiz_{$user_id}_{$quiz_id}", false );
+		TutorCache::set( "tutor_quiz_attempts_for_{$user_id}_{$quiz_id}", false );
+
+		do_action( 'tutor_quiz_timeout', $attempt_id, $quiz_id, $user_id );
+	}
+
+	/**
 	 * Quiz timeout by ajax
 	 *
 	 * @since 1.0.0
@@ -1336,25 +1434,11 @@ class Quiz {
 	public function tutor_quiz_timeout() {
 		tutils()->checking_nonce();
 
-		global $wpdb;
-
 		$quiz_id = Input::post( 'quiz_id', 0, Input::TYPE_INT );
 		$attempt = tutor_utils()->is_started_quiz( $quiz_id );
 
 		if ( is_object( $attempt ) ) {
-			$attempt_id = $attempt->attempt_id;
-
-			$data = array(
-				'attempt_status'   => QuizModel::ATTEMPT_TIMEOUT,
-				'total_marks'      => self::get_quiz_total_marks( $quiz_id ),
-				'earned_marks'     => 0,
-				'attempt_ended_at' => gmdate( 'Y-m-d H:i:s', tutor_time() ),
-			);
-
-			$wpdb->update( $wpdb->prefix . 'tutor_quiz_attempts', $data, array( 'attempt_id' => $attempt->attempt_id ) );
-
-			do_action( 'tutor_quiz_timeout', $attempt_id, $quiz_id, $attempt->user_id );
-
+			self::mark_attempt_timeout( $attempt );
 			wp_send_json_success();
 		}
 
@@ -1386,6 +1470,11 @@ class Quiz {
 
 		if ( QuizModel::ATTEMPT_STARTED !== $attempt->attempt_status ) {
 			$this->json_response( __( 'Quiz attempt is not in progress', 'tutor' ), null, HttpHelper::STATUS_BAD_REQUEST );
+		}
+
+		if ( self::is_attempt_expired( $attempt ) ) {
+			self::mark_attempt_timeout( $attempt );
+			$this->json_response( __( 'Quiz time limit has expired', 'tutor' ), null, HttpHelper::STATUS_BAD_REQUEST );
 		}
 
 		$quiz_id              = (int) $attempt->quiz_id;
