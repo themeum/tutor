@@ -60,7 +60,7 @@ class Reviews {
 
 		$review_id = Input::post( 'id', 0, Input::TYPE_INT );
 		$comment   = get_comment( $review_id );
-		if ( $comment->comment_type !== self::COURSE_RATING ) {
+		if ( ! $comment || $comment->comment_type !== self::COURSE_RATING ) {
 			wp_send_json_error( array( 'message' => __( 'Invalid review ID.', 'tutor' ) ) );
 		}
 
