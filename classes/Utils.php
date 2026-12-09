@@ -3319,9 +3319,6 @@ class Utils {
 							ON ID = get_course.user_id
 						   AND get_course.meta_key = %s
 						   AND get_course.meta_value = %d
-					LEFT  JOIN {$wpdb->usermeta} instructor_status
-						    ON ID = instructor_status.user_id
-						   AND instructor_status.meta_key = '_tutor_instructor_status'
 					LEFT  JOIN {$wpdb->usermeta} tutor_job_title
 						    ON ID = tutor_job_title.user_id
 						   AND tutor_job_title.meta_key = %s
@@ -3331,7 +3328,6 @@ class Utils {
 					LEFT  JOIN {$wpdb->usermeta} tutor_photo
 						    ON ID = tutor_photo.user_id
 						   AND tutor_photo.meta_key = %s
-				WHERE instructor_status.meta_value = 'approved'
 			",
 				'_tutor_instructor_course_id',
 				$course_id,
@@ -3355,9 +3351,6 @@ class Utils {
 							ON _user.ID = course.post_author
 						   AND course.ID = %d
 						   AND course.post_type IN (%s, %s)
-					LEFT  JOIN {$wpdb->usermeta} instructor_status
-						    ON _user.ID = instructor_status.user_id
-						   AND instructor_status.meta_key = '_tutor_instructor_status'
 					LEFT  JOIN {$wpdb->usermeta} tutor_job_title
 						    ON _user.ID = tutor_job_title.user_id
 						   AND tutor_job_title.meta_key = %s
@@ -3367,7 +3360,6 @@ class Utils {
 					LEFT  JOIN {$wpdb->usermeta} tutor_photo
 						    ON _user.ID = tutor_photo.user_id
 						   AND tutor_photo.meta_key = %s
-				WHERE (instructor_status.meta_value = 'approved' OR instructor_status.meta_value IS NULL)
 			",
 				$course_id,
 				tutor()->course_post_type,

@@ -416,11 +416,6 @@ class CourseModel {
 			return false;
 		}
 
-		$instructor_status = get_user_meta( $user_id, '_tutor_instructor_status', true );
-		if ( 'approved' !== $instructor_status ) {
-			return false;
-		}
-
 		return true;
 	}
 
