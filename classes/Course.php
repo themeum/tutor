@@ -667,10 +667,6 @@ class Course extends Tutor_Base {
 		if ( $product_author === $current_user_id ) {
 			return true;
 		}
-		$course_author = (int) get_post_field( 'post_author', $course_id );
-		if ( $product_author === $course_author && tutor_utils()->is_instructor_of_this_course( $current_user_id, $course_id ) ) {
-			return true;
-		}
 		return false;
 	}
 
@@ -700,7 +696,8 @@ class Course extends Tutor_Base {
 					$product_id        = isset( $params['pricing']['product_id'] ) ? (int) $params['pricing']['product_id'] : 0;
 
 					if ( $product_id ) {
-						if ( ! $this->is_valid_wc_product_author( $product_id, $course_id ) ) {
+						$author_id = (int) get_post_field( 'post_author', $course_id );
+						if ( ! $this->is_valid_wc_product_author( $product_id, $course_id ) && get_current_user_id() === $author_id ) {
 							$errors['pricing'] = __( 'You are not authorized to use this product', 'tutor' );
 						}
 
@@ -1213,6 +1210,14 @@ class Course extends Tutor_Base {
 
 		// Validate video source if user set video.
 		$this->validate_video_source( $params, $errors );
+
+		// Check meta input to prevent arbitary wc product id insertion.
+		$meta_input = isset( $params['meta_input'] ) ? $params['meta_input'] : array();
+		$product_id = isset( $meta_input['_tutor_course_product_id'] ) ? (int) $meta_input['_tutor_course_product_id'] : 0;
+
+		if ( $product_id && ! $this->is_valid_wc_product_author( $product_id, $course_id ) ) {
+			unset( $params['meta_input']['_tutor_course_product_id'] );
+		}
 
 		// Validate WC product.
 		$this->validate_price_for_update( $params, $errors, $course_id );
@@ -2656,6 +2661,11 @@ class Course extends Tutor_Base {
 
 		if ( 'wc' === $monetize_by ) {
 			$is_update = ( $product_id && wc_get_product( $product_id ) && $this->is_valid_wc_product_author( $product_id, $post_ID ) ) ? true : false;
+			// Allow co-instructor to edit the course only, not the product.
+			$author_id = (int) get_post_field( 'post_author', $post_ID );
+			if ( ! $is_update && get_current_user_id() !== $author_id && tutor_utils()->is_instructor_of_this_course( get_current_user_id(), $post_ID ) ) {
+				return;
+			}
 
 			if ( $is_update ) {
 				update_post_meta( $post_ID, self::COURSE_PRODUCT_ID_META, $product_id );
