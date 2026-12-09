@@ -7661,9 +7661,12 @@ class Utils {
 
 				case 'review':
 				case 'qa_question':
-					$question = get_comment( $object_id );
-					if ( is_a( $question, 'WP_Comment' ) ) {
-						$course_id = $question->comment_post_ID;
+					$comment      = get_comment( $object_id );
+					$comment_type = 'qa_question' === $content
+									? Q_And_A::COMMENT_TYPE
+									: Reviews::COURSE_RATING;
+					if ( is_a( $comment, 'WP_Comment' ) && $comment_type === $comment->comment_type ) {
+						$course_id = $comment->comment_post_ID;
 					}
 					break;
 

@@ -810,9 +810,20 @@ class QuizBuilder {
 		$errors  = array();
 
 		$validation = $this->validate_payload( $payload );
+		if ( tutor()->topics_post_type !== get_post_type( $topic_id ) ) {
+			$validation->success              = false;
+			$validation->errors['topic_id'][] = __( 'Invalid topic id provided', 'tutor' );
+		}
+
 		if ( ! tutor_utils()->can_user_manage( 'topic', $topic_id ) ) {
 			$validation->success              = false;
 			$validation->errors['topic_id'][] = tutor_utils()->error_message();
+		}
+
+		$existing_quiz_id = (int) ( $payload['ID'] ?? 0 );
+		if ( $existing_quiz_id && (int) wp_get_post_parent_id( $existing_quiz_id ) !== (int) $topic_id ) {
+			$validation->success              = false;
+			$validation->errors['topic_id'][] = __( 'Quiz does not belong to the submitted topic', 'tutor' );
 		}
 
 		if ( ! $validation->success ) {
@@ -847,6 +858,7 @@ class QuizBuilder {
 			// Add or update the quiz.
 			if ( $is_update ) {
 				$quiz_data['ID'] = $quiz_id;
+				unset( $quiz_data['post_author'] );
 			}
 
 			$quiz_id = wp_insert_post( $quiz_data );
@@ -908,6 +920,9 @@ class QuizBuilder {
 		$course_cls = new Course( false );
 
 		$course_cls->check_access( $course_id );
+		if ( $topic_id && (int) wp_get_post_parent_id( $topic_id ) !== $course_id ) {
+			$this->json_response( tutor_utils()->error_message(), null, HttpHelper::STATUS_FORBIDDEN );
+		}
 
 		$result = $this->save_quiz( $topic_id, wp_slash( $payload ) );
 		if ( $result->success ) {
