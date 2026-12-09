@@ -5,7 +5,7 @@ Tags: lms, course, elearning, education, learning management system
 Requires at least: 5.3
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 4.2.3
+Stable tag: 4.2.4
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -337,6 +337,12 @@ Tutor LMS allows you to offer certificates to your students upon course completi
 
 
 == Changelog ==
+
+= 4.2.4 - 01 Dec, 2026
+
+Update: Improved Zoom meeting functionality. (Pro)
+Fix: Resolved an issue where updating a course unintentionally removed other assigned instructors. (Pro)
+Fix: Resolved an issue where canceling a subscription revoked course access before the billing period ended. (Pro)
 
 = 4.2.3 - 26 Nov, 2026
 
