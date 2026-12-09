@@ -442,7 +442,7 @@ class CouponController extends BaseController {
 		$status_filter = array();
 
 		if ( ! empty( $date ) ) {
-			$where['date(created_at_gmt)'] = tutor_get_formated_date( 'Y-m-d', $date );
+			$where['DATE(created_at_gmt) = %s'] = array( 'RAW', array( tutor_get_formated_date( 'Y-m-d', $date ) ) );
 		}
 
 		if ( ! empty( $coupon_status ) ) {
@@ -544,7 +544,7 @@ class CouponController extends BaseController {
 		$where_clause = array();
 
 		if ( $date ) {
-			$where_clause['date(created_at_gmt)'] = tutor_get_formated_date( '', $date );
+			$where_clause['DATE(created_at_gmt) = %s'] = array( 'RAW', array( tutor_get_formated_date( 'Y-m-d', $date ) ) );
 		}
 
 		if ( $coupon_status ) {

@@ -40,10 +40,10 @@ $given_ids = array_map( 'intval', array_filter( $given_ids ) );
 		} elseif ( ! $is_selected && $is_correct ) {
 			$option_attr = 'correct';
 		}
-		$title = Quiz::get_true_false_title( $answer->answer_title ?? '' );
+		$answer_title = Quiz::get_true_false_title( $answer->answer_title ?? '' );
 		?>
 		<div class="tutor-quiz-question-option" data-option="<?php echo esc_attr( $option_attr ); ?>" data-readonly="true">
-			<?php echo esc_html( Quiz::sanitize_quiz_content( $title ) ); ?>
+			<span><?php echo esc_html( Quiz::sanitize_quiz_content( $answer_title ) ); ?></span>
 		</div>
 	<?php endforeach; ?>
 </div>
