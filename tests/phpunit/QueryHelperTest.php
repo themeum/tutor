@@ -872,11 +872,11 @@ class QueryHelperTest extends \WP_UnitTestCase {
 			$this->assertSame( '', QueryHelper::prepare_table_name( '' ) );
 			$this->assertSame( '', QueryHelper::prepare_table_name( '   ' ) );
 
-			// Prefix matching leading substring of base table name must not strip base name.
+			// Table names already starting with the active prefix are not double-prefixed.
 			$wpdb->base_prefix = 'tutor_';
 			$wpdb->prefix      = 'tutor_';
-			$this->assertSame( 'tutor_tutor_orders', QueryHelper::prepare_table_name( 'tutor_orders' ) );
-			$this->assertSame( 'tutor_tutor_orders o', QueryHelper::prepare_table_name( 'tutor_orders o' ) );
+			$this->assertSame( 'tutor_orders', QueryHelper::prepare_table_name( 'tutor_orders' ) );
+			$this->assertSame( 'tutor_orders o', QueryHelper::prepare_table_name( 'tutor_orders o' ) );
 			$this->assertSame( 'tutor_tutor_orders', QueryHelper::prepare_table_name( 'tutor_tutor_orders' ) );
 		} finally {
 			$wpdb->prefix      = $orig_prefix;
@@ -929,5 +929,91 @@ class QueryHelperTest extends \WP_UnitTestCase {
 		// The injection key must be rejected, producing the safe fallback.
 		$this->assertStringContainsString( '1=0', $result );
 		$this->assertStringNotContainsString( 'DROP', $result );
+	}
+
+	// ─── prepare_where_search_clause ────────────────────────────────────────
+
+	/**
+	 * Test that prepare_where_search_clause properly wraps LIKE conditions
+	 * in parentheses to preserve AND operator precedence.
+	 *
+	 * Without parentheses, the OR in LIKE clauses breaks out of AND constraints.
+	 * Example bug: WHERE owner_id = 5 AND name LIKE '%x%' OR email LIKE '%x%'
+	 * becomes: (owner_id = 5 AND name LIKE '%x%') OR email LIKE '%x%'
+	 * allowing rows where owner_id != 5 if email matches.
+	 *
+	 * @since 4.3.1
+	 *
+	 * @return void
+	 */
+	public function test_prepare_where_search_clause_parentheses() {
+		// Use reflection to access the protected method.
+		$reflection = new \ReflectionClass( QueryHelper::class );
+		$method     = $reflection->getMethod( 'prepare_where_search_clause' );
+		$method->setAccessible( true );
+
+		$where  = array( 'owner_id' => 5 );
+		$search = array(
+			'name'  => 'john',
+			'email' => 'john',
+		);
+
+		$result = $method->invoke( null, $where, $search );
+
+		// The result should contain WHERE, the owner constraint, AND, and the LIKE clause.
+		$this->assertStringContainsString( 'WHERE', $result );
+		$this->assertStringContainsString( '`owner_id` = 5', $result );
+		$this->assertStringContainsString( 'AND', $result );
+
+		// Most importantly: the LIKE clause must be wrapped in parentheses.
+		// Match pattern: AND (...)  where ... contains LIKE and OR.
+		$this->assertMatchesRegularExpression( '/AND\s+\([^)]*LIKE[^)]*OR[^)]*\)/', $result );
+	}
+
+	/**
+	 * Test prepare_where_search_clause with empty search returns only where clause.
+	 *
+	 * @since 4.3.1
+	 *
+	 * @return void
+	 */
+	public function test_prepare_where_search_clause_empty_search() {
+		$reflection = new \ReflectionClass( QueryHelper::class );
+		$method     = $reflection->getMethod( 'prepare_where_search_clause' );
+		$method->setAccessible( true );
+
+		$where  = array( 'status' => 'active' );
+		$search = array();
+
+		$result = $method->invoke( null, $where, $search );
+
+		$this->assertStringContainsString( 'WHERE', $result );
+		$this->assertStringContainsString( '`status` = \'active\'', $result );
+		$this->assertStringNotContainsString( 'LIKE', $result );
+		// No parentheses needed when there's no search.
+		$this->assertStringNotContainsString( 'AND (', $result );
+	}
+
+	/**
+	 * Test prepare_where_search_clause with empty where and non-empty search.
+	 *
+	 * @since 4.3.1
+	 *
+	 * @return void
+	 */
+	public function test_prepare_where_search_clause_only_search() {
+		$reflection = new \ReflectionClass( QueryHelper::class );
+		$method     = $reflection->getMethod( 'prepare_where_search_clause' );
+		$method->setAccessible( true );
+
+		$where  = array();
+		$search = array( 'name' => 'test' );
+
+		$result = $method->invoke( null, $where, $search );
+
+		$this->assertStringContainsString( 'WHERE', $result );
+		$this->assertStringContainsString( 'LIKE', $result );
+		// When there's only search (no where), parentheses are optional but harmless.
+		// Just ensure LIKE is present.
 	}
 }

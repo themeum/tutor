@@ -1107,7 +1107,7 @@ class QuizModel {
 			return empty( $given_answer );
 		}
 
-		return '' === trim( wp_strip_all_tags( (string) $given_answer ) );
+		return apply_filters( 'tutor_is_attempt_answer_skipped', '' === trim( wp_strip_all_tags( (string) $given_answer ) ), $attempt_answer );
 	}
 
 	/**
