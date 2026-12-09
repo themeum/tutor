@@ -723,7 +723,7 @@ class Quiz {
 		}
 
 		// Check & die if don't have quiz access.
-		QuizModel::has_quiz_access( $quiz_id, $course->id );
+		QuizModel::has_quiz_access( $quiz_id, $course->ID );
 
 		if ( ! self::has_supported_questions( $quiz_id ) ) {
 			wp_die( esc_html( self::unavailable_quiz_message() ) );
