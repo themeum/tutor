@@ -472,6 +472,28 @@ class Course extends Tutor_Base {
 	}
 
 	/**
+	 * Check if course is eligible for single purchase.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param int $course_id course id.
+	 *
+	 * @return bool true if course is eligible for single purchase, false otherwise.
+	 */
+	public static function is_single_purchase_allowed( $course_id ): bool {
+		$option = self::get_selling_option( $course_id );
+		return empty( $option ) || in_array(
+			$option,
+			array(
+				self::SELLING_OPTION_ALL,
+				self::SELLING_OPTION_ONE_TIME,
+				self::SELLING_OPTION_BOTH,
+			),
+			true
+		);
+	}
+
+	/**
 	 * Validate video source
 	 *
 	 * @since 3.0.0
@@ -627,6 +649,32 @@ class Course extends Tutor_Base {
 	}
 
 	/**
+	 * Validate WC product author
+	 *
+	 * @since 4.2.2
+	 *
+	 * @param int $product_id product id.
+	 * @param int $course_id course id.
+	 *
+	 * @return bool
+	 */
+	public function is_valid_wc_product_author( $product_id, $course_id ) {
+		if ( User::is_admin() ) {
+			return true;
+		}
+		$product_author  = (int) get_post_field( 'post_author', $product_id );
+		$current_user_id = get_current_user_id();
+		if ( $product_author === $current_user_id ) {
+			return true;
+		}
+		$course_author = (int) get_post_field( 'post_author', $course_id );
+		if ( $product_author === $course_author && tutor_utils()->is_instructor_of_this_course( $current_user_id, $course_id ) ) {
+			return true;
+		}
+		return false;
+	}
+
+	/**
 	 * Validate price
 	 *
 	 * @since 3.0.0
@@ -652,6 +700,10 @@ class Course extends Tutor_Base {
 					$product_id        = isset( $params['pricing']['product_id'] ) ? (int) $params['pricing']['product_id'] : 0;
 
 					if ( $product_id ) {
+						if ( ! $this->is_valid_wc_product_author( $product_id, $course_id ) ) {
+							$errors['pricing'] = __( 'You are not authorized to use this product', 'tutor' );
+						}
+
 						$product = wc_get_product( $product_id );
 						if ( is_a( $product, 'WC_Product' ) ) {
 							if ( $course_product_id !== $product_id ) {
@@ -1183,11 +1235,7 @@ class Course extends Tutor_Base {
 			$current_status = get_post_status( $course_id );
 			if ( $params['post_status'] !== $current_status ) {
 				if ( ! CourseModel::can_user_update_status( $course_id, $params['post_status'] ) ) {
-					if ( CourseModel::STATUS_PUBLISH === $params['post_status'] ) {
-						$params['post_status'] = CourseModel::STATUS_PENDING;
-					} else {
-						unset( $params['post_status'] );
-					}
+					$params['post_status'] = CourseModel::STATUS_PENDING;
 				}
 			}
 		}
@@ -1689,17 +1737,6 @@ class Course extends Tutor_Base {
 	 * @return void
 	 */
 	public function load_course_builder_view() {
-		/**
-		 * Hide admin menu and footer.
-		 *
-		 * @since 3.3.0
-		 */
-		echo '<style>
-			#adminmenumain, #wpfooter, .notice, #tutor-page-wrap { display: none !important; }
-			#wpcontent { margin: 0 !important; padding: 0 !important; }
-			#wpbody-content { padding-bottom: 0px !important; float: none; }
-		</style>';
-
 		do_action( 'tutor_before_course_builder_load' );
 		include_once tutor()->path . 'views/pages/course-builder.php';
 		do_action( 'tutor_after_course_builder_load' );
@@ -2618,8 +2655,7 @@ class Course extends Tutor_Base {
 		update_post_meta( $post_ID, self::COURSE_PRICE_TYPE_META, self::PRICE_TYPE_PAID );
 
 		if ( 'wc' === $monetize_by ) {
-
-			$is_update = ( $product_id && wc_get_product( $product_id ) ) ? true : false;
+			$is_update = ( $product_id && wc_get_product( $product_id ) && $this->is_valid_wc_product_author( $product_id, $post_ID ) ) ? true : false;
 
 			if ( $is_update ) {
 				update_post_meta( $post_ID, self::COURSE_PRODUCT_ID_META, $product_id );
@@ -3539,11 +3575,15 @@ class Course extends Tutor_Base {
 	 *
 	 * @since 4.0.0
 	 *
-	 * @param int $course_id course id.
+	 * @param int $course_id    course id.
 	 *
 	 * @return void
 	 */
 	public function render_course_action_btn( int $course_id ) {
+		if ( ! EnrollmentModel::is_enrolled( $course_id, get_current_user_id() ) ) {
+			return;
+		}
+
 		$is_completed = tutor_utils()->is_completed_course( $course_id );
 		if ( $is_completed ) {
 			$certificate_addon_active = tutor_utils()->is_addon_enabled( 'tutor-certificate' );
