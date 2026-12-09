@@ -167,10 +167,14 @@ class Q_And_A {
 		$context     = Input::post( 'context' );
 
 		if ( $question_id ) {
-			$course_id = tutor_utils()->get_course_id_by( 'qa_question', $question_id );
+			$comment   = get_comment( $question_id );
+			$course_id = (int) tutor_utils()->get_course_id_by( 'qa_question', $question_id );
+			if ( ! $course_id || ! $comment || (int) $comment->comment_parent ) {
+				$this->response_bad_request( tutor_utils()->error_message() );
+			}
 		}
 
-		if ( ! $course_id || ! $this->has_qna_access( $user_id, $course_id ) ) {
+		if ( ! $course_id || ! self::is_enabled_for_course( $course_id ) || ! $this->has_qna_access( $user_id, $course_id ) ) {
 			$this->response_bad_request( tutor_utils()->error_message() );
 		}
 
@@ -530,12 +534,20 @@ class Q_And_A {
 	/**
 	 * Load more q & a
 	 *
-	 * @since v2.0.6
+	 * @since 2.0.6
 	 *
 	 * @return void send wp_json response
 	 */
 	public static function load_more() {
 		tutor_utils()->checking_nonce();
+
+		$course_id = Input::post( 'course_id', 0, Input::TYPE_INT );
+		if ( tutor()->course_post_type !== get_post_type( $course_id )
+			|| ! self::is_enabled_for_course( $course_id )
+			|| ! self::has_qna_access( get_current_user_id(), $course_id ) ) {
+			wp_send_json_error( array( 'message' => tutor_utils()->error_message( 'authorization' ) ) );
+		}
+
 		ob_start();
 		tutor_load_template( 'single.course.enrolled.question_and_answer' );
 		$html = ob_get_clean();
@@ -548,6 +560,9 @@ class Q_And_A {
 	 * @since 4.0.0
 	 *
 	 * @return void send wp_json response
+	 *
+	 * IDOR fixed.
+	 * @TODO method is not actively used. Need to verify it's functionality on implementation.
 	 */
 	public function load_replies() {
 		tutor_utils()->checking_nonce();
@@ -555,12 +570,18 @@ class Q_And_A {
 		$comment_id    = Input::post( 'comment_id', 0, Input::TYPE_INT );
 		$replies_order = QueryHelper::get_valid_sort_order( Input::post( 'order', 'DESC' ) );
 		$context       = Input::post( 'context', 'dashboard' );
+		$user_id       = get_current_user_id();
 
-		if ( ! $comment_id ) {
+		$course_id = $comment_id ? (int) tutor_utils()->get_course_id_by( 'qa_question', $comment_id ) : 0;
+		if ( ! $course_id ) {
 			$this->response_bad_request( __( 'Invalid comment ID', 'tutor' ) );
 		}
 
-		$user_id = get_current_user_id();
+		$allowed = 'learning-area' === $context ? self::has_qna_access( $user_id, $course_id ) : tutor_utils()->can_user_manage( 'qa_question', $comment_id );
+		if ( ! $allowed ) {
+			$this->response_bad_request( tutor_utils()->error_message( 'authorization' ) );
+		}
+
 		$replies = tutor_utils()->get_qa_answer_by_question( $comment_id, $replies_order, 'frontend' );
 
 		$template = 'dashboard.discussions.qna-replies';
