@@ -114,7 +114,10 @@ class EngagementAbilities {
 					),
 				),
 			),
-			null,
+			static function ( array $input ): bool {
+				// Match Ajax::create_or_update_announcement — can_user_manage( 'course', … ).
+				return (bool) tutor_utils()->can_user_manage( 'course', absint( $input['course_id'] ?? 0 ) );
+			},
 			array( $this, 'create_announcement' ),
 			AbilityFactory::WRITE_HINTS
 		);
@@ -144,7 +147,17 @@ class EngagementAbilities {
 					),
 				),
 			),
-			null,
+			static function ( array $input ): bool {
+				$announcement_id = absint( $input['announcement_id'] ?? 0 );
+				if ( ! self::can_manage_announcement( $announcement_id ) ) {
+					return false;
+				}
+				$course_id = absint( $input['course_id'] ?? 0 );
+				if ( $course_id ) {
+					return (bool) tutor_utils()->can_user_manage( 'course', $course_id );
+				}
+				return true;
+			},
 			array( $this, 'update_announcement' ),
 			AbilityFactory::WRITE_HINTS
 		);

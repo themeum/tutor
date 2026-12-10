@@ -98,7 +98,9 @@ class CurriculumAbilities {
 					'summary'   => array( 'type' => 'string' ),
 				),
 			),
-			null,
+			static function ( array $input ): bool {
+				return Permissions::can_edit_course( absint( $input['course_id'] ?? 0 ) );
+			},
 			array( $this, 'create_topic' ),
 			AbilityFactory::WRITE_HINTS
 		);
@@ -120,7 +122,10 @@ class CurriculumAbilities {
 					'summary'  => array( 'type' => 'string' ),
 				),
 			),
-			null,
+			static function ( array $input ): bool {
+				$course_id = (int) tutor_utils()->get_course_id_by( 'topic', absint( $input['topic_id'] ?? 0 ) );
+				return $course_id && Permissions::can_edit_course( $course_id );
+			},
 			array( $this, 'update_topic' ),
 			AbilityFactory::WRITE_HINTS
 		);
@@ -165,7 +170,10 @@ class CurriculumAbilities {
 					'content'  => array( 'type' => 'string' ),
 				),
 			),
-			null,
+			static function ( array $input ): bool {
+				$course_id = (int) tutor_utils()->get_course_id_by( 'topic', absint( $input['topic_id'] ?? 0 ) );
+				return $course_id && Permissions::can_edit_course( $course_id );
+			},
 			array( $this, 'create_lesson' ),
 			AbilityFactory::WRITE_HINTS
 		);
@@ -191,7 +199,10 @@ class CurriculumAbilities {
 					'content'   => array( 'type' => 'string' ),
 				),
 			),
-			null,
+			static function ( array $input ): bool {
+				$course_id = (int) tutor_utils()->get_course_id_by( 'lesson', absint( $input['lesson_id'] ?? 0 ) );
+				return $course_id && Permissions::can_edit_course( $course_id );
+			},
 			array( $this, 'update_lesson' ),
 			AbilityFactory::WRITE_HINTS
 		);
@@ -332,7 +343,10 @@ class CurriculumAbilities {
 					),
 				),
 			),
-			null,
+			static function ( array $input ): bool {
+				$topic_id = absint( $input['topic_id'] ?? 0 );
+				return $topic_id && tutor_utils()->can_user_manage( 'topic', $topic_id );
+			},
 			array( $this, 'delete_topic' ),
 			AbilityFactory::DESTRUCTIVE_HINTS
 		);
@@ -356,7 +370,10 @@ class CurriculumAbilities {
 					),
 				),
 			),
-			null,
+			static function ( array $input ): bool {
+				$lesson_id = absint( $input['lesson_id'] ?? 0 );
+				return $lesson_id && tutor_utils()->can_user_manage( 'lesson', $lesson_id );
+			},
 			array( $this, 'delete_lesson' ),
 			AbilityFactory::DESTRUCTIVE_HINTS
 		);
@@ -497,7 +514,10 @@ class CurriculumAbilities {
 					),
 				),
 			),
-			null,
+			static function ( array $input ): bool {
+				$quiz_id = absint( $input['quiz_id'] ?? 0 );
+				return $quiz_id && tutor_utils()->can_user_manage( 'quiz', $quiz_id );
+			},
 			array( $this, 'delete_quiz' ),
 			AbilityFactory::DESTRUCTIVE_HINTS
 		);
