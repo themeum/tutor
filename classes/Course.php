@@ -108,7 +108,7 @@ class Course extends Tutor_Base {
 	 *
 	 * @since 4.3.0
 	 */
-	const ELEMENTOR_OLD_CONTENT_META = '_tutor_elementor_old_content';
+	const ELEMENTOR_OLD_POST_CONTENT_META = '_tutor_elementor_old_post_content';
 
 	/**
 	 * Meta keys used to identify and store Tutor course order data.
@@ -1318,7 +1318,7 @@ class Course extends Tutor_Base {
 		}
 
 		$course_id = (int) $post->ID;
-		$backup    = get_post_meta( $course_id, self::ELEMENTOR_OLD_CONTENT_META, true );
+		$backup    = get_post_meta( $course_id, self::ELEMENTOR_OLD_POST_CONTENT_META, true );
 		if ( is_string( $backup ) && '' !== $backup ) {
 			return;
 		}
@@ -1328,7 +1328,7 @@ class Course extends Tutor_Base {
 			return;
 		}
 
-		update_post_meta( $course_id, self::ELEMENTOR_OLD_CONTENT_META, wp_slash( $content ) );
+		update_post_meta( $course_id, self::ELEMENTOR_OLD_POST_CONTENT_META, wp_slash( $content ) );
 	}
 
 	/**
@@ -1351,7 +1351,7 @@ class Course extends Tutor_Base {
 		$builder      = Input::post( 'builder' );
 		$post_content = (string) get_post_field( 'post_content', $course_id, 'raw' );
 		if ( 'elementor' === $builder ) {
-			$backed_up = get_post_meta( $course_id, self::ELEMENTOR_OLD_CONTENT_META, true );
+			$backed_up = get_post_meta( $course_id, self::ELEMENTOR_OLD_POST_CONTENT_META, true );
 			if ( is_string( $backed_up ) && '' !== $backed_up ) {
 				$course               = get_post( $course_id );
 				$course->post_content = $backed_up;
@@ -1359,7 +1359,7 @@ class Course extends Tutor_Base {
 
 				if ( $result && ! is_wp_error( $result ) ) {
 					$post_content = $backed_up;
-					delete_post_meta( $course_id, self::ELEMENTOR_OLD_CONTENT_META );
+					delete_post_meta( $course_id, self::ELEMENTOR_OLD_POST_CONTENT_META );
 				}
 			}
 
