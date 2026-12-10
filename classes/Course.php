@@ -1188,7 +1188,7 @@ class Course extends Tutor_Base {
 
 		$params = Input::sanitize_array(
 			//phpcs:ignore WordPress.Security.NonceVerification.Missing
-			wp_slash( $_POST ),
+			$_POST,
 			array(
 				'post_content'             => 'wp_kses_post',
 				'course_benefits'          => 'sanitize_textarea_field',
@@ -1259,13 +1259,13 @@ class Course extends Tutor_Base {
 		}
 
 		$params['ID'] = $course_id;
-		$update_id    = wp_update_post( $params, true );
+		$update_id    = wp_update_post( wp_slash( $params ), true );
 		if ( is_wp_error( $update_id ) ) {
 			$this->json_response( $update_id->get_error_message(), null, HttpHelper::STATUS_INTERNAL_SERVER_ERROR );
 		}
 
 		$this->setup_course_categories_tags( $update_id, $params );
-		$this->prepare_update_post_meta( $params );
+		$this->prepare_update_post_meta( wp_slash( $params ) );
 
 		// Update course thumb.
 		$thumbnail_id = Input::post( 'thumbnail_id', 0, Input::TYPE_INT );
