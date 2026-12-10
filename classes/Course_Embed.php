@@ -33,9 +33,31 @@ class Course_Embed {
 	}
 
 	/**
+	 * Iframe sandbox tokens for course embeds.
+	 *
+	 * `allow-same-origin` is never combined with `allow-scripts`, as that lets the
+	 * framed document lift its own sandbox. Top navigation needs a user click.
+	 *
+	 * @since 4.2.5
+	 *
+	 * @var string
+	 */
+	const IFRAME_SANDBOX = 'allow-scripts allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation';
+
+	/**
+	 * Iframe height for course embeds.
+	 *
+	 * @since 4.2.5
+	 *
+	 * @var int
+	 */
+	const IFRAME_HEIGHT = 620;
+
+	/**
 	 * Filter oembed data
 	 *
 	 * @since 2.1.0
+	 * @since 4.2.5 Restrictive sandbox and exact height attribute replacement.
 	 *
 	 * @param string $html  html content to filter.
 	 * @param string $url  post embed url.
@@ -50,24 +72,26 @@ class Course_Embed {
 			return $html;
 		}
 
-		if ( strpos( $html, '<iframe' ) !== false ) {
-			$html = str_replace(
-				'<iframe class="wp-embedded-content" sandbox="allow-scripts" security="restricted" style="position: absolute; clip: rect(1px, 1px, 1px, 1px);"',
-				'<iframe class="wp-embedded-content" sandbox="allow-forms allow-popups allow-scripts allow-same-origin allow-top-navigation" security="restricted" ',
-				$html
-			);
-
-			$html = preg_replace( '/( height=".*")/i', ' height="620" marginwidth="0" marginheight="0" frameborder="0" scrolling="no" ', $html );
-
-			$html = str_replace(
-				'<blockquote class="wp-embedded-content"',
-				'<blockquote class="wp-embedded-content" style="display:none" ',
-				$html
-			);
-			return $html;
-		} else {
+		if ( false === strpos( $html, '<iframe' ) ) {
 			return $html;
 		}
+
+		$html = str_replace(
+			'<iframe class="wp-embedded-content" sandbox="allow-scripts" security="restricted" style="position: absolute; clip: rect(1px, 1px, 1px, 1px);"',
+			'<iframe class="wp-embedded-content" sandbox="' . esc_attr( self::IFRAME_SANDBOX ) . '" security="restricted" ',
+			$html
+		);
+
+		// Replace only the height attribute value, keep the following attributes intact.
+		$html = preg_replace( '/\sheight="\d*"/i', ' height="' . absint( self::IFRAME_HEIGHT ) . '"', $html );
+
+		$html = str_replace(
+			'<blockquote class="wp-embedded-content"',
+			'<blockquote class="wp-embedded-content" style="display:none" ',
+			$html
+		);
+
+		return $html;
 	}
 
 	/**
