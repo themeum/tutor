@@ -276,7 +276,7 @@ class Course_List {
 	 * Handle bulk action for course status update | trash | delete
 	 *
 	 * @since 2.0.0
-	 * @since 4.2.5 Capability gate, action allow-list and per-course permission filter
+	 * @since 4.3.0 Capability gate, action allow-list and per-course permission filter
 	 *              applied before any hook fires. Permanent delete only for trashed courses.
 	 *
 	 * @return void
@@ -339,7 +339,7 @@ class Course_List {
 	 * Handle ajax request for updating course status
 	 *
 	 * @since 2.0.0
-	 * @since 4.2.5 Capability gate, status allow-list and private status rule added.
+	 * @since 4.3.0 Capability gate, status allow-list and private status rule added.
 	 *
 	 * @return void
 	 */
@@ -372,7 +372,7 @@ class Course_List {
 	 * Handle ajax request for deleting course
 	 *
 	 * @since 2.0.0
-	 * @since 4.2.5 Capability gate added.
+	 * @since 4.3.0 Capability gate added.
 	 *
 	 * @return void JSON response
 	 */
@@ -403,7 +403,7 @@ class Course_List {
 	 * every other course is moved to trash.
 	 *
 	 * @since 2.0.0
-	 * @since 4.2.5 Permanent delete only applies to trashed courses.
+	 * @since 4.3.0 Permanent delete only applies to trashed courses.
 	 *
 	 * @param string|array $bulk_ids comma separated ids or array of ids.
 	 *
@@ -437,7 +437,7 @@ class Course_List {
 	/**
 	 * Check whether a bulk action is allowed.
 	 *
-	 * @since 4.2.5
+	 * @since 4.3.0
 	 *
 	 * @param string $action bulk action name.
 	 *
@@ -453,7 +453,7 @@ class Course_List {
 	 * A private course is visible to privileged users, so non-admins need the
 	 * same permission as publishing to set it.
 	 *
-	 * @since 4.2.5
+	 * @since 4.3.0
 	 *
 	 * @param string $status target course status.
 	 *
@@ -472,7 +472,7 @@ class Course_List {
 	 *
 	 * Only admins can permanently delete, and only courses already in trash.
 	 *
-	 * @since 4.2.5
+	 * @since 4.3.0
 	 *
 	 * @param int $course_id course id.
 	 *
@@ -485,7 +485,7 @@ class Course_List {
 	/**
 	 * Parse comma separated or array course ids into unique positive integers.
 	 *
-	 * @since 4.2.5
+	 * @since 4.3.0
 	 *
 	 * @param string|array $bulk_ids course ids.
 	 *
@@ -506,7 +506,7 @@ class Course_List {
 	/**
 	 * Keep only the course ids the current user is allowed to apply an action on.
 	 *
-	 * @since 4.2.5
+	 * @since 4.3.0
 	 *
 	 * @param string|array $bulk_ids course ids.
 	 * @param string       $action   bulk action (delete or a course status).

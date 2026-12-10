@@ -38,7 +38,7 @@ class Course_Embed {
 	 * `allow-same-origin` is never combined with `allow-scripts`, as that lets the
 	 * framed document lift its own sandbox. Top navigation needs a user click.
 	 *
-	 * @since 4.2.5
+	 * @since 4.3.0
 	 *
 	 * @var string
 	 */
@@ -47,7 +47,7 @@ class Course_Embed {
 	/**
 	 * Iframe height for course embeds.
 	 *
-	 * @since 4.2.5
+	 * @since 4.3.0
 	 *
 	 * @var int
 	 */
@@ -57,7 +57,7 @@ class Course_Embed {
 	 * Filter oembed data
 	 *
 	 * @since 2.1.0
-	 * @since 4.2.5 Restrictive sandbox and exact height attribute replacement.
+	 * @since 4.3.0 Restrictive sandbox and exact height attribute replacement.
 	 *
 	 * @param string $html  html content to filter.
 	 * @param string $url  post embed url.

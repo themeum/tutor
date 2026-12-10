@@ -45,7 +45,7 @@ class Course_Filter {
 	/**
 	 * Default upper limit of courses per page for a filter request.
 	 *
-	 * @since 4.2.5
+	 * @since 4.3.0
 	 *
 	 * @var int
 	 */
@@ -54,7 +54,7 @@ class Course_Filter {
 	/**
 	 * Highest supported grid column count.
 	 *
-	 * @since 4.2.5
+	 * @since 4.3.0
 	 *
 	 * @var int
 	 */
@@ -81,7 +81,7 @@ class Course_Filter {
 	/**
 	 * Handle course listing AJAX request.
 	 *
-	 * @since 4.2.5
+	 * @since 4.3.0
 	 *
 	 * @return void
 	 */
@@ -93,7 +93,7 @@ class Course_Filter {
 	 * Load course listing
 	 *
 	 * @since 1.0.0
-	 * @since 4.2.5 Per page value is bounded, id lists are cast to array and only
+	 * @since 4.3.0 Per page value is bounded, id lists are cast to array and only
 	 *              allow-listed template args are passed to the template.
 	 *
 	 * @param mixed   $filters filters.
@@ -266,7 +266,7 @@ class Course_Filter {
 	 * Non positive values fall back to the default, large values are capped
 	 * so a public request can not load every course at once.
 	 *
-	 * @since 4.2.5
+	 * @since 4.3.0
 	 *
 	 * @param mixed $per_page         requested per page value.
 	 * @param mixed $default_per_page default per page value.
@@ -284,7 +284,7 @@ class Course_Filter {
 		/**
 		 * Filters the maximum courses per page a course filter request can load.
 		 *
-		 * @since 4.2.5
+		 * @since 4.3.0
 		 *
 		 * @param int $max_per_page max courses per page.
 		 */
@@ -300,7 +300,7 @@ class Course_Filter {
 	 * value is cast to its expected type, so request data can not set any
 	 * other template variable.
 	 *
-	 * @since 4.2.5
+	 * @since 4.3.0
 	 *
 	 * @param array $data sanitized request data.
 	 *

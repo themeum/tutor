@@ -3,7 +3,7 @@
  * Course embed tests.
  *
  * @package TutorTest
- * @since 4.2.5
+ * @since 4.3.0
  */
 
 namespace TutorTest;
