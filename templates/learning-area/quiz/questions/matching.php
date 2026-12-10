@@ -80,6 +80,7 @@ $register_attr = "register('{$answer_field_name}'{$register_rules})";
 								->attrs(
 									array(
 										'class'          => 'tutor-force-hidden',
+										'data-clear'     => '1',
 										'@click.prevent' => 'clearDropZone',
 										'aria-label'     => __( 'Clear matched option', 'tutor' ),
 									)
