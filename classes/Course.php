@@ -2150,6 +2150,82 @@ class Course extends Tutor_Base {
 	}
 
 	/**
+	 * Create or update a course topic.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param int    $course_id Course post ID.
+	 * @param string $title     Topic title.
+	 * @param string $summary   Optional. Topic summary/content. Default ''.
+	 * @param int    $topic_id  Optional. Topic post ID for updates. Default 0.
+	 * @param int    $user_id   Optional. User ID performing the action (defaults to current user).
+	 * @return int|\WP_Error Saved topic post ID on success, WP_Error on failure.
+	 */
+	public static function save_topic( int $course_id, string $title, string $summary = '', int $topic_id = 0, int $user_id = 0 ) {
+		if ( '' === $title ) {
+			return new \WP_Error(
+				'invalid_topic_title',
+				__( 'Topic title is required!', 'tutor' ),
+				array(
+					'status' => HttpHelper::STATUS_UNPROCESSABLE_ENTITY,
+					'errors' => array( 'topic_title' => __( 'Topic title is required!', 'tutor' ) ),
+				)
+			);
+		}
+
+		$user_id = tutor_utils()->get_user_id( $user_id );
+
+		if ( ! tutor_utils()->can_user_manage( 'course', $course_id, $user_id ) || ( $topic_id && ! tutor_utils()->can_user_manage( 'topic', $topic_id, $user_id ) ) ) {
+			return new \WP_Error(
+				'forbidden',
+				__( 'Access Denied', 'tutor' ),
+				array( 'status' => HttpHelper::STATUS_FORBIDDEN )
+			);
+		}
+
+		if ( $topic_id ) {
+			$existing_topic = get_post( $topic_id );
+			if ( ! $existing_topic || tutor()->topics_post_type !== $existing_topic->post_type || (int) $existing_topic->post_parent !== $course_id ) {
+				return new \WP_Error(
+					'forbidden',
+					__( 'Access Denied', 'tutor' ),
+					array( 'status' => HttpHelper::STATUS_FORBIDDEN )
+				);
+			}
+		}
+
+		$next_topic_order_id = tutor_utils()->get_next_topic_order_id( $course_id, $topic_id );
+
+		$post_arr = array(
+			'post_type'    => tutor()->topics_post_type,
+			'post_title'   => $title,
+			'post_content' => $summary,
+			'post_status'  => 'publish',
+			'post_author'  => $user_id,
+			'post_parent'  => $course_id,
+			'menu_order'   => $next_topic_order_id,
+		);
+
+		if ( $topic_id ) {
+			$post_arr['ID'] = $topic_id;
+		}
+
+		$current_topic_id = wp_insert_post( $post_arr, true );
+		if ( is_wp_error( $current_topic_id ) ) {
+			return $current_topic_id;
+		}
+		if ( ! $current_topic_id ) {
+			return new \WP_Error(
+				'save_failed',
+				__( 'Could not save topic.', 'tutor' ),
+				array( 'status' => HttpHelper::STATUS_INTERNAL_SERVER_ERROR )
+			);
+		}
+
+		return (int) $current_topic_id;
+	}
+
+	/**
 	 * Save course topic
 	 *
 	 * @since 1.0.0
@@ -2160,12 +2236,10 @@ class Course extends Tutor_Base {
 	public function tutor_save_topic() {
 		tutor_utils()->check_nonce();
 
-		$is_update   = false;
-		$errors      = array();
 		$topic_title = Input::post( 'title' );
 
 		if ( empty( $topic_title ) ) {
-			$errors['topic_title'] = __( 'Topic title is required!', 'tutor' );
+			$errors = array( 'topic_title' => __( 'Topic title is required!', 'tutor' ) );
 			$this->json_response(
 				__( 'Invalid inputs', 'tutor' ),
 				$errors,
@@ -2177,38 +2251,17 @@ class Course extends Tutor_Base {
 		$course_id     = Input::post( 'course_id', 0, Input::TYPE_INT );
 		$topic_id      = Input::post( 'topic_id', 0, Input::TYPE_INT );
 		$topic_summary = Input::post( 'summary', '', Input::TYPE_KSES_POST );
+		$is_update     = $topic_id > 0;
 
-		$next_topic_order_id = tutor_utils()->get_next_topic_order_id( $course_id, $topic_id );
-
-		// Validate if user can manage the topic.
-		if ( ! tutor_utils()->can_user_manage( 'course', $course_id ) || ( $topic_id && ! tutor_utils()->can_user_manage( 'topic', $topic_id ) ) ) {
-			wp_send_json_error( array( 'message' => __( 'Access Denied', 'tutor' ) ) );
-		}
-
-		if ( $topic_id ) {
-			$existing_topic = get_post( $topic_id );
-			if ( ! $existing_topic || tutor()->topics_post_type !== $existing_topic->post_type || (int) $existing_topic->post_parent !== $course_id ) {
-				wp_send_json_error( array( 'message' => __( 'Access Denied', 'tutor' ) ) );
+		$current_topic_id = self::save_topic( $course_id, $topic_title, $topic_summary, $topic_id );
+		if ( is_wp_error( $current_topic_id ) ) {
+			if ( 'forbidden' === $current_topic_id->get_error_code() ) {
+				wp_send_json_error( array( 'message' => $current_topic_id->get_error_message() ) );
 			}
+			$data   = $current_topic_id->get_error_data();
+			$status = is_array( $data ) && isset( $data['status'] ) ? (int) $data['status'] : HttpHelper::STATUS_INTERNAL_SERVER_ERROR;
+			$this->json_response( $current_topic_id->get_error_message(), null, $status );
 		}
-
-		// Create payload to create/update the topic.
-		$post_arr = array(
-			'post_type'    => 'topics',
-			'post_title'   => $topic_title,
-			'post_content' => $topic_summary,
-			'post_status'  => 'publish',
-			'post_author'  => get_current_user_id(),
-			'post_parent'  => $course_id,
-			'menu_order'   => $next_topic_order_id,
-		);
-
-		if ( $topic_id ) {
-			$is_update      = true;
-			$post_arr['ID'] = $topic_id;
-		}
-
-		$current_topic_id = wp_insert_post( $post_arr );
 
 		if ( $is_update ) {
 			$this->json_response(

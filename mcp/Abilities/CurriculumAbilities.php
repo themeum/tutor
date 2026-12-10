@@ -98,9 +98,7 @@ class CurriculumAbilities {
 					'summary'   => array( 'type' => 'string' ),
 				),
 			),
-			static function ( array $input ): bool {
-				return Permissions::can_edit_course( absint( $input['course_id'] ?? 0 ) );
-			},
+			null,
 			array( $this, 'create_topic' ),
 			AbilityFactory::WRITE_HINTS
 		);
@@ -122,10 +120,7 @@ class CurriculumAbilities {
 					'summary'  => array( 'type' => 'string' ),
 				),
 			),
-			static function ( array $input ): bool {
-				$course_id = (int) tutor_utils()->get_course_id_by( 'topic', absint( $input['topic_id'] ?? 0 ) );
-				return $course_id && Permissions::can_edit_course( $course_id );
-			},
+			null,
 			array( $this, 'update_topic' ),
 			AbilityFactory::WRITE_HINTS
 		);
@@ -170,10 +165,7 @@ class CurriculumAbilities {
 					'content'  => array( 'type' => 'string' ),
 				),
 			),
-			static function ( array $input ): bool {
-				$course_id = (int) tutor_utils()->get_course_id_by( 'topic', absint( $input['topic_id'] ?? 0 ) );
-				return $course_id && Permissions::can_edit_course( $course_id );
-			},
+			null,
 			array( $this, 'create_lesson' ),
 			AbilityFactory::WRITE_HINTS
 		);
@@ -199,10 +191,7 @@ class CurriculumAbilities {
 					'content'   => array( 'type' => 'string' ),
 				),
 			),
-			static function ( array $input ): bool {
-				$course_id = (int) tutor_utils()->get_course_id_by( 'lesson', absint( $input['lesson_id'] ?? 0 ) );
-				return $course_id && Permissions::can_edit_course( $course_id );
-			},
+			null,
 			array( $this, 'update_lesson' ),
 			AbilityFactory::WRITE_HINTS
 		);
@@ -539,7 +528,7 @@ class CurriculumAbilities {
 	}
 
 	/**
-	 * Create or update topic via wp_insert_post (same as tutor_save_topic).
+	 * Create or update topic via Course::save_topic().
 	 *
 	 * @since 4.3.0
 	 *
@@ -571,32 +560,13 @@ class CurriculumAbilities {
 		if ( '' === $title ) {
 			return new \WP_Error( 'tutor_mcp_invalid', __( 'Topic title is required!', 'tutor' ) );
 		}
-		if ( ! tutor_utils()->can_user_manage( 'course', $course_id ) ) {
-			return new \WP_Error( 'tutor_mcp_forbidden', __( 'Access Denied', 'tutor' ) );
-		}
-		if ( $topic_id && ( tutor()->topics_post_type !== get_post_type( $topic_id ) || ! tutor_utils()->can_user_manage( 'topic', $topic_id ) ) ) {
-			return new \WP_Error( 'tutor_mcp_forbidden', __( 'Access Denied', 'tutor' ) );
-		}
 
-		$post_arr = array(
-			'post_type'    => tutor()->topics_post_type,
-			'post_title'   => $title,
-			'post_content' => $summary,
-			'post_status'  => 'publish',
-			'post_author'  => get_current_user_id(),
-			'post_parent'  => $course_id,
-			'menu_order'   => tutor_utils()->get_next_topic_order_id( $course_id, $topic_id ),
-		);
-		if ( $topic_id ) {
-			$post_arr['ID'] = $topic_id;
-		}
-
-		$saved_id = wp_insert_post( $post_arr, true );
+		$saved_id = Course::save_topic( $course_id, $title, $summary, $topic_id );
 		if ( is_wp_error( $saved_id ) ) {
+			if ( 'forbidden' === $saved_id->get_error_code() ) {
+				return new \WP_Error( 'tutor_mcp_forbidden', $saved_id->get_error_message() );
+			}
 			return $saved_id;
-		}
-		if ( ! $saved_id ) {
-			return new \WP_Error( 'tutor_mcp_create_failed', __( 'Could not save topic.', 'tutor' ) );
 		}
 
 		return array(
@@ -630,7 +600,7 @@ class CurriculumAbilities {
 	}
 
 	/**
-	 * Create/update lesson (core of ajax_save_lesson without JSON exit).
+	 * Create or update lesson via Lesson::save_lesson().
 	 *
 	 * @since 4.3.0
 	 *
@@ -649,10 +619,10 @@ class CurriculumAbilities {
 			$topic_id = (int) wp_get_post_parent_id( $lesson_id );
 		}
 
-		if ( ! $topic_id || tutor()->topics_post_type !== get_post_type( $topic_id ) || ! tutor_utils()->can_user_manage( 'topic', $topic_id ) ) {
+		if ( ! $topic_id || tutor()->topics_post_type !== get_post_type( $topic_id ) ) {
 			return new \WP_Error( 'tutor_mcp_forbidden', tutor_utils()->error_message() );
 		}
-		if ( $lesson_id && ( tutor()->lesson_post_type !== get_post_type( $lesson_id ) || ! tutor_utils()->can_user_manage( 'lesson', $lesson_id ) ) ) {
+		if ( $lesson_id && tutor()->lesson_post_type !== get_post_type( $lesson_id ) ) {
 			return new \WP_Error( 'tutor_mcp_forbidden', tutor_utils()->error_message() );
 		}
 
@@ -667,35 +637,12 @@ class CurriculumAbilities {
 			return new \WP_Error( 'tutor_mcp_invalid', __( 'Lesson title is required!', 'tutor' ) );
 		}
 
-		$lesson_data = array(
-			'post_type'      => tutor()->lesson_post_type,
-			'post_title'     => wp_slash( $title ),
-			'post_name'      => sanitize_title( $title ),
-			'post_content'   => wp_slash( $content ),
-			'post_status'    => 'publish',
-			'comment_status' => 'open',
-			'post_author'    => get_current_user_id(),
-			'post_parent'    => $topic_id,
-		);
-
-		if ( $lesson_id ) {
-			$lesson_data['ID'] = $lesson_id;
-			do_action( 'tutor/lesson_update/before', $lesson_id );
-			$saved_id = wp_update_post( $lesson_data, true );
-			if ( is_wp_error( $saved_id ) ) {
-				return $saved_id;
+		$saved_id = Lesson::save_lesson( $topic_id, $title, $content, $lesson_id );
+		if ( is_wp_error( $saved_id ) ) {
+			if ( in_array( $saved_id->get_error_code(), array( 'invalid_topic', 'forbidden' ), true ) ) {
+				return new \WP_Error( 'tutor_mcp_forbidden', $saved_id->get_error_message() );
 			}
-			do_action( 'tutor/lesson_update/after', $lesson_id );
-		} else {
-			$lesson_data['menu_order'] = tutor_utils()->get_next_course_content_order_id( $topic_id );
-			$saved_id                  = wp_insert_post( $lesson_data, true );
-			if ( is_wp_error( $saved_id ) ) {
-				return $saved_id;
-			}
-			if ( ! $saved_id ) {
-				return new \WP_Error( 'tutor_mcp_create_failed', __( 'Could not create lesson.', 'tutor' ) );
-			}
-			do_action( 'tutor/lesson/created', $saved_id );
+			return $saved_id;
 		}
 
 		return array(

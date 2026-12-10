@@ -212,4 +212,100 @@ class Announcements {
 
 		return $post && tutor()->announcement_post_type === $post->post_type && tutor_utils()->can_user_manage( 'announcement', $post_id, $user_id );
 	}
+
+	/**
+	 * Create or update a course announcement.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param int    $course_id       Course post ID.
+	 * @param string $title           Announcement title.
+	 * @param string $content         Announcement content/summary.
+	 * @param int    $announcement_id Optional. Announcement post ID for updates. Default 0.
+	 * @param bool   $notify          Optional. Whether to fire `tutor_announcements/after/save`. Default true.
+	 * @param string $action_type     Optional. Action type passed to the hook ('create'|'update'). Defaults based on $announcement_id.
+	 * @param int    $user_id         Optional. User ID performing the action (defaults to current user).
+	 * @return int|\WP_Error Saved announcement post ID on success, WP_Error on failure.
+	 */
+	public static function save_announcement(
+		int $course_id,
+		string $title,
+		string $content,
+		int $announcement_id = 0,
+		bool $notify = true,
+		string $action_type = '',
+		int $user_id = 0
+	) {
+		$user_id = tutor_utils()->get_user_id( $user_id );
+
+		if ( ! tutor_utils()->can_user_manage( 'course', $course_id, $user_id ) ) {
+			return new \WP_Error( 'forbidden', __( 'Access Denied', 'tutor' ) );
+		}
+
+		if ( $announcement_id ) {
+			$announcement_post = get_post( $announcement_id );
+			if ( ! $announcement_post || tutor()->announcement_post_type !== $announcement_post->post_type || wp_get_post_parent_id( $announcement_post ) !== $course_id || ! tutor_utils()->can_user_manage( 'announcement', $announcement_id, $user_id ) ) {
+				return new \WP_Error( 'forbidden', tutor_utils()->error_message() );
+			}
+		}
+
+		$errors = array();
+		if ( empty( $course_id ) ) {
+			$errors['post_parent'] = __( 'Course name required', 'tutor' );
+		}
+		if ( '' === $title ) {
+			$errors['post_title'] = __( 'Announcement title required', 'tutor' );
+		}
+		if ( '' === $content ) {
+			$errors['post_content'] = __( 'Announcement summary required', 'tutor' );
+		}
+
+		if ( count( $errors ) > 0 ) {
+			return new \WP_Error(
+				'validation_failed',
+				__( 'All fields required!', 'tutor' ),
+				array( 'fields' => $errors )
+			);
+		}
+
+		$form_data = array(
+			'post_type'    => tutor()->announcement_post_type,
+			'post_title'   => $title,
+			'post_content' => $content,
+			'post_parent'  => $course_id,
+			'post_status'  => 'publish',
+		);
+
+		if ( $announcement_id ) {
+			$form_data['ID'] = $announcement_id;
+		} else {
+			$form_data['post_author'] = $user_id;
+		}
+
+		$post_id = wp_insert_post( $form_data, true );
+		if ( is_wp_error( $post_id ) ) {
+			return $post_id;
+		}
+		if ( ! $post_id ) {
+			return new \WP_Error( 'save_failed', __( 'Something Went Wrong!', 'tutor' ) );
+		}
+
+		if ( $notify ) {
+			$announcement = get_post( $post_id );
+			$hook_action  = '' !== $action_type ? $action_type : ( $announcement_id ? 'update' : 'create' );
+
+			/**
+			 * Fires after an announcement is created or updated.
+			 *
+			 * @since 1.7.9
+			 *
+			 * @param int      $post_id      Announcement post ID.
+			 * @param \WP_Post $announcement Announcement post object.
+			 * @param string   $hook_action  create|update.
+			 */
+			do_action( 'tutor_announcements/after/save', $post_id, $announcement, $hook_action ); // phpcs:ignore WordPress.NamingConventions.ValidHookName.UseUnderscores
+		}
+
+		return (int) $post_id;
+	}
 }

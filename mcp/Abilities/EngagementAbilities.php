@@ -114,10 +114,7 @@ class EngagementAbilities {
 					),
 				),
 			),
-			static function ( array $input ): bool {
-				// Match Ajax::create_or_update_announcement — can_user_manage( 'course', … ).
-				return (bool) tutor_utils()->can_user_manage( 'course', absint( $input['course_id'] ?? 0 ) );
-			},
+			null,
 			array( $this, 'create_announcement' ),
 			AbilityFactory::WRITE_HINTS
 		);
@@ -147,17 +144,7 @@ class EngagementAbilities {
 					),
 				),
 			),
-			static function ( array $input ): bool {
-				$announcement_id = absint( $input['announcement_id'] ?? 0 );
-				if ( ! self::can_manage_announcement( $announcement_id ) ) {
-					return false;
-				}
-				$course_id = absint( $input['course_id'] ?? 0 );
-				if ( $course_id ) {
-					return (bool) tutor_utils()->can_user_manage( 'course', $course_id );
-				}
-				return true;
-			},
+			null,
 			array( $this, 'update_announcement' ),
 			AbilityFactory::WRITE_HINTS
 		);
@@ -518,19 +505,8 @@ class EngagementAbilities {
 			$course_id = (int) $existing->post_parent;
 		}
 
-		// Match Ajax::create_or_update_announcement permission + validation.
-		if ( ! tutor_utils()->can_user_manage( 'course', $course_id ) ) {
-			return new \WP_Error( 'tutor_mcp_forbidden', __( 'Access Denied', 'tutor' ) );
-		}
-
 		if ( tutor()->course_post_type !== get_post_type( $course_id ) ) {
 			return new \WP_Error( 'tutor_mcp_not_found', __( 'Course not found.', 'tutor' ) );
-		}
-
-		if ( $announcement_id ) {
-			if ( ! tutor_utils()->can_user_manage( 'announcement', $announcement_id ) ) {
-				return new \WP_Error( 'tutor_mcp_forbidden', tutor_utils()->error_message() );
-			}
 		}
 
 		$title   = array_key_exists( 'title', $input )
@@ -547,44 +523,24 @@ class EngagementAbilities {
 			return new \WP_Error( 'tutor_mcp_invalid', __( 'Announcement summary required', 'tutor' ) );
 		}
 
-		$form_data = array(
-			'post_type'    => tutor()->announcement_post_type,
-			'post_title'   => $title,
-			'post_content' => $content,
-			'post_parent'  => $course_id,
-			'post_status'  => 'publish',
+		$action_type = $announcement_id ? 'update' : 'create';
+		$post_id     = Announcements::save_announcement(
+			$course_id,
+			$title,
+			$content,
+			$announcement_id,
+			! empty( $input['notify_students'] ),
+			$action_type
 		);
 
-		if ( $announcement_id ) {
-			$form_data['ID'] = $announcement_id;
-		} else {
-			$form_data['post_author'] = get_current_user_id();
-		}
-
-		$post_id = wp_insert_post( $form_data, true );
 		if ( is_wp_error( $post_id ) ) {
+			if ( 'forbidden' === $post_id->get_error_code() ) {
+				return new \WP_Error( 'tutor_mcp_forbidden', $post_id->get_error_message() );
+			}
 			return $post_id;
 		}
-		if ( ! $post_id ) {
-			return new \WP_Error( 'tutor_mcp_save_failed', __( 'Something Went Wrong!', 'tutor' ) );
-		}
 
-		$action_type  = $announcement_id ? 'update' : 'create';
 		$announcement = get_post( $post_id );
-
-		// Opt-in notify — same hook signature as Ajax (emails fire only when true).
-		if ( ! empty( $input['notify_students'] ) && $announcement ) {
-			/**
-			 * Fires after an announcement is created or updated.
-			 *
-			 * @since 1.7.9
-			 *
-			 * @param int      $post_id      Announcement post ID.
-			 * @param \WP_Post $announcement Announcement post object.
-			 * @param string   $action_type  create|update.
-			 */
-			do_action( 'tutor_announcements/after/save', $post_id, $announcement, $action_type ); // phpcs:ignore WordPress.NamingConventions.ValidHookName.UseUnderscores
-		}
 
 		if ( ! $announcement instanceof \WP_Post ) {
 			return new \WP_Error( 'tutor_mcp_save_failed', __( 'Something Went Wrong!', 'tutor' ) );

@@ -421,7 +421,82 @@ class Lesson extends Tutor_Base {
 	}
 
 	/**
-	 * Create or update lesson.
+	 * Create or update a lesson under a topic.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param int    $topic_id  Topic post ID.
+	 * @param string $title     Lesson title.
+	 * @param string $content   Optional. Lesson content. Default ''.
+	 * @param int    $lesson_id Optional. Lesson post ID for updates. Default 0.
+	 * @param int    $user_id   Optional. User ID performing the action (defaults to current user).
+	 * @return int|\WP_Error Saved lesson post ID on success, WP_Error on failure.
+	 */
+	public static function save_lesson( int $topic_id, string $title, string $content = '', int $lesson_id = 0, int $user_id = 0 ) {
+		$user_id = tutor_utils()->get_user_id( $user_id );
+
+		if ( ! $topic_id || ! tutor_utils()->can_user_manage( 'topic', $topic_id, $user_id ) ) {
+			return new \WP_Error(
+				'invalid_topic',
+				tutor_utils()->error_message(),
+				array( 'status' => HttpHelper::STATUS_BAD_REQUEST )
+			);
+		}
+
+		$is_update = $lesson_id > 0;
+
+		$lesson_data = array(
+			'post_type'      => tutor()->lesson_post_type,
+			'post_title'     => wp_slash( $title ), // Note: Added wp_slash to support latex syntaxes.
+			'post_name'      => sanitize_title( $title ),
+			'post_content'   => wp_slash( $content ),
+			'post_status'    => 'publish',
+			'comment_status' => 'open',
+			'post_parent'    => $topic_id,
+		);
+
+		if ( ! $is_update ) {
+			$lesson_data['post_author'] = $user_id;
+			$lesson_data['menu_order']  = tutor_utils()->get_next_course_content_order_id( $topic_id );
+			$saved_id                   = wp_insert_post( $lesson_data, true );
+
+			if ( is_wp_error( $saved_id ) ) {
+				return $saved_id;
+			}
+			if ( ! $saved_id ) {
+				return new \WP_Error(
+					'save_failed',
+					tutor_utils()->error_message(),
+					array( 'status' => HttpHelper::STATUS_INTERNAL_SERVER_ERROR )
+				);
+			}
+
+			do_action( 'tutor/lesson/created', $saved_id );
+			return (int) $saved_id;
+		}
+
+		$lesson_data['ID'] = $lesson_id;
+
+		if ( ! tutor_utils()->can_user_manage( 'lesson', $lesson_id, $user_id ) ) {
+			return new \WP_Error(
+				'forbidden',
+				tutor_utils()->error_message(),
+				array( 'status' => HttpHelper::STATUS_FORBIDDEN )
+			);
+		}
+
+		do_action( 'tutor/lesson_update/before', $lesson_id );
+		$saved_id = wp_update_post( $lesson_data, true );
+		if ( is_wp_error( $saved_id ) ) {
+			return $saved_id;
+		}
+		do_action( 'tutor/lesson_update/after', $lesson_id );
+
+		return (int) $saved_id;
+	}
+
+	/**
+	 * Handle AJAX request to create or update a lesson.
 	 *
 	 * @since 1.0.0
 	 * @since 1.5.1 updated
@@ -474,55 +549,22 @@ class Lesson extends Tutor_Base {
 			);
 		}
 
-		$lesson_data = array(
-			'post_type'      => $this->lesson_post_type,
-			'post_title'     => wp_slash( $title ), // Note: Added wp_slash to support latex syntaxes.
-			'post_name'      => sanitize_title( $title ),
-			'post_content'   => wp_slash( $post_content ),
-			'post_status'    => 'publish',
-			'comment_status' => 'open',
-			'post_parent'    => $topic_id,
-		);
-
-		if ( ! $is_update ) {
-			$lesson_data['post_author'] = get_current_user_id();
-			$lesson_data['menu_order']  = tutor_utils()->get_next_course_content_order_id( $topic_id );
-			$lesson_id                  = wp_insert_post( $lesson_data );
-
-			if ( $lesson_id ) {
-				do_action( 'tutor/lesson/created', $lesson_id );
-			} else {
-				$this->json_response(
-					tutor_utils()->error_message(),
-					null,
-					HttpHelper::STATUS_INTERNAL_SERVER_ERROR
-				);
-			}
-		} else {
-			$lesson_data['ID'] = $lesson_id;
-
-			if ( ! tutor_utils()->can_user_manage( 'lesson', $lesson_id ) ) {
-				$this->json_response(
-					tutor_utils()->error_message(),
-					null,
-					HttpHelper::STATUS_FORBIDDEN
-				);
-			}
-
-			do_action( 'tutor/lesson_update/before', $lesson_id );
-			wp_update_post( $lesson_data );
-			do_action( 'tutor/lesson_update/after', $lesson_id );
+		$saved_id = self::save_lesson( $topic_id, $title, $post_content, $lesson_id );
+		if ( is_wp_error( $saved_id ) ) {
+			$data   = $saved_id->get_error_data();
+			$status = is_array( $data ) && isset( $data['status'] ) ? (int) $data['status'] : HttpHelper::STATUS_INTERNAL_SERVER_ERROR;
+			$this->json_response( $saved_id->get_error_message(), null, $status );
 		}
 
 		if ( $is_update ) {
 			$this->json_response(
 				__( 'Lesson updated successfully', 'tutor' ),
-				$lesson_id
+				$saved_id
 			);
 		} else {
 			$this->json_response(
 				__( 'Lesson created successfully', 'tutor' ),
-				$lesson_id,
+				$saved_id,
 				HttpHelper::STATUS_CREATED
 			);
 		}
