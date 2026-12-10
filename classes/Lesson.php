@@ -529,6 +529,39 @@ class Lesson extends Tutor_Base {
 	}
 
 	/**
+	 * Delete a lesson or course content item by ID.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param int $lesson_id Lesson or course content post ID.
+	 * @param int $user_id   Optional user ID performing deletion (defaults to current user).
+	 * @return true|\WP_Error True on success, WP_Error on validation or permission failure.
+	 */
+	public static function delete_lesson( int $lesson_id, int $user_id = 0 ) {
+		if ( $lesson_id <= 0 ) {
+			return new \WP_Error( 'invalid_req', tutor_utils()->error_message( 'invalid_req' ) );
+		}
+
+		if ( ! tutor_utils()->can_user_manage( 'lesson', $lesson_id, $user_id ) ) {
+			return new \WP_Error( 'forbidden', tutor_utils()->error_message() );
+		}
+
+		$post_type     = get_post_type( $lesson_id );
+		$allowed_types = array( tutor()->lesson_post_type, tutor()->assignment_post_type );
+		$allowed_types = array_unique( apply_filters( 'tutor_deletable_content_post_types', $allowed_types ) );
+
+		if ( ! in_array( $post_type, $allowed_types, true ) ) {
+			return new \WP_Error( 'invalid_req', tutor_utils()->error_message( 'invalid_req' ) );
+		}
+
+		do_action( 'tutor_before_delete_course_content', 0, $lesson_id );
+
+		wp_delete_post( $lesson_id, true );
+
+		return true;
+	}
+
+	/**
 	 * Delete Lesson from course builder by ID
 	 *
 	 * @since 1.0.0
@@ -540,30 +573,16 @@ class Lesson extends Tutor_Base {
 		tutor_utils()->check_nonce();
 
 		$lesson_id = Input::post( 'lesson_id', 0, Input::TYPE_INT );
-		if ( ! $lesson_id ) {
-			$this->response_bad_request( tutor_utils()->error_message( 'invalid_req' ) );
+		$post_type = $lesson_id ? get_post_type( $lesson_id ) : '';
+		$content   = tutor()->assignment_post_type === $post_type
+			? __( 'Assignment', 'tutor' )
+			: __( 'Lesson', 'tutor' );
+
+		$result = self::delete_lesson( $lesson_id );
+		if ( is_wp_error( $result ) ) {
+			$this->response_bad_request( $result->get_error_message() );
 		}
 
-		if ( ! tutor_utils()->can_user_manage( 'lesson', $lesson_id ) ) {
-			$this->response_bad_request( tutor_utils()->error_message() );
-		}
-
-		$post_type     = get_post_type( $lesson_id );
-		$allowed_types = array( tutor()->lesson_post_type, tutor()->assignment_post_type );
-		$allowed_types = array_unique( apply_filters( 'tutor_deletable_content_post_types', $allowed_types ) );
-
-		if ( ! in_array( $post_type, $allowed_types, true ) ) {
-			$this->response_bad_request( tutor_utils()->error_message( 'invalid_req' ) );
-		}
-
-		$content = __( 'Lesson', 'tutor' );
-		if ( tutor()->assignment_post_type === $post_type ) {
-			$content = __( 'Assignment', 'tutor' );
-		}
-
-		do_action( 'tutor_before_delete_course_content', 0, $lesson_id );
-
-		wp_delete_post( $lesson_id, true );
 		/* translators: %s refers to the name of the content being deleted */
 		$this->json_response( sprintf( __( '%s deleted successfully', 'tutor' ), $content ) );
 	}

@@ -243,9 +243,7 @@ class CourseAbilities {
 					),
 				),
 			),
-			static function ( array $input ): bool {
-				return Permissions::can_trash_course( absint( $input['course_id'] ?? 0 ) );
-			},
+			null,
 			array( $this, 'trash_course' ),
 			AbilityFactory::DESTRUCTIVE_HINTS
 		);
@@ -701,7 +699,7 @@ class CourseAbilities {
 			return new \WP_Error( 'tutor_mcp_not_found', __( 'Course not found.', 'tutor' ) );
 		}
 
-		$result = wp_trash_post( $course_id );
+		$result = CourseModel::delete_course( $course_id, false );
 		if ( ! $result ) {
 			return new \WP_Error( 'tutor_mcp_trash_failed', __( 'Could not trash course.', 'tutor' ) );
 		}

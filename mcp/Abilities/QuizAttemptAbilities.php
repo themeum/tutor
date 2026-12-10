@@ -335,8 +335,7 @@ class QuizAttemptAbilities {
 
 		$manual_types       = QuizModel::get_manual_review_types();
 		$has_review_updates = false;
-		$course_id          = (int) $attempt->course_id;
-		$student_id         = (int) $attempt->user_id;
+		$quiz               = ! empty( $review_statuses ) ? new Quiz( false ) : null;
 
 		foreach ( $review_statuses as $question_id => $mark_as ) {
 			$question_id = (int) $question_id;
@@ -361,53 +360,13 @@ class QuizAttemptAbilities {
 				continue;
 			}
 
-			$question = QuizModel::get_quiz_question_by_id( $question_id );
-			if ( ! is_object( $question ) ) {
+			$reviewed = $quiz->apply_quiz_answer_review( $attempt_id, $attempt_answer, $mark_as );
+			if ( ! is_array( $reviewed ) ) {
 				continue;
 			}
 
-			$attempt_answer_id = (int) $attempt_answer->attempt_answer_id;
-
-			/**
-			 * Same hooks as Quiz::apply_quiz_answer_review.
-			 */
-			do_action( 'tutor_quiz_review_answer_before', $attempt_answer_id, $attempt_id, $mark_as );
-			$mark_as = apply_filters( 'tutor_quiz_review_mark_as', $mark_as, $attempt_answer_id, $attempt_id, $question );
-
-			$question_mark = (float) ( $attempt_answer->question_mark ?? $question->question_mark ?? 0.0 );
-			$default_marks = array(
-				'achieved_mark' => 'correct' === $mark_as ? $question_mark : 0.0,
-				'minus_mark'    => 0,
-			);
-			$review_marks  = apply_filters(
-				'tutor_quiz_review_answer_marks',
-				$default_marks,
-				$mark_as,
-				$attempt_answer,
-				$question,
-				$attempt
-			);
-
-			$answer_updated = QueryHelper::update(
-				'tutor_quiz_attempt_answers',
-				array(
-					'achieved_mark' => (float) ( $review_marks['achieved_mark'] ?? $default_marks['achieved_mark'] ),
-					'minus_mark'    => (float) ( $review_marks['minus_mark'] ?? $default_marks['minus_mark'] ),
-					'is_correct'    => 'correct' === $mark_as ? QuizModel::ATTEMPT_ANSWER_CORRECT : QuizModel::ATTEMPT_ANSWER_INCORRECT,
-				),
-				array( 'attempt_answer_id' => $attempt_answer_id )
-			);
-
-			if ( false === $answer_updated ) {
-				continue;
-			}
-
-			$attempt_answer->is_correct    = 'correct' === $mark_as ? QuizModel::ATTEMPT_ANSWER_CORRECT : QuizModel::ATTEMPT_ANSWER_INCORRECT;
-			$attempt_answer->achieved_mark = (float) ( $review_marks['achieved_mark'] ?? $default_marks['achieved_mark'] );
-			$has_review_updates            = true;
-
-			do_action( 'tutor_quiz_review_answer_after', $attempt_answer_id, $attempt_id, $mark_as );
-			do_action( 'tutor_quiz/answer/review/after', $attempt_answer_id, $course_id, $student_id );
+			$attempt_answer->is_correct = $target_is_correct;
+			$has_review_updates         = true;
 		}
 
 		$has_manual_mark_updates = false;

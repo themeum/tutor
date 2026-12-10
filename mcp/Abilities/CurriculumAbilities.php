@@ -17,6 +17,8 @@ use Tutor\Mcp\Support\AbilityFactory;
 use Tutor\Mcp\Support\Permissions;
 use Tutor\Mcp\Support\RestBridge;
 use Tutor\Helpers\QueryHelper;
+use TUTOR\Course;
+use TUTOR\Lesson;
 use TUTOR\Quiz;
 use TUTOR\QuizBuilder;
 use TUTOR\REST_Lesson;
@@ -341,10 +343,7 @@ class CurriculumAbilities {
 					),
 				),
 			),
-			static function ( array $input ): bool {
-				$topic_id = absint( $input['topic_id'] ?? 0 );
-				return $topic_id && tutor_utils()->can_user_manage( 'topic', $topic_id );
-			},
+			null,
 			array( $this, 'delete_topic' ),
 			AbilityFactory::DESTRUCTIVE_HINTS
 		);
@@ -368,10 +367,7 @@ class CurriculumAbilities {
 					),
 				),
 			),
-			static function ( array $input ): bool {
-				$lesson_id = absint( $input['lesson_id'] ?? 0 );
-				return $lesson_id && tutor_utils()->can_user_manage( 'lesson', $lesson_id );
-			},
+			null,
 			array( $this, 'delete_lesson' ),
 			AbilityFactory::DESTRUCTIVE_HINTS
 		);
@@ -512,10 +508,7 @@ class CurriculumAbilities {
 					),
 				),
 			),
-			static function ( array $input ): bool {
-				$quiz_id = absint( $input['quiz_id'] ?? 0 );
-				return $quiz_id && tutor_utils()->can_user_manage( 'quiz', $quiz_id );
-			},
+			null,
 			array( $this, 'delete_quiz' ),
 			AbilityFactory::DESTRUCTIVE_HINTS
 		);
@@ -951,17 +944,10 @@ class CurriculumAbilities {
 			return new \WP_Error( 'tutor_mcp_not_found', __( 'Topic not found.', 'tutor' ) );
 		}
 
-		global $wpdb;
-
-		$course_id   = tutor_utils()->get_course_id_by( 'topic', $topic_id );
-		$content_ids = tutor_utils()->get_course_content_ids_by( null, 'topic', $topic_id );
-		foreach ( $content_ids as $content_id ) {
-			update_post_meta( $content_id, '_tutor_course_id_for_lesson', $course_id );
+		$result = Course::delete_topic( $topic_id );
+		if ( is_wp_error( $result ) ) {
+			return $result;
 		}
-
-		$wpdb->update( $wpdb->posts, array( 'post_parent' => 0 ), array( 'post_parent' => $topic_id ) );
-		$wpdb->delete( $wpdb->postmeta, array( 'post_id' => $topic_id ) );
-		wp_delete_post( $topic_id );
 
 		return array(
 			'topic_id' => $topic_id,
@@ -992,9 +978,10 @@ class CurriculumAbilities {
 			return new \WP_Error( 'tutor_mcp_not_found', __( 'Lesson not found.', 'tutor' ) );
 		}
 
-		// Match Lesson::delete_lesson / CourseModel: ( course_id, lesson_id ). H5P listens with 2 args.
-		do_action( 'tutor_before_delete_course_content', 0, $lesson_id );
-		wp_delete_post( $lesson_id, true );
+		$result = Lesson::delete_lesson( $lesson_id );
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
 
 		return array(
 			'lesson_id' => $lesson_id,
@@ -1289,40 +1276,10 @@ class CurriculumAbilities {
 			return new \WP_Error( 'tutor_mcp_not_found', __( 'Quiz not found.', 'tutor' ) );
 		}
 
-		global $wpdb;
-
-		do_action( 'tutor_delete_quiz_before', $quiz_id );
-
-		$attempts       = QueryHelper::get_all( 'tutor_quiz_attempts', array( 'quiz_id' => $quiz_id ), 'attempt_id', -1 );
-		$attempt_fpaths = array();
-		if ( ! empty( $attempts ) ) {
-			$attempt_ids    = array_map(
-				static function ( $row ) {
-					return (int) $row->attempt_id;
-				},
-				$attempts
-			);
-			$attempt_fpaths = apply_filters( 'tutor_quiz/attempt_file_paths_for_deletion', array(), $attempt_ids );
-			$attempt_fpaths = is_array( $attempt_fpaths ) ? array_values( array_filter( array_unique( $attempt_fpaths ) ) ) : array();
+		$result = Quiz::delete_quiz( $quiz_id );
+		if ( is_wp_error( $result ) ) {
+			return $result;
 		}
-
-		$wpdb->delete( $wpdb->prefix . 'tutor_quiz_attempts', array( 'quiz_id' => $quiz_id ) );
-		$wpdb->delete( $wpdb->prefix . 'tutor_quiz_attempt_answers', array( 'quiz_id' => $quiz_id ) );
-		QuizModel::delete_files_by_paths( $attempt_fpaths );
-
-		$quiz_fpaths   = apply_filters( 'tutor_quiz_quiz_file_paths_for_deletion', array(), $quiz_id );
-		$questions_ids = $wpdb->get_col( $wpdb->prepare( "SELECT question_id FROM {$wpdb->prefix}tutor_quiz_questions WHERE quiz_id = %d", $quiz_id ) );
-
-		if ( is_array( $questions_ids ) && count( $questions_ids ) ) {
-			$in_ids = QueryHelper::prepare_in_clause( $questions_ids );
-			$wpdb->query( "DELETE FROM {$wpdb->prefix}tutor_quiz_question_answers WHERE belongs_question_id IN({$in_ids})" ); //phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		}
-
-		$wpdb->delete( $wpdb->prefix . 'tutor_quiz_questions', array( 'quiz_id' => $quiz_id ) );
-		QuizModel::delete_files_by_paths( is_array( $quiz_fpaths ) ? $quiz_fpaths : array() );
-		wp_delete_post( $quiz_id, true );
-
-		do_action( 'tutor_delete_quiz_after', $quiz_id );
 
 		return array(
 			'quiz_id' => $quiz_id,

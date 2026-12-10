@@ -2008,10 +2008,14 @@ class Quiz {
 	 *
 	 * @return array|null
 	 */
-	private function apply_quiz_answer_review( int $attempt_id, $attempt_answer, string $mark_as ) {
+	public function apply_quiz_answer_review( int $attempt_id, $attempt_answer, string $mark_as ) {
 		global $wpdb;
 
 		if ( ! $attempt_answer || ! in_array( $mark_as, array( 'correct', 'incorrect' ), true ) ) {
+			return null;
+		}
+
+		if ( ! tutor_utils()->can_user_manage( 'attempt', $attempt_id ) ) {
 			return null;
 		}
 
@@ -2158,37 +2162,33 @@ class Quiz {
 	}
 
 	/**
-	 * Delete quiz by id
+	 * Delete a quiz and all its attempts, answers, questions, and associated files.
 	 *
-	 * @since 1.0.0
-	 * @since 3.0.0 refactor and response change.
+	 * @since 4.3.0
 	 *
-	 * @return void
+	 * @param int $quiz_id Quiz post ID.
+	 * @param int $user_id Optional user ID performing deletion (defaults to current user).
+	 * @return true|\WP_Error True on success, WP_Error on validation or permission failure.
 	 */
-	public function ajax_quiz_delete() {
-		if ( ! tutor_utils()->is_nonce_verified() ) {
-			$this->json_response( tutor_utils()->error_message( 'nonce' ), null, HttpHelper::STATUS_BAD_REQUEST );
-		}
-
-		global $wpdb;
-
-		$quiz_id = Input::post( 'quiz_id', 0, Input::TYPE_INT );
-		if ( ! tutor_utils()->can_user_manage( 'quiz', $quiz_id ) ) {
-			$this->json_response(
+	public static function delete_quiz( int $quiz_id, int $user_id = 0 ) {
+		if ( ! tutor_utils()->can_user_manage( 'quiz', $quiz_id, $user_id ) ) {
+			return new \WP_Error(
+				'forbidden',
 				tutor_utils()->error_message(),
-				null,
-				HttpHelper::STATUS_FORBIDDEN
+				array( 'status' => HttpHelper::STATUS_FORBIDDEN )
 			);
 		}
 
 		$post = get_post( $quiz_id );
-		if ( 'tutor_quiz' !== $post->post_type ) {
-			$this->json_response(
+		if ( ! $post || 'tutor_quiz' !== $post->post_type ) {
+			return new \WP_Error(
+				'invalid_quiz',
 				__( 'Invalid quiz', 'tutor' ),
-				null,
-				HttpHelper::STATUS_BAD_REQUEST
+				array( 'status' => HttpHelper::STATUS_BAD_REQUEST )
 			);
 		}
+
+		global $wpdb;
 
 		do_action( 'tutor_delete_quiz_before', $quiz_id );
 
@@ -2237,11 +2237,42 @@ class Quiz {
 
 		$wpdb->delete( $wpdb->prefix . 'tutor_quiz_questions', array( 'quiz_id' => $quiz_id ) );
 
-		QuizModel::delete_files_by_paths( $quiz_file_paths );
+		QuizModel::delete_files_by_paths( is_array( $quiz_file_paths ) ? $quiz_file_paths : array() );
 
 		wp_delete_post( $quiz_id, true );
 
 		do_action( 'tutor_delete_quiz_after', $quiz_id );
+
+		return true;
+	}
+
+	/**
+	 * Delete quiz by id
+	 *
+	 * @since 1.0.0
+	 * @since 3.0.0 refactor and response change.
+	 *
+	 * @return void
+	 */
+	public function ajax_quiz_delete() {
+		if ( ! tutor_utils()->is_nonce_verified() ) {
+			$this->json_response( tutor_utils()->error_message( 'nonce' ), null, HttpHelper::STATUS_BAD_REQUEST );
+		}
+
+		$quiz_id = Input::post( 'quiz_id', 0, Input::TYPE_INT );
+		$result  = self::delete_quiz( $quiz_id );
+		if ( is_wp_error( $result ) ) {
+			$error_data = $result->get_error_data();
+			$status     = is_array( $error_data ) && isset( $error_data['status'] )
+				? (int) $error_data['status']
+				: HttpHelper::STATUS_BAD_REQUEST;
+
+			$this->json_response(
+				$result->get_error_message(),
+				null,
+				$status
+			);
+		}
 
 		$this->json_response(
 			__( 'Quiz deleted successfully', 'tutor' ),

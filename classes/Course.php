@@ -2225,59 +2225,56 @@ class Course extends Tutor_Base {
 	}
 
 	/**
-	 * Delete a course topic
+	 * Delete a topic by ID and orphan its contents to the parent course.
 	 *
-	 * @since 1.0.0
-	 * @since 3.0.0 code refactor and response updated.
+	 * @since 4.3.0
 	 *
-	 * @return void
+	 * @param int $topic_id  Topic post ID.
+	 * @param int $course_id Optional expected course post ID (validated against topic parent if provided).
+	 * @param int $user_id   Optional user ID performing deletion (defaults to current user).
+	 * @return true|\WP_Error True on success, WP_Error on validation or permission failure.
 	 */
-	public function tutor_delete_topic() {
-		tutor_utils()->check_nonce();
-
-		$topic_id = Input::post( 'topic_id', 0, Input::TYPE_INT );
+	public static function delete_topic( int $topic_id, int $course_id = 0, int $user_id = 0 ) {
 		if ( ! $topic_id ) {
-			$this->json_response(
+			return new \WP_Error(
+				'invalid_topic',
 				__( 'Invalid topic id', 'tutor' ),
-				null,
-				HttpHelper::STATUS_BAD_REQUEST
+				array( 'status' => HttpHelper::STATUS_BAD_REQUEST )
 			);
 		}
 
 		$topic = get_post( $topic_id );
 		if ( ! $topic || tutor()->topics_post_type !== $topic->post_type ) {
-			$this->json_response(
+			return new \WP_Error(
+				'invalid_topic',
 				__( 'Invalid topic id', 'tutor' ),
-				null,
-				HttpHelper::STATUS_BAD_REQUEST
+				array( 'status' => HttpHelper::STATUS_BAD_REQUEST )
 			);
 		}
 
-		$course_id          = (int) $topic->post_parent;
-		$provided_course_id = Input::post( 'course_id', 0, Input::TYPE_INT );
-
-		if ( $provided_course_id > 0 && $provided_course_id !== $course_id ) {
-			$this->json_response(
+		$actual_course_id = (int) $topic->post_parent;
+		if ( $course_id > 0 && $course_id !== $actual_course_id ) {
+			return new \WP_Error(
+				'forbidden',
 				tutor_utils()->error_message(),
-				null,
-				HttpHelper::STATUS_FORBIDDEN
+				array( 'status' => HttpHelper::STATUS_FORBIDDEN )
 			);
 		}
 
-		if ( ! $course_id || tutor()->course_post_type !== get_post_type( $course_id ) ) {
-			$this->json_response(
+		if ( ! $actual_course_id || tutor()->course_post_type !== get_post_type( $actual_course_id ) ) {
+			return new \WP_Error(
+				'invalid_course',
 				__( 'Invalid course id', 'tutor' ),
-				null,
-				HttpHelper::STATUS_BAD_REQUEST
+				array( 'status' => HttpHelper::STATUS_BAD_REQUEST )
 			);
 		}
 
-		$current_user_id = get_current_user_id();
-		if ( ! tutor_utils()->can_user_edit_course( $current_user_id, $course_id ) || ! tutor_utils()->can_user_manage( 'topic', $topic_id ) ) {
-			$this->json_response(
+		$user_id = $user_id > 0 ? $user_id : get_current_user_id();
+		if ( ! tutor_utils()->can_user_edit_course( $user_id, $actual_course_id ) || ! tutor_utils()->can_user_manage( 'topic', $topic_id, $user_id ) ) {
+			return new \WP_Error(
+				'forbidden',
 				tutor_utils()->error_message(),
-				null,
-				HttpHelper::STATUS_FORBIDDEN
+				array( 'status' => HttpHelper::STATUS_FORBIDDEN )
 			);
 		}
 
@@ -2286,7 +2283,7 @@ class Course extends Tutor_Base {
 		// Assign course ID to orphan content IDs since the topic will be deleted.
 		$content_ids = tutor_utils()->get_course_content_ids_by( null, 'topic', $topic_id );
 		foreach ( $content_ids as $content_id ) {
-			update_post_meta( $content_id, '_tutor_course_id_for_lesson', $course_id );
+			update_post_meta( $content_id, '_tutor_course_id_for_lesson', $actual_course_id );
 			clean_post_cache( $content_id );
 			// Actually all kind of contents.
 			// This keyword '_tutor_course_id_for_lesson' used just to support backward compatibility.
@@ -2298,6 +2295,37 @@ class Course extends Tutor_Base {
 		// Then delete the topic from database.
 		$wpdb->delete( $wpdb->postmeta, array( 'post_id' => $topic_id ) );
 		wp_delete_post( $topic_id );
+
+		return true;
+	}
+
+	/**
+	 * Delete a course topic
+	 *
+	 * @since 1.0.0
+	 * @since 3.0.0 code refactor and response updated.
+	 *
+	 * @return void
+	 */
+	public function tutor_delete_topic() {
+		tutor_utils()->check_nonce();
+
+		$topic_id           = Input::post( 'topic_id', 0, Input::TYPE_INT );
+		$provided_course_id = Input::post( 'course_id', 0, Input::TYPE_INT );
+
+		$result = self::delete_topic( $topic_id, $provided_course_id );
+		if ( is_wp_error( $result ) ) {
+			$error_data = $result->get_error_data();
+			$status     = is_array( $error_data ) && isset( $error_data['status'] )
+				? (int) $error_data['status']
+				: HttpHelper::STATUS_BAD_REQUEST;
+
+			$this->json_response(
+				$result->get_error_message(),
+				null,
+				$status
+			);
+		}
 
 		$this->json_response(
 			__( 'Topic deleted successfully!', 'tutor' )

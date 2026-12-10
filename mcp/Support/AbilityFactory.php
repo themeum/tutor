@@ -67,7 +67,7 @@ class AbilityFactory {
 	 * @param string                   $label       Label.
 	 * @param string                   $desc        Description.
 	 * @param array                    $schema      Input schema.
-	 * @param callable                 $perm        Permission callback.
+	 * @param callable|null            $perm        Permission callback, or null to default to Permissions::can_connect().
 	 * @param callable                 $exec        Execute callback.
 	 * @param array<string, bool>|null $annotations Optional MCP annotation overrides.
 	 * @return void
@@ -90,6 +90,10 @@ class AbilityFactory {
 				'permission_callback' => static function ( $input = null ) use ( $id, $perm ) {
 					if ( ! Registrar::is_tool_enabled( $id ) ) {
 						return false;
+					}
+
+					if ( null === $perm ) {
+						return Permissions::can_connect();
 					}
 
 					return call_user_func( $perm, $input );

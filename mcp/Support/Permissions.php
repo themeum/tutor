@@ -93,29 +93,6 @@ class Permissions {
 	}
 
 	/**
-	 * Trash course — matches Course_List trash rules.
-	 *
-	 * Admin always; instructors only when instructor_can_delete_course is on.
-	 *
-	 * @since 4.3.0
-	 *
-	 * @param int $course_id Course ID.
-	 * @return bool
-	 */
-	public static function can_trash_course( int $course_id ): bool {
-		if ( ! self::can_edit_course( $course_id ) ) {
-			return false;
-		}
-
-		if ( User::is_admin() ) {
-			return true;
-		}
-
-		return (bool) tutor_utils()->get_option( 'instructor_can_delete_course', false )
-			&& current_user_can( 'edit_tutor_courses' );
-	}
-
-	/**
 	 * Instructor-level entry gate — same as Course::check_access() without a course_id.
 	 *
 	 * List handlers must still scope to owned courses.
