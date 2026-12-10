@@ -12,6 +12,7 @@ namespace Tutor\Mcp\Abilities;
 
 defined( 'ABSPATH' ) || exit;
 
+use Tutor\Ecommerce\CouponController;
 use Tutor\Models\CouponModel;
 use Tutor\Models\OrderModel;
 use Tutor\Mcp\Support\AbilityFactory;
@@ -422,16 +423,13 @@ class CommerceAbilities {
 		}
 
 		$bounds = Pagination::bounds( $input );
-		$where  = array();
-		if ( ! empty( $input['status'] ) ) {
-			$where['coupon_status'] = sanitize_text_field( (string) $input['status'] );
-		}
-
-		$result = ( new CouponModel() )->get_coupons(
-			$where,
-			sanitize_text_field( (string) ( $input['search'] ?? '' ) ),
+		$result = ( new CouponController( false ) )->get_coupons(
 			$bounds['per_page'],
-			$bounds['offset']
+			$bounds['offset'],
+			array(
+				'data'   => sanitize_text_field( (string) ( $input['status'] ?? '' ) ),
+				'search' => sanitize_text_field( (string) ( $input['search'] ?? '' ) ),
+			)
 		);
 
 		$items = isset( $result['results'] ) ? $result['results'] : array();
@@ -464,50 +462,28 @@ class CommerceAbilities {
 			return $gate;
 		}
 
-		$code   = sanitize_text_field( (string) ( $input['coupon_code'] ?? '' ) );
-		$type   = sanitize_text_field( (string) ( $input['discount_type'] ?? '' ) );
-		$amount = (float) ( $input['discount_amount'] ?? 0 );
-		if ( '' === $code || $amount <= 0 ) {
-			return new \WP_Error( 'tutor_mcp_invalid', __( 'coupon_code and positive discount_amount are required.', 'tutor' ) );
-		}
-		if ( ! in_array( $type, array( CouponModel::DISCOUNT_TYPE_PERCENTAGE, CouponModel::DISCOUNT_TYPE_FLAT ), true ) ) {
-			return new \WP_Error( 'tutor_mcp_invalid', __( 'Invalid discount_type.', 'tutor' ) );
-		}
-
-		$model = new CouponModel();
-		if ( $model->get_coupon( array( 'coupon_code' => $code ) ) ) {
-			return new \WP_Error( 'tutor_mcp_invalid', __( 'Coupon code already exists!', 'tutor' ) );
-		}
-
+		$code = sanitize_text_field( (string) ( $input['coupon_code'] ?? '' ) );
 		$data = array(
 			'coupon_code'     => $code,
 			'coupon_title'    => sanitize_text_field( (string) ( $input['coupon_title'] ?? $code ) ),
 			'coupon_type'     => CouponModel::TYPE_CODE,
 			'coupon_status'   => CouponModel::STATUS_ACTIVE,
-			'discount_type'   => $type,
-			'discount_amount' => $amount,
+			'discount_type'   => sanitize_text_field( (string) ( $input['discount_type'] ?? '' ) ),
+			'discount_amount' => isset( $input['discount_amount'] ) ? (float) $input['discount_amount'] : '',
 			'applies_to'      => sanitize_text_field( (string) ( $input['applies_to'] ?? CouponModel::APPLIES_TO_ALL_COURSES ) ),
 			'start_date_gmt'  => sanitize_text_field( (string) ( $input['start_date_gmt'] ?? current_time( 'mysql', true ) ) ),
-			'created_by'      => get_current_user_id(),
-			'created_at_gmt'  => current_time( 'mysql', true ),
-			'updated_at_gmt'  => current_time( 'mysql', true ),
 		);
 		if ( ! empty( $input['expire_date_gmt'] ) ) {
 			$data['expire_date_gmt'] = sanitize_text_field( (string) $input['expire_date_gmt'] );
 		}
 
-		try {
-			$coupon_id = $model->create_coupon( $data );
-		} catch ( \Throwable $th ) {
-			return new \WP_Error( 'tutor_mcp_failed', $th->getMessage() );
-		}
-
-		if ( ! $coupon_id ) {
-			return new \WP_Error( 'tutor_mcp_failed', __( 'Failed to create coupon.', 'tutor' ) );
+		$coupon_id = ( new CouponController( false ) )->create_coupon_record( $data );
+		if ( is_wp_error( $coupon_id ) ) {
+			return $coupon_id;
 		}
 
 		return array(
-			'coupon_id'   => (int) $coupon_id,
+			'coupon_id'   => $coupon_id,
 			'coupon_code' => $code,
 		);
 	}
@@ -532,7 +508,7 @@ class CommerceAbilities {
 		}
 
 		$coupon_id = absint( $input['coupon_id'] ?? 0 );
-		$data      = array( 'updated_at_gmt' => current_time( 'mysql', true ) );
+		$data      = array();
 		foreach ( array( 'coupon_title', 'discount_type', 'coupon_status', 'expire_date_gmt' ) as $field ) {
 			if ( isset( $input[ $field ] ) ) {
 				$data[ $field ] = sanitize_text_field( (string) $input[ $field ] );
@@ -542,12 +518,12 @@ class CommerceAbilities {
 			$data['discount_amount'] = (float) $input['discount_amount'];
 		}
 
-		$ok = ( new CouponModel() )->update_coupon( $coupon_id, $data );
-		if ( ! $ok ) {
-			return new \WP_Error( 'tutor_mcp_failed', __( 'Failed to update coupon.', 'tutor' ) );
+		$result = ( new CouponController( false ) )->update_coupon_record( $coupon_id, $data );
+		if ( is_wp_error( $result ) ) {
+			return $result;
 		}
 
-		return array( 'coupon_id' => $coupon_id );
+		return array( 'coupon_id' => $result );
 	}
 
 	/**
