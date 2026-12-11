@@ -586,7 +586,10 @@ class EngagementAbilities {
 		$qna_object->user        = $user;
 		$qna_object->date        = current_time( 'mysql' );
 
-		$reply_id = $qna->inset_qna( $qna_object );
+		$reply_id = $qna->inset_qna( $qna_object, true );
+		if ( ! $reply_id ) {
+			return new \WP_Error( 'tutor_mcp_reply_failed', __( 'Failed to post reply.', 'tutor' ) );
+		}
 
 		return array(
 			'question_id' => $question_id,
