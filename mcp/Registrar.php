@@ -45,76 +45,6 @@ class Registrar {
 	const ADAPTER_GITHUB_URL       = 'https://github.com/WordPress/mcp-adapter';
 
 	/**
-	 * Tool ability IDs.
-	 *
-	 * @var string[]
-	 */
-	const TOOLS = array(
-		'tutor-mcp/health-check',
-		// Courses.
-		'tutor-mcp/get-course',
-		'tutor-mcp/search-courses',
-		'tutor-mcp/get-course-contents',
-		'tutor-mcp/create-course',
-		'tutor-mcp/update-course',
-		'tutor-mcp/set-course-status',
-		'tutor-mcp/trash-course',
-		// Curriculum / lessons / quizzes (reorder intentionally omitted).
-		'tutor-mcp/create-topic',
-		'tutor-mcp/update-topic',
-		'tutor-mcp/delete-topic',
-		'tutor-mcp/get-lesson',
-		'tutor-mcp/create-lesson',
-		'tutor-mcp/update-lesson',
-		'tutor-mcp/attach-lesson-video',
-		'tutor-mcp/delete-lesson',
-		'tutor-mcp/list-quizzes',
-		'tutor-mcp/get-quiz',
-		'tutor-mcp/create-quiz',
-		'tutor-mcp/update-quiz',
-		'tutor-mcp/add-quiz-question',
-		'tutor-mcp/update-quiz-question',
-		'tutor-mcp/delete-quiz-question',
-		'tutor-mcp/delete-quiz',
-		// Quiz attempts.
-		'tutor-mcp/list-quiz-attempts',
-		'tutor-mcp/get-quiz-attempt',
-		'tutor-mcp/review-quiz-attempt',
-		'tutor-mcp/delete-quiz-attempt',
-		// Students / progress.
-		'tutor-mcp/list-students',
-		'tutor-mcp/get-student',
-		'tutor-mcp/get-course-progress',
-		'tutor-mcp/unenroll-student',
-		// Finance reports.
-		'tutor-mcp/get-earnings',
-		'tutor-mcp/list-withdrawals',
-		// Engagement.
-		'tutor-mcp/list-announcements',
-		'tutor-mcp/get-announcement',
-		'tutor-mcp/create-announcement',
-		'tutor-mcp/update-announcement',
-		'tutor-mcp/delete-announcement',
-		'tutor-mcp/list-questions',
-		'tutor-mcp/reply-to-question',
-		'tutor-mcp/set-question-flags',
-		'tutor-mcp/list-reviews',
-		// Native commerce.
-		'tutor-mcp/list-orders',
-		'tutor-mcp/get-order',
-		'tutor-mcp/mark-order-paid',
-		'tutor-mcp/list-coupons',
-		'tutor-mcp/create-coupon',
-		'tutor-mcp/update-coupon',
-		'tutor-mcp/expire-coupon',
-		'tutor-mcp/get-course-price',
-		'tutor-mcp/set-course-price',
-		// Media.
-		'tutor-mcp/list-media',
-		'tutor-mcp/import-media',
-	);
-
-	/**
 	 * Resource ability IDs.
 	 *
 	 * @var string[]
@@ -322,6 +252,37 @@ class Registrar {
 	}
 
 	/**
+	 * Extract tool ability IDs from the tool catalog.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @return string[]
+	 */
+	private static function catalog_tool_ids(): array {
+		$ids = array();
+
+		foreach ( self::tool_catalog() as $group ) {
+			if ( empty( $group['abilities'] ) || ! is_array( $group['abilities'] ) ) {
+				continue;
+			}
+
+			foreach ( $group['abilities'] as $ability ) {
+				if ( empty( $ability['tools'] ) || ! is_array( $ability['tools'] ) ) {
+					continue;
+				}
+
+				foreach ( $ability['tools'] as $tool ) {
+					if ( isset( $tool['n'] ) ) {
+						$ids[] = (string) $tool['n'];
+					}
+				}
+			}
+		}
+
+		return $ids;
+	}
+
+	/**
 	 * Canonical tool ability IDs (core + Pro via filter).
 	 *
 	 * @since 4.3.0
@@ -329,9 +290,10 @@ class Registrar {
 	 * @return string[]
 	 */
 	public static function known_tools(): array {
-		$tools = apply_filters( 'tutor_mcp_known_tools', self::TOOLS );
+		$catalog_tools = self::catalog_tool_ids();
+		$tools         = apply_filters( 'tutor_mcp_known_tools', $catalog_tools );
 		if ( ! is_array( $tools ) ) {
-			$tools = self::TOOLS;
+			$tools = $catalog_tools;
 		}
 
 		$normalized = array();
