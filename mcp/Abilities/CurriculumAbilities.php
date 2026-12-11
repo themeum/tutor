@@ -771,9 +771,9 @@ class CurriculumAbilities {
 			$question['question_mark'] = isset( $question['question_mark'] ) ? (float) $question['question_mark'] : 1;
 
 			if ( empty( $question['question_settings'] ) || ! is_array( $question['question_settings'] ) ) {
-				$question['question_settings']                  = Quiz::get_default_question_settings( $type );
-				$question['question_settings']['question_mark'] = $question['question_mark'];
+				$question['question_settings'] = Quiz::get_default_question_settings( $type );
 			}
+			$question['question_settings']['question_mark'] = $question['question_mark'];
 
 			$answers = isset( $question['question_answers'] ) && is_array( $question['question_answers'] )
 				? $question['question_answers']
