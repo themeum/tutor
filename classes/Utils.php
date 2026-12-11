@@ -7741,7 +7741,7 @@ class Utils {
 				return true;
 			}
 
-			if ( tutor_utils()->is_instructor_of_this_course( $user_id, $course_id ) ) {
+			if ( tutor_utils()->is_instructor_of_this_course( $user_id, $course_id, ! User::is_admin( $user_id ) ) ) {
 				return true;
 			}
 		}
