@@ -31,6 +31,7 @@ class Course_Embed {
 		add_filter( 'tutor_get_template_path', __CLASS__ . '::filter_template_path', 100, 2 );
 		add_filter( 'embed_oembed_html', __CLASS__ . '::oembed_iframe_overrides', 10, 3 );
 		add_action( 'wp_head', __CLASS__ . '::print_embed_resize_script' );
+		add_filter( 'render_block_core/embed', __CLASS__ . '::filter_embed_block', 10, 2 );
 	}
 
 	/**
@@ -62,6 +63,28 @@ class Course_Embed {
 	 * @var string
 	 */
 	const IFRAME_CLASS = 'tutor-course-embed';
+
+	/**
+	 * Class added to the embed block figure of course embeds.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @var string
+	 */
+	const FIGURE_CLASS = 'tutor-course-embed-block';
+
+	/**
+	 * Inline style for the embed block figure of course embeds.
+	 *
+	 * Resets the responsive video box some themes apply to every embed figure
+	 * (zero height, 16:9 bottom padding, hidden overflow), which crops the
+	 * course card to its thumbnail.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @var string
+	 */
+	const FIGURE_STYLE = 'height: auto; padding-bottom: 0; overflow: visible;';
 
 	/**
 	 * Filter oembed data
@@ -159,6 +182,51 @@ class Course_Embed {
 
 		echo '<style id="tutor-course-embed-resize">body{height:auto;min-height:0;margin:0;display:flow-root}.tutor-course-card{height:auto}</style>' . "\n";
 		print_embed_scripts();
+	}
+
+	/**
+	 * Let the course embed block figure grow to the course card height.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param string $block_content rendered embed block html.
+	 * @param array  $block         parsed block.
+	 *
+	 * @return string
+	 */
+	public static function filter_embed_block( $block_content, $block ) {
+		$url = isset( $block['attrs']['url'] ) ? (string) $block['attrs']['url'] : '';
+		if ( '' === $url || ! is_string( $block_content ) || false === strpos( $block_content, '<figure' ) ) {
+			return $block_content;
+		}
+
+		$post_id = url_to_postid( $url );
+		if ( ! $post_id || tutor()->course_post_type !== get_post_type( $post_id ) ) {
+			return $block_content;
+		}
+
+		return (string) preg_replace_callback( '/<figure\b[^>]*>/i', array( __CLASS__, 'override_figure_tag' ), $block_content, 1 );
+	}
+
+	/**
+	 * Add the course class and inline style to the embed block figure tag.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param array $matches regex matches, index 0 is the figure opening tag.
+	 *
+	 * @return string
+	 */
+	private static function override_figure_tag( array $matches ): string {
+		$tag = (string) preg_replace( '/\sstyle="[^"]*"/i', '', $matches[0] );
+
+		if ( preg_match( '/\sclass="[^"]*"/i', $tag ) ) {
+			$tag = (string) preg_replace( '/\sclass="([^"]*)"/i', ' class="$1 ' . self::FIGURE_CLASS . '"', $tag, 1 );
+		} else {
+			$tag = (string) preg_replace( '/^<figure\b/i', '<figure class="' . self::FIGURE_CLASS . '"', $tag, 1 );
+		}
+
+		return (string) preg_replace( '/^<figure\b/i', '<figure style="' . esc_attr( self::FIGURE_STYLE ) . '"', $tag, 1 );
 	}
 
 	/**

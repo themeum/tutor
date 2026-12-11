@@ -164,6 +164,36 @@ class CourseEmbedTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Course embed block figure gets the reset style, other embeds are untouched.
+	 *
+	 * @return void
+	 */
+	public function test_embed_block_figure_reset_only_for_courses() {
+		$course_id = $this->factory()->post->create(
+			array(
+				'post_type'   => tutor()->course_post_type,
+				'post_status' => 'publish',
+			)
+		);
+		$post_id   = $this->factory()->post->create( array( 'post_status' => 'publish' ) );
+		$figure    = '<figure class="wp-block-embed is-type-wp-embed"><div class="wp-block-embed__wrapper">%s</div></figure>';
+
+		$course_url  = get_permalink( $course_id );
+		$course_html = sprintf( $figure, $course_url );
+		$filtered    = Course_Embed::filter_embed_block( $course_html, array( 'attrs' => array( 'url' => $course_url ) ) );
+
+		$this->assertStringContainsString( 'class="wp-block-embed is-type-wp-embed ' . Course_Embed::FIGURE_CLASS . '"', $filtered );
+		$this->assertStringContainsString( 'style="' . Course_Embed::FIGURE_STYLE . '"', $filtered );
+		$this->assertSame( 1, substr_count( $filtered, 'style=' ) );
+		$this->assertStringContainsString( '<div class="wp-block-embed__wrapper">', $filtered );
+
+		$post_url  = get_permalink( $post_id );
+		$post_html = sprintf( $figure, $post_url );
+		$this->assertSame( $post_html, Course_Embed::filter_embed_block( $post_html, array( 'attrs' => array( 'url' => $post_url ) ) ) );
+		$this->assertSame( $course_html, Course_Embed::filter_embed_block( $course_html, array( 'attrs' => array() ) ) );
+	}
+
+	/**
 	 * Non course embeds are left untouched.
 	 *
 	 * @return void
