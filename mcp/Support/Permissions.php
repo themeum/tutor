@@ -17,7 +17,6 @@ namespace Tutor\Mcp\Support;
 defined( 'ABSPATH' ) || exit;
 
 use Tutor\Mcp\Registrar;
-use Tutor\Models\CourseModel;
 use TUTOR\User;
 
 /**
@@ -91,20 +90,6 @@ class Permissions {
 		}
 
 		return (bool) tutor_utils()->can_user_edit_course( get_current_user_id(), $course_id );
-	}
-
-	/**
-	 * Trash course — delegates to CourseModel::can_user_delete().
-	 *
-	 * Admin always; main instructor only when instructor_can_delete_course is on.
-	 *
-	 * @since 4.3.0
-	 *
-	 * @param int $course_id Course ID.
-	 * @return bool
-	 */
-	public static function can_trash_course( int $course_id ): bool {
-		return CourseModel::can_user_delete( $course_id, false );
 	}
 
 	/**

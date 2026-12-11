@@ -246,7 +246,7 @@ class CourseAbilities {
 				),
 			),
 			static function ( array $input ): bool {
-				return Permissions::can_trash_course( absint( $input['course_id'] ?? 0 ) );
+				return CourseModel::can_user_delete( absint( $input['course_id'] ?? 0 ), false );
 			},
 			array( $this, 'trash_course' ),
 			AbilityFactory::DESTRUCTIVE_HINTS
