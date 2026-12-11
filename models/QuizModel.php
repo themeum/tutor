@@ -624,25 +624,28 @@ class QuizModel {
 	 * @since 1.9.5 sorting params added.
 	 * @since 3.8.0 refactor and query optimize.
 	 * @since 4.0.0 date-range filtering added via $start_date / $end_date.
+	 * @since 4.3.0 Added $quiz_id parameter.
 	 *
-	 * @param integer $start              Query offset.
-	 * @param integer $limit              Number of rows to return (0 = no limit).
-	 * @param string  $search_filter      Search keyword matched against user email, display name, quiz title, and course title.
-	 * @param string  $course_filter      Course ID (or array of IDs) to restrict results to.
-	 * @param string  $start_date         Range start date (Y-m-d).
-	 * @param string  $end_date           Range end date (Y-m-d).
-	 * @param string  $order_filter       SQL ORDER BY direction – 'ASC' or 'DESC'.
-	 * @param mixed   $result_state       Attempt result to filter by (pass|fail|pending). Null returns all results.
-	 * @param boolean $count_only         When true, returns an integer count instead of rows.
+	 * @param integer $start               Query offset.
+	 * @param integer $limit               Number of rows to return (0 = no limit).
+	 * @param string  $search_filter       Search keyword matched against user email, display name, quiz title, and course title.
+	 * @param string  $course_filter       Course ID (or array of IDs) to restrict results to.
+	 * @param string  $start_date          Range start date (Y-m-d).
+	 * @param string  $end_date            Range end date (Y-m-d).
+	 * @param string  $order_filter        SQL ORDER BY direction – 'ASC' or 'DESC'.
+	 * @param mixed   $result_state        Attempt result to filter by (pass|fail|pending). Null returns all results.
+	 * @param boolean $count_only          When true, returns an integer count instead of rows.
 	 * @param boolean $instructor_id_check When true, restricts results to courses the current user instructs.
+	 * @param integer $quiz_id             Optional. Quiz ID to restrict results to. Default 0.
 	 *
 	 * @return mixed Integer count when $count_only is true, array of row objects otherwise.
 	 */
-	public static function get_quiz_attempts( $start = 0, $limit = 10, $search_filter = '', $course_filter = array(), $start_date = '', $end_date = '', $order_filter = 'DESC', $result_state = null, $count_only = false, $instructor_id_check = false ) {
+	public static function get_quiz_attempts( $start = 0, $limit = 10, $search_filter = '', $course_filter = array(), $start_date = '', $end_date = '', $order_filter = 'DESC', $result_state = null, $count_only = false, $instructor_id_check = false, $quiz_id = 0 ) {
 		global $wpdb;
 
 		$start         = (int) $start;
 		$limit         = (int) $limit;
+		$quiz_id       = absint( $quiz_id );
 		$search_filter = sanitize_text_field( $search_filter );
 		$course_filter = sanitize_text_field( $course_filter );
 		$order_filter  = sanitize_sql_orderby( $order_filter );
@@ -688,6 +691,11 @@ class QuizModel {
 			$result_clause = $wpdb->prepare( ' AND quiz_attempts.result = %s', $result_state );
 		}
 
+		$quiz_clause = '';
+		if ( $quiz_id > 0 ) {
+			$quiz_clause = $wpdb->prepare( ' AND quiz_attempts.quiz_id = %d ', $quiz_id );
+		}
+
 		//phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$query = $wpdb->prepare(
 			"SELECT {$select_columns}
@@ -706,6 +714,7 @@ class QuizModel {
 					AND quiz_attempts.attempt_ended_at IS NOT NULL
 					{$result_clause}
 					{$course_filter}
+					{$quiz_clause}
 					{$date_filter}
 			ORDER 	BY quiz_attempts.attempt_ended_at {$order_filter} {$limit_offset}",
 			$search_term_raw,

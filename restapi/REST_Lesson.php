@@ -124,13 +124,14 @@ class REST_Lesson {
 	 * Full lesson payload (enrolled / public-free / instructor).
 	 *
 	 * @since 4.2.0
+	 * @since 4.3.0 Visibility changed to public.
 	 *
 	 * @param WP_Post $post     Lesson post.
 	 * @param int     $topic_id Topic id.
 	 *
 	 * @return object
 	 */
-	private static function to_full_lesson_dto( WP_Post $post, $topic_id ) {
+	public static function to_full_lesson_dto( WP_Post $post, $topic_id ) {
 		$lesson = new \stdClass();
 
 		$lesson->ID           = $post->ID;

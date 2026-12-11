@@ -190,7 +190,32 @@ class CouponController extends BaseController {
 		tutor_utils()->check_nonce();
 		tutor_utils()->check_current_user_capability();
 
-		$data = $this->get_allowed_fields( Input::sanitize_array( $_POST ), true );//phpcs:ignore --sanitized already
+		$result = $this->create_coupon_record( $_POST ); //phpcs:ignore WordPress.Security.NonceVerification.Missing -- sanitized in create_coupon_record
+		if ( is_wp_error( $result ) ) {
+			$this->send_error_response( $result );
+		}
+
+		$this->json_response( __( 'Coupon created successfully!', 'tutor' ) );
+	}
+
+	/**
+	 * Validate and create a coupon.
+	 *
+	 * Shared by the admin AJAX handler and the MCP create-coupon ability.
+	 * Does not send a response, so it is safe to call from non-AJAX code.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param array $data Raw or sanitized coupon data. May include applies_to_items.
+	 *
+	 * @return int|\WP_Error New coupon id, or WP_Error carrying the response status and data.
+	 */
+	public function create_coupon_record( array $data ) {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return $this->error_response( tutor_utils()->error_message(), null, HttpHelper::STATUS_FORBIDDEN );
+		}
+
+		$data = $this->get_allowed_fields( Input::sanitize_array( $data ), true );
 
 		if ( $this->model::TYPE_AUTOMATIC === $data['coupon_type'] ) {
 			$data['coupon_code'] = time();
@@ -198,57 +223,36 @@ class CouponController extends BaseController {
 
 		$validation = $this->validate( $data );
 		if ( ! $validation->success ) {
-			$this->json_response(
-				tutor_utils()->error_message( 'validation_error' ),
-				$validation->errors,
-				HttpHelper::STATUS_UNPROCESSABLE_ENTITY
-			);
+			return $this->error_response( tutor_utils()->error_message( 'validation_error' ), $validation->errors );
 		}
 
-		$this->validate_applies_to_item( $data );
+		if ( ! $this->is_applies_to_valid( $data ) ) {
+			return $this->error_response( __( 'Add items first', 'tutor' ) );
+		}
 
 		if ( $this->model->get_coupon( array( 'coupon_code' => $data['coupon_code'] ) ) ) {
-			$this->json_response(
-				__( 'Coupon code already exists!', 'tutor' ),
-				null,
-				HttpHelper::STATUS_UNPROCESSABLE_ENTITY
-			);
+			return $this->error_response( __( 'Coupon code already exists!', 'tutor' ) );
 		}
 
-		// Convert start & expire date time into gmt.
-		$data['start_date_gmt'] = $data['start_date_gmt'];
+		$applies_to_items       = $data['applies_to_items'] ?? array();
 		$data['created_by']     = get_current_user_id();
 		$data['created_at_gmt'] = current_time( 'mysql', true );
 		$data['updated_at_gmt'] = current_time( 'mysql', true );
-		$applies_to_items       = isset( $data['applies_to_items'] ) ? $data['applies_to_items'] : array();
 		unset( $data['applies_to_items'] );
-
-		// Set expire date if isset.
-		if ( isset( $data['expire_date_gmt'] ) ) {
-			$data['expire_date_gmt'] = $data['expire_date_gmt'];
-		}
 
 		try {
 			$coupon_id = $this->model->create_coupon( $data );
-			if ( $coupon_id ) {
-				if ( is_array( $applies_to_items ) && count( $applies_to_items ) ) {
-					$this->model->insert_applies_to( $data['applies_to'], $applies_to_items, $data['coupon_code'] );
-				}
-
-				$this->json_response( __( 'Coupon created successfully!', 'tutor' ) );
-			} else {
-				$this->json_response(
-					__( 'Failed to create!', 'tutor' ),
-					null,
-					HttpHelper::STATUS_INTERNAL_SERVER_ERROR
-				);
+			if ( ! $coupon_id ) {
+				return $this->error_response( __( 'Failed to create!', 'tutor' ), null, HttpHelper::STATUS_INTERNAL_SERVER_ERROR );
 			}
+
+			if ( is_array( $applies_to_items ) && count( $applies_to_items ) ) {
+				$this->model->insert_applies_to( $data['applies_to'], $applies_to_items, $data['coupon_code'] );
+			}
+
+			return (int) $coupon_id;
 		} catch ( \Throwable $th ) {
-			$this->json_response(
-				tutor_utils()->error_message( 'server_error' ),
-				$th->getMessage(),
-				HttpHelper::STATUS_INTERNAL_SERVER_ERROR
-			);
+			return $this->error_response( tutor_utils()->error_message( 'server_error' ), $th->getMessage(), HttpHelper::STATUS_INTERNAL_SERVER_ERROR );
 		}
 	}
 
@@ -263,71 +267,147 @@ class CouponController extends BaseController {
 		tutor_utils()->check_nonce();
 		tutor_utils()->check_current_user_capability();
 
-		$data = $this->get_allowed_fields( Input::sanitize_array( $_POST ), false );//phpcs:ignore --sanitized already
+		$data = $_POST; //phpcs:ignore WordPress.Security.NonceVerification.Missing -- sanitized in update_coupon_record
 
-		$coupon_id              = Input::post( 'id', null, Input::TYPE_INT );
+		// The admin form clears the expiry when the field is left empty.
+		if ( ! isset( $data['expire_date_gmt'] ) ) {
+			$data['expire_date_gmt'] = null;
+		}
+
+		$result = $this->update_coupon_record( Input::post( 'id', 0, Input::TYPE_INT ), $data );
+		if ( is_wp_error( $result ) ) {
+			$this->send_error_response( $result );
+		}
+
+		$this->json_response( __( 'Coupon updated successfully!', 'tutor' ) );
+	}
+
+	/**
+	 * Validate and update a coupon.
+	 *
+	 * Shared by the admin AJAX handler and the MCP update-coupon ability.
+	 * Only keys present in $data are written, so a caller must pass a field
+	 * explicitly (e.g. expire_date_gmt as null) to clear it. The applies-to
+	 * rows are only re-synced when applies_to or applies_to_items is present.
+	 * Does not send a response, so it is safe to call from non-AJAX code.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param int   $coupon_id Coupon id.
+	 * @param array $data Raw or sanitized coupon data. May include applies_to_items.
+	 *
+	 * @return int|\WP_Error Coupon id on success, or WP_Error carrying the response status and data.
+	 */
+	public function update_coupon_record( int $coupon_id, array $data ) {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return $this->error_response( tutor_utils()->error_message(), null, HttpHelper::STATUS_FORBIDDEN );
+		}
+
+		$data                   = $this->get_allowed_fields( Input::sanitize_array( $data ), false );
 		$data['coupon_id']      = $coupon_id;
 		$data['updated_at_gmt'] = current_time( 'mysql', true );
 
 		$validation = $this->validate( $data );
 		if ( ! $validation->success ) {
-			$this->json_response(
-				tutor_utils()->error_message( 'validation_error' ),
-				$validation->errors,
-				HttpHelper::STATUS_UNPROCESSABLE_ENTITY
-			);
+			return $this->error_response( tutor_utils()->error_message( 'validation_error' ), $validation->errors );
 		}
 
-		$this->validate_applies_to_item( $data );
+		if ( ! $this->is_applies_to_valid( $data ) ) {
+			return $this->error_response( __( 'Add items first', 'tutor' ) );
+		}
 
 		unset( $data['coupon_id'] );
 		unset( $data['coupon_type'] );
 
-		if ( ! isset( $data['expire_date_gmt'] ) ) {
-			$data['expire_date_gmt'] = null;
+		// Validate that the expiration date is not earlier than the start date.
+		if ( ! empty( $data['expire_date_gmt'] ) ) {
+			$start_date = $data['start_date_gmt'] ?? null;
+			if ( null === $start_date ) {
+				$existing   = $this->model->get_coupon( array( 'id' => $coupon_id ) );
+				$start_date = $existing->start_date_gmt ?? null;
+			}
+
+			if ( $start_date && strtotime( $data['expire_date_gmt'] ) < strtotime( $start_date ) ) {
+				return $this->error_response( __( 'End date cannot be prior to the start date.', 'tutor' ) );
+			}
 		}
 
-		/**
-		 * Validate that the expiration date is not earlier than the start date.
-		 *
-		 * @since 4.0.0
-		 */
-		if ( $data['expire_date_gmt'] && strtotime( $data['expire_date_gmt'] ) < strtotime( $data['start_date_gmt'] ) ) {
-			$this->json_response(
-				__( 'End date cannot be prior to the start date.', 'tutor' ),
-				null,
-				HttpHelper::STATUS_UNPROCESSABLE_ENTITY
-			);
-		}
-
-		// Set updated by.
 		$data['updated_by'] = get_current_user_id();
 
 		try {
-			$update = $this->model->update_coupon( $coupon_id, $data );
-			if ( $update ) {
-				$coupon_data = $this->model->get_coupon( array( 'id' => $coupon_id ) );
-				$this->model->delete_applies_to( $coupon_data->coupon_code );
-
-				if ( $this->has_applies_to_items( $data ) ) {
-					$this->model->insert_applies_to( $data['applies_to'], $data['applies_to_items'], $coupon_data->coupon_code );
-				}
-
-				$this->json_response( __( 'Coupon updated successfully!', 'tutor' ) );
-			} else {
-				$this->json_response(
-					__( 'Failed to update!', 'tutor' ),
-					null,
-					HttpHelper::STATUS_INTERNAL_SERVER_ERROR
-				);
+			if ( ! $this->model->update_coupon( $coupon_id, $data ) ) {
+				return $this->error_response( __( 'Failed to update!', 'tutor' ), null, HttpHelper::STATUS_INTERNAL_SERVER_ERROR );
 			}
+
+			if ( array_key_exists( 'applies_to', $data ) || array_key_exists( 'applies_to_items', $data ) ) {
+				$coupon_data = $this->model->get_coupon( array( 'id' => $coupon_id ) );
+				if ( $coupon_data ) {
+					$this->model->delete_applies_to( $coupon_data->coupon_code );
+
+					if ( $this->has_applies_to_items( $data ) ) {
+						$this->model->insert_applies_to( $data['applies_to'], $data['applies_to_items'], $coupon_data->coupon_code );
+					}
+				}
+			}
+
+			return $coupon_id;
 		} catch ( \Throwable $th ) {
-			$this->json_response(
-				tutor_utils()->error_message( 'server_error' ),
-				$th->getMessage(),
-				HttpHelper::STATUS_INTERNAL_SERVER_ERROR
-			);
+			return $this->error_response( tutor_utils()->error_message( 'server_error' ), $th->getMessage(), HttpHelper::STATUS_INTERNAL_SERVER_ERROR );
 		}
+	}
+
+	/**
+	 * Whether the applies_to selection has its items when it needs them.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param array $data Coupon data.
+	 *
+	 * @return bool
+	 */
+	private function is_applies_to_valid( array $data ): bool {
+		if ( ! isset( $data['applies_to'] ) ) {
+			return true;
+		}
+
+		return ! $this->model->is_specific_applies_to( $data['applies_to'] ) || $this->has_applies_to_items( $data );
+	}
+
+	/**
+	 * Build a WP_Error that carries the JSON response status and data.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param string $message     Response message.
+	 * @param mixed  $data        Response data.
+	 * @param int    $status_code HTTP status code.
+	 *
+	 * @return \WP_Error
+	 */
+	private function error_response( string $message, $data = null, int $status_code = HttpHelper::STATUS_UNPROCESSABLE_ENTITY ): \WP_Error {
+		return new \WP_Error(
+			'tutor_coupon_error',
+			$message,
+			array(
+				'status_code' => $status_code,
+				'data'        => $data,
+			)
+		);
+	}
+
+	/**
+	 * Send a WP_Error from the shared coupon methods as a JSON response.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param \WP_Error $error Error built by error_response().
+	 *
+	 * @return void send wp_json response
+	 */
+	private function send_error_response( \WP_Error $error ) {
+		$error_data = $error->get_error_data();
+
+		$this->json_response( $error->get_error_message(), $error_data['data'], $error_data['status_code'] );
 	}
 
 	/**
@@ -504,9 +584,9 @@ class CouponController extends BaseController {
 						$gm_date,
 					);
 
-					$status_filter[ "IFNULL( expire_date_gmt, '{$gm_date}' )" ] = array(
-						'>=',
-						$gm_date,
+					$status_filter['( expire_date_gmt IS NULL OR expire_date_gmt >= %s )'] = array(
+						'RAW',
+						array( $gm_date ),
 					);
 					break;
 			}
@@ -527,19 +607,31 @@ class CouponController extends BaseController {
 	 *
 	 * @since 3.0.0
 	 *
-	 * @param integer $limit List limit.
-	 * @param integer $offset List offset.
+	 * @param integer    $limit List limit.
+	 * @param integer    $offset List offset.
+	 * @param array|null $filters Optional filters: data, date, search, coupon-status, applies_to, order.
+	 *                            When null, filters are read from the current request.
 	 *
 	 * @return array
 	 */
-	public function get_coupons( $limit = 10, $offset = 0 ) {
+	public function get_coupons( $limit = 10, $offset = 0, ?array $filters = null ) {
+		if ( null === $filters ) {
+			$filters = array(
+				'data'          => Input::get( 'data', 'all' ),
+				'date'          => Input::get( 'date', '' ),
+				'search'        => Input::get( 'search', '' ),
+				'coupon-status' => Input::get( 'coupon-status' ),
+				'applies_to'    => Input::get( 'applies_to' ),
+				'order'         => Input::get( 'order', 'DESC' ),
+			);
+		}
 
-		$active_tab = Input::get( 'data', 'all' );
-
-		$date          = Input::get( 'date', '' );
-		$search_term   = Input::get( 'search', '' );
-		$coupon_status = Input::get( 'coupon-status' );
-		$applies_to    = Input::get( 'applies_to' );
+		$active_tab    = $filters['data'] ?? 'all';
+		$date          = $filters['date'] ?? '';
+		$search_term   = $filters['search'] ?? '';
+		$coupon_status = $filters['coupon-status'] ?? null;
+		$applies_to    = $filters['applies_to'] ?? null;
+		$list_order    = $filters['order'] ?? 'DESC';
 
 		$where_clause = array();
 
@@ -588,9 +680,9 @@ class CouponController extends BaseController {
 						$gm_date,
 					);
 
-					$where_clause[ "IFNULL( expire_date_gmt, '{$gm_date}' )" ] = array(
-						'>=',
-						$gm_date,
+					$where_clause['( expire_date_gmt IS NULL OR expire_date_gmt >= %s )'] = array(
+						'RAW',
+						array( $gm_date ),
 					);
 					break;
 			}
@@ -600,7 +692,6 @@ class CouponController extends BaseController {
 			$where_clause['applies_to'] = $applies_to;
 		}
 
-		$list_order    = Input::get( 'order', 'DESC' );
 		$list_order_by = 'id';
 
 		if ( ! tutor_utils()->is_addon_enabled( 'subscription' ) && ! $applies_to ) {
@@ -994,12 +1085,12 @@ class CouponController extends BaseController {
 
 		$validation_rules = array(
 			'coupon_id'            => 'numeric',
-			'coupon_status'        => 'required',
+			'coupon_status'        => 'required|match_string:' . implode( ',', array_keys( CouponModel::get_coupon_status() ) ),
 			'coupon_type'          => 'required',
 			'coupon_code'          => 'required',
 			'coupon_title'         => 'required',
-			'discount_type'        => 'required',
-			'discount_amount'      => 'required',
+			'discount_type'        => 'required|match_string:' . CouponModel::DISCOUNT_TYPE_PERCENTAGE . ',' . CouponModel::DISCOUNT_TYPE_FLAT,
+			'discount_amount'      => 'required|numeric',
 			'applies_to'           => 'required',
 			'total_usage_limit'    => 'numeric',
 			'per_user_usage_limit' => 'numeric',
@@ -1013,7 +1104,31 @@ class CouponController extends BaseController {
 			}
 		}
 
-		return ValidationHelper::validate( $validation_rules, $data );
+		$validation = ValidationHelper::validate( $validation_rules, $data );
+		if ( array_key_exists( 'discount_amount', $data ) && is_numeric( $data['discount_amount'] ) && (float) $data['discount_amount'] <= 0 ) {
+			$validation->success                     = false;
+			$validation->errors['discount_amount'][] = __( 'Discount amount must be greater than 0', 'tutor' );
+		}
+
+		if ( array_key_exists( 'discount_amount', $data ) || array_key_exists( 'discount_type', $data ) ) {
+			$discount_type   = $data['discount_type'] ?? null;
+			$discount_amount = $data['discount_amount'] ?? null;
+
+			if ( ( null === $discount_type || null === $discount_amount ) && ! empty( $data['coupon_id'] ) ) {
+				$existing = $this->model->get_coupon( array( 'id' => (int) $data['coupon_id'] ) );
+				if ( $existing ) {
+					$discount_type   = $discount_type ?? $existing->discount_type;
+					$discount_amount = $discount_amount ?? $existing->discount_amount;
+				}
+			}
+
+			if ( CouponModel::DISCOUNT_TYPE_PERCENTAGE === $discount_type && is_numeric( $discount_amount ) && (float) $discount_amount > 100 ) {
+				$validation->success                     = false;
+				$validation->errors['discount_amount'][] = __( 'Percentage discount amount cannot exceed 100', 'tutor' );
+			}
+		}
+
+		return $validation;
 	}
 
 	/**

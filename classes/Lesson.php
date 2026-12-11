@@ -318,6 +318,60 @@ class Lesson extends Tutor_Base {
 	}
 
 	/**
+	 * Sanitize and persist video metadata for a lesson.
+	 *
+	 * Deletes `_video` meta when `source` is `'-1'`. Returns the filtered
+	 * video metadata array (empty when deleted or no source provided).
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param int   $lesson_id  Lesson post ID.
+	 * @param array $video_data Raw video metadata array.
+	 *
+	 * @return array Filtered video metadata persisted to `_video`.
+	 */
+	public static function save_video_meta( int $lesson_id, array $video_data ): array {
+		$video_source = sanitize_text_field( (string) ( $video_data['source'] ?? '' ) );
+		if ( '-1' === $video_source ) {
+			delete_post_meta( $lesson_id, '_video' );
+			return array();
+		}
+
+		if ( '' === $video_source ) {
+			return array();
+		}
+
+		$video = Input::sanitize_array(
+			$video_data,
+			array(
+				'source_external_url' => 'esc_url',
+				'source_embedded'     => 'wp_kses_post',
+			),
+			true
+		);
+
+		$duration_sec = absint( $video['duration_sec'] ?? 0 );
+		if ( ! empty( $video['runtime'] ) && is_array( $video['runtime'] ) ) {
+			$runtime      = $video['runtime'];
+			$hours        = absint( $runtime['hours'] ?? 0 );
+			$minutes      = absint( $runtime['minutes'] ?? 0 );
+			$seconds      = absint( $runtime['seconds'] ?? 0 );
+			$duration_sec = $hours * HOUR_IN_SECONDS + $minutes * MINUTE_IN_SECONDS + $seconds;
+		}
+
+		if ( $duration_sec > 0 ) {
+			$video['duration_sec'] = $duration_sec;
+			$video['playtime']     = tutor_utils()->playtime_string( $duration_sec );
+			$video['runtime']      = tutor_utils()->playtime_array( $duration_sec );
+		}
+
+		$filtered = tutor_utils()->filter_video_meta( $video );
+		update_post_meta( $lesson_id, '_video', $filtered );
+
+		return $filtered;
+	}
+
+	/**
 	 * Saving lesson meta and assets
 	 *
 	 * @since 1.0.0
@@ -334,37 +388,10 @@ class Lesson extends Tutor_Base {
 			delete_post_meta( $post_ID, '_thumbnail_id' );
 		}
 
-		$video_source = sanitize_text_field( tutor_utils()->array_get( 'video.source', $_POST ) ); //phpcs:ignore
-		if ( '-1' === $video_source ) {
-			delete_post_meta( $post_ID, '_video' );
-		} elseif ( $video_source ) {
-
-			// Sanitize data through helper method.
-			$video = Input::sanitize_array(
-				$_POST['video'] ?? array(), //phpcs:ignore
-				array(
-					'source_external_url' => 'esc_url',
-					'source_embedded'     => 'wp_kses_post',
-				),
-				true
-			);
-
-			$duration_sec = absint( $video['duration_sec'] ?? 0 );
-			if ( ! empty( $video['runtime'] ) && is_array( $video['runtime'] ) ) {
-				$runtime      = $video['runtime'];
-				$hours        = absint( $runtime['hours'] ?? 0 );
-				$minutes      = absint( $runtime['minutes'] ?? 0 );
-				$seconds      = absint( $runtime['seconds'] ?? 0 );
-				$duration_sec = $hours * HOUR_IN_SECONDS + $minutes * MINUTE_IN_SECONDS + $seconds;
-			}
-
-			if ( $duration_sec > 0 ) {
-				$video['duration_sec'] = $duration_sec;
-				$video['playtime']     = tutor_utils()->playtime_string( $duration_sec );
-				$video['runtime']      = tutor_utils()->playtime_array( $duration_sec );
-			}
-
-			update_post_meta( $post_ID, '_video', tutor_utils()->filter_video_meta( $video ) );
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing
+		$raw_video = isset( $_POST['video'] ) && is_array( $_POST['video'] ) ? $_POST['video'] : array(); //phpcs:ignore
+		if ( ! empty( $raw_video ) ) {
+			self::save_video_meta( (int) $post_ID, $raw_video );
 		}
 
 		// Attachments.
@@ -421,7 +448,107 @@ class Lesson extends Tutor_Base {
 	}
 
 	/**
-	 * Create or update lesson.
+	 * Create or update a lesson under a topic.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param int         $topic_id  Topic post ID (resolved from $lesson_id when 0 on update).
+	 * @param string|null $title     Lesson title (null keeps existing title on update).
+	 * @param string|null $content   Optional. Lesson content (null keeps existing on update). Default ''.
+	 * @param int         $lesson_id Optional. Lesson post ID for updates. Default 0.
+	 * @param int         $user_id   Optional. User ID performing the action (defaults to current user).
+	 * @return int|\WP_Error Saved lesson post ID on success, WP_Error on failure.
+	 */
+	public static function save_lesson( int $topic_id, ?string $title = null, ?string $content = '', int $lesson_id = 0, int $user_id = 0 ) {
+		$user_id         = tutor_utils()->get_user_id( $user_id );
+		$is_update       = $lesson_id > 0;
+		$existing_lesson = null;
+
+		if ( $is_update ) {
+			$existing_lesson = get_post( $lesson_id );
+			if ( ! $existing_lesson || tutor()->lesson_post_type !== $existing_lesson->post_type ) {
+				return new \WP_Error(
+					'forbidden',
+					tutor_utils()->error_message(),
+					array( 'status' => HttpHelper::STATUS_FORBIDDEN )
+				);
+			}
+			if ( ! $topic_id ) {
+				$topic_id = (int) $existing_lesson->post_parent;
+			}
+		}
+
+		if ( ! $topic_id || tutor()->topics_post_type !== get_post_type( $topic_id ) || ! tutor_utils()->can_user_manage( 'topic', $topic_id, $user_id ) ) {
+			return new \WP_Error(
+				'invalid_topic',
+				tutor_utils()->error_message(),
+				array( 'status' => HttpHelper::STATUS_BAD_REQUEST )
+			);
+		}
+
+		if ( $is_update && ! tutor_utils()->can_user_manage( 'lesson', $lesson_id, $user_id ) ) {
+			return new \WP_Error(
+				'forbidden',
+				tutor_utils()->error_message(),
+				array( 'status' => HttpHelper::STATUS_FORBIDDEN )
+			);
+		}
+
+		$title   = null !== $title ? sanitize_text_field( $title ) : ( $existing_lesson ? (string) $existing_lesson->post_title : '' );
+		$content = null !== $content ? wp_kses_post( $content ) : ( $existing_lesson ? (string) $existing_lesson->post_content : '' );
+
+		if ( '' === $title ) {
+			return new \WP_Error(
+				'invalid_lesson_title',
+				__( 'Lesson title is required!', 'tutor' ),
+				array( 'status' => HttpHelper::STATUS_UNPROCESSABLE_ENTITY )
+			);
+		}
+
+		$lesson_data = array(
+			'post_type'      => tutor()->lesson_post_type,
+			'post_title'     => wp_slash( $title ), // Note: Added wp_slash to support latex syntaxes.
+			'post_name'      => sanitize_title( $title ),
+			'post_content'   => wp_slash( $content ),
+			'post_status'    => 'publish',
+			'comment_status' => 'open',
+			'post_parent'    => $topic_id,
+		);
+
+		if ( ! $is_update ) {
+			$lesson_data['post_author'] = $user_id;
+			$lesson_data['menu_order']  = tutor_utils()->get_next_course_content_order_id( $topic_id );
+			$saved_id                   = wp_insert_post( $lesson_data, true );
+
+			if ( is_wp_error( $saved_id ) ) {
+				return $saved_id;
+			}
+			if ( ! $saved_id ) {
+				return new \WP_Error(
+					'save_failed',
+					tutor_utils()->error_message(),
+					array( 'status' => HttpHelper::STATUS_INTERNAL_SERVER_ERROR )
+				);
+			}
+
+			do_action( 'tutor/lesson/created', $saved_id );
+			return (int) $saved_id;
+		}
+
+		$lesson_data['ID'] = $lesson_id;
+
+		do_action( 'tutor/lesson_update/before', $lesson_id );
+		$saved_id = wp_update_post( $lesson_data, true );
+		if ( is_wp_error( $saved_id ) ) {
+			return $saved_id;
+		}
+		do_action( 'tutor/lesson_update/after', $lesson_id );
+
+		return (int) $saved_id;
+	}
+
+	/**
+	 * Handle AJAX request to create or update a lesson.
 	 *
 	 * @since 1.0.0
 	 * @since 1.5.1 updated
@@ -474,58 +601,60 @@ class Lesson extends Tutor_Base {
 			);
 		}
 
-		$lesson_data = array(
-			'post_type'      => $this->lesson_post_type,
-			'post_title'     => wp_slash( $title ), // Note: Added wp_slash to support latex syntaxes.
-			'post_name'      => sanitize_title( $title ),
-			'post_content'   => wp_slash( $post_content ),
-			'post_status'    => 'publish',
-			'comment_status' => 'open',
-			'post_parent'    => $topic_id,
-		);
-
-		if ( ! $is_update ) {
-			$lesson_data['post_author'] = get_current_user_id();
-			$lesson_data['menu_order']  = tutor_utils()->get_next_course_content_order_id( $topic_id );
-			$lesson_id                  = wp_insert_post( $lesson_data );
-
-			if ( $lesson_id ) {
-				do_action( 'tutor/lesson/created', $lesson_id );
-			} else {
-				$this->json_response(
-					tutor_utils()->error_message(),
-					null,
-					HttpHelper::STATUS_INTERNAL_SERVER_ERROR
-				);
-			}
-		} else {
-			$lesson_data['ID'] = $lesson_id;
-
-			if ( ! tutor_utils()->can_user_manage( 'lesson', $lesson_id ) ) {
-				$this->json_response(
-					tutor_utils()->error_message(),
-					null,
-					HttpHelper::STATUS_FORBIDDEN
-				);
-			}
-
-			do_action( 'tutor/lesson_update/before', $lesson_id );
-			wp_update_post( $lesson_data );
-			do_action( 'tutor/lesson_update/after', $lesson_id );
+		$saved_id = self::save_lesson( $topic_id, $title, $post_content, $lesson_id );
+		if ( is_wp_error( $saved_id ) ) {
+			$data   = $saved_id->get_error_data();
+			$status = is_array( $data ) && isset( $data['status'] ) ? (int) $data['status'] : HttpHelper::STATUS_INTERNAL_SERVER_ERROR;
+			$this->json_response( $saved_id->get_error_message(), null, $status );
 		}
 
 		if ( $is_update ) {
 			$this->json_response(
 				__( 'Lesson updated successfully', 'tutor' ),
-				$lesson_id
+				$saved_id
 			);
 		} else {
 			$this->json_response(
 				__( 'Lesson created successfully', 'tutor' ),
-				$lesson_id,
+				$saved_id,
 				HttpHelper::STATUS_CREATED
 			);
 		}
+	}
+
+	/**
+	 * Delete a lesson or course content item by ID.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param int $lesson_id Lesson or course content post ID.
+	 * @param int $user_id   Optional user ID performing deletion (defaults to current user).
+	 * @return true|\WP_Error True on success, WP_Error on validation or permission failure.
+	 */
+	public static function delete_lesson( int $lesson_id, int $user_id = 0 ) {
+		if ( $lesson_id <= 0 ) {
+			return new \WP_Error( 'invalid_req', tutor_utils()->error_message( 'invalid_req' ) );
+		}
+
+		if ( ! tutor_utils()->can_user_manage( 'lesson', $lesson_id, $user_id ) ) {
+			return new \WP_Error( 'forbidden', tutor_utils()->error_message() );
+		}
+
+		$post_type     = get_post_type( $lesson_id );
+		$allowed_types = array( tutor()->lesson_post_type, tutor()->assignment_post_type );
+		$allowed_types = array_unique( apply_filters( 'tutor_deletable_content_post_types', $allowed_types ) );
+
+		if ( ! in_array( $post_type, $allowed_types, true ) ) {
+			return new \WP_Error( 'invalid_req', tutor_utils()->error_message( 'invalid_req' ) );
+		}
+
+		$course_id = (int) tutor_utils()->get_course_id_by( 'lesson', $lesson_id );
+
+		do_action( 'tutor_before_delete_course_content', $course_id, $lesson_id );
+
+		wp_delete_post( $lesson_id, true );
+
+		return true;
 	}
 
 	/**
@@ -540,30 +669,16 @@ class Lesson extends Tutor_Base {
 		tutor_utils()->check_nonce();
 
 		$lesson_id = Input::post( 'lesson_id', 0, Input::TYPE_INT );
-		if ( ! $lesson_id ) {
-			$this->response_bad_request( tutor_utils()->error_message( 'invalid_req' ) );
+		$post_type = $lesson_id ? get_post_type( $lesson_id ) : '';
+		$content   = tutor()->assignment_post_type === $post_type
+			? __( 'Assignment', 'tutor' )
+			: __( 'Lesson', 'tutor' );
+
+		$result = self::delete_lesson( $lesson_id );
+		if ( is_wp_error( $result ) ) {
+			$this->response_bad_request( $result->get_error_message() );
 		}
 
-		if ( ! tutor_utils()->can_user_manage( 'lesson', $lesson_id ) ) {
-			$this->response_bad_request( tutor_utils()->error_message() );
-		}
-
-		$post_type     = get_post_type( $lesson_id );
-		$allowed_types = array( tutor()->lesson_post_type, tutor()->assignment_post_type );
-		$allowed_types = array_unique( apply_filters( 'tutor_deletable_content_post_types', $allowed_types ) );
-
-		if ( ! in_array( $post_type, $allowed_types, true ) ) {
-			$this->response_bad_request( tutor_utils()->error_message( 'invalid_req' ) );
-		}
-
-		$content = __( 'Lesson', 'tutor' );
-		if ( tutor()->assignment_post_type === $post_type ) {
-			$content = __( 'Assignment', 'tutor' );
-		}
-
-		do_action( 'tutor_before_delete_course_content', 0, $lesson_id );
-
-		wp_delete_post( $lesson_id, true );
 		/* translators: %s refers to the name of the content being deleted */
 		$this->json_response( sprintf( __( '%s deleted successfully', 'tutor' ), $content ) );
 	}

@@ -583,20 +583,22 @@ class Course extends Tutor_Base {
 	 * Setup course categories and tags.
 	 *
 	 * @since 3.0.0
+	 * @since 4.3.0 Added $clear_missing parameter to support partial updates.
 	 *
-	 * @param int   $post_id Post ID.
-	 * @param array $params  Array of params.
+	 * @param int   $post_id       Post ID.
+	 * @param array $params        Array of params.
+	 * @param bool  $clear_missing Optional. Whether to clear taxonomies omitted from $params. Default true.
 	 *
 	 * @return void
 	 */
-	public function setup_course_categories_tags( $post_id, $params ) {
+	public function setup_course_categories_tags( $post_id, $params, $clear_missing = true ) {
 		if ( isset( $params['course_categories'] ) && is_array( $params['course_categories'] ) ) {
 			$valid_category_ids = ValidationHelper::validate_term_ids(
 				$params['course_categories'],
 				CourseModel::COURSE_CATEGORY
 			);
 			wp_set_object_terms( $post_id, $valid_category_ids, CourseModel::COURSE_CATEGORY );
-		} else {
+		} elseif ( $clear_missing ) {
 			wp_set_object_terms( $post_id, array(), CourseModel::COURSE_CATEGORY );
 		}
 
@@ -606,7 +608,7 @@ class Course extends Tutor_Base {
 				CourseModel::COURSE_TAG
 			);
 			wp_set_object_terms( $post_id, $valid_tag_ids, CourseModel::COURSE_TAG );
-		} else {
+		} elseif ( $clear_missing ) {
 			wp_set_object_terms( $post_id, array(), CourseModel::COURSE_TAG );
 		}
 	}
@@ -979,6 +981,76 @@ class Course extends Tutor_Base {
 	}
 
 	/**
+	 * Create a new draft or pending course.
+	 *
+	 * Never publishes a course; allowed statuses are draft and pending.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param array $args Optional. Course fields: post_title, post_content, post_excerpt,
+	 *                    post_status (draft|pending), post_name, post_author.
+	 * @return int|\WP_Error Created course ID on success, WP_Error on failure.
+	 */
+	public static function create_draft_course( array $args = array() ) {
+		$title = array_key_exists( 'post_title', $args )
+			? sanitize_text_field( (string) $args['post_title'] )
+			: __( 'New Course', 'tutor' );
+
+		if ( '' === $title ) {
+			return new \WP_Error(
+				'invalid_course_title',
+				__( 'Course title is required!', 'tutor' ),
+				array( 'status' => HttpHelper::STATUS_UNPROCESSABLE_ENTITY )
+			);
+		}
+
+		$status = isset( $args['post_status'] ) ? sanitize_text_field( (string) $args['post_status'] ) : CourseModel::STATUS_DRAFT;
+		if ( ! in_array( $status, array( CourseModel::STATUS_DRAFT, CourseModel::STATUS_PENDING ), true ) ) {
+			$status = CourseModel::STATUS_DRAFT;
+		}
+
+		$post_data = array(
+			'post_title'  => $title,
+			'post_type'   => tutor()->course_post_type,
+			'post_status' => $status,
+		);
+
+		if ( array_key_exists( 'post_content', $args ) ) {
+			$post_data['post_content'] = wp_kses_post( (string) $args['post_content'] );
+		}
+
+		if ( array_key_exists( 'post_excerpt', $args ) ) {
+			$post_data['post_excerpt'] = sanitize_textarea_field( (string) $args['post_excerpt'] );
+		}
+
+		if ( isset( $args['post_name'] ) && '' !== (string) $args['post_name'] ) {
+			$post_data['post_name'] = sanitize_title( (string) $args['post_name'] );
+		}
+
+		if ( ! empty( $args['post_author'] ) ) {
+			$post_data['post_author'] = absint( $args['post_author'] );
+		}
+
+		$course_id = wp_insert_post( $post_data, true );
+		if ( is_wp_error( $course_id ) ) {
+			return $course_id;
+		}
+		if ( ! $course_id ) {
+			return new \WP_Error(
+				'course_create_failed',
+				__( 'Could not create course.', 'tutor' ),
+				array( 'status' => HttpHelper::STATUS_INTERNAL_SERVER_ERROR )
+			);
+		}
+
+		update_post_meta( $course_id, self::COURSE_PRICE_TYPE_META, self::PRICE_TYPE_FREE );
+
+		do_action( 'tutor_draft_course_created', $course_id );
+
+		return (int) $course_id;
+	}
+
+	/**
 	 * Create new draft course
 	 *
 	 * @since 3.0.0
@@ -990,11 +1062,10 @@ class Course extends Tutor_Base {
 
 		$this->check_access();
 
-		$course_id = wp_insert_post(
+		$course_id = self::create_draft_course(
 			array(
 				'post_title'  => __( 'New Course', 'tutor' ),
-				'post_type'   => tutor()->course_post_type,
-				'post_status' => 'draft',
+				'post_status' => CourseModel::STATUS_DRAFT,
 				'post_name'   => 'new-course',
 			)
 		);
@@ -1003,16 +1074,12 @@ class Course extends Tutor_Base {
 			$this->json_response( $course_id->get_error_message(), null, HttpHelper::STATUS_INTERNAL_SERVER_ERROR );
 		}
 
-		update_post_meta( $course_id, self::COURSE_PRICE_TYPE_META, self::PRICE_TYPE_FREE );
-
 		$link = admin_url( 'admin.php?page=create-course' );
 		if ( tutor()->has_pro && Input::post( 'from_dashboard', false, Input::TYPE_BOOL ) ) {
 			$link = tutor_utils()->tutor_dashboard_url( 'create-course' );
 		}
 
 		$link = add_query_arg( array( 'course_id' => $course_id ), $link );
-
-		do_action( 'tutor_draft_course_created', $course_id );
 
 		$this->json_response(
 			__( 'Draft course created', 'tutor' ),
@@ -1177,6 +1244,64 @@ class Course extends Tutor_Base {
 	}
 
 	/**
+	 * Update course post fields, taxonomies, and thumbnail.
+	 *
+	 * Supports partial updates (default) as well as full-form updates where
+	 * omitted categories/tags are cleared ($sync_missing_taxonomies = true).
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param int   $course_id               Course post ID.
+	 * @param array $params                  Course post, taxonomy, and thumbnail params.
+	 * @param bool  $sync_missing_taxonomies Optional. Whether to clear omitted taxonomies. Default false.
+	 * @return int|\WP_Error Updated course ID on success, WP_Error on failure.
+	 */
+	public function update_course_data( int $course_id, array $params, bool $sync_missing_taxonomies = false ) {
+		$course = get_post( $course_id );
+		if ( ! $course_id || ! $course || tutor()->course_post_type !== $course->post_type ) {
+			return new \WP_Error(
+				'invalid_course_id',
+				__( 'Invalid course id', 'tutor' ),
+				array( 'status' => HttpHelper::STATUS_BAD_REQUEST )
+			);
+		}
+
+		$is_error = apply_filters( 'tutor_is_error_before_course_update', false, $params );
+		if ( is_wp_error( $is_error ) ) {
+			$error_data = $is_error->get_error_data();
+			if ( ! is_array( $error_data ) || empty( $error_data['status'] ) ) {
+				$is_error->add_data( array( 'status' => HttpHelper::STATUS_BAD_REQUEST ) );
+			}
+			return $is_error;
+		}
+
+		$post_args = $params;
+		unset( $post_args['ID'], $post_args['course_id'], $post_args['course_categories'], $post_args['course_tags'], $post_args['thumbnail_id'] );
+
+		$update_id = $course_id;
+		if ( ! empty( $post_args ) ) {
+			$post_args['ID'] = $course_id;
+			$update_id       = wp_update_post( $post_args, true );
+			if ( is_wp_error( $update_id ) ) {
+				return $update_id;
+			}
+		}
+
+		$this->setup_course_categories_tags( $update_id, $params, $sync_missing_taxonomies );
+
+		if ( array_key_exists( 'thumbnail_id', $params ) ) {
+			$thumbnail_id = absint( $params['thumbnail_id'] );
+			if ( $thumbnail_id ) {
+				set_post_thumbnail( $update_id, $thumbnail_id );
+			} else {
+				delete_post_meta( $update_id, '_thumbnail_id' );
+			}
+		}
+
+		return (int) $update_id;
+	}
+
+	/**
 	 * Update course by ajax request.
 	 *
 	 * @since 3.0.0
@@ -1253,27 +1378,19 @@ class Course extends Tutor_Base {
 			$params['post_author'] = $course->post_author;
 		}
 
-		$is_error = apply_filters( 'tutor_is_error_before_course_update', false, $params );
-		if ( is_wp_error( $is_error ) ) {
-			$this->response_bad_request( $is_error->get_error_message() );
-		}
+		$params['ID']           = $course_id;
+		$params['thumbnail_id'] = Input::post( 'thumbnail_id', 0, Input::TYPE_INT );
 
-		$params['ID'] = $course_id;
-		$update_id    = wp_update_post( $params, true );
+		$update_id = $this->update_course_data( $course_id, $params, true );
 		if ( is_wp_error( $update_id ) ) {
-			$this->json_response( $update_id->get_error_message(), null, HttpHelper::STATUS_INTERNAL_SERVER_ERROR );
+			$error_data = $update_id->get_error_data();
+			$status     = is_array( $error_data ) && ! empty( $error_data['status'] )
+				? (int) $error_data['status']
+				: HttpHelper::STATUS_INTERNAL_SERVER_ERROR;
+			$this->json_response( $update_id->get_error_message(), null, $status );
 		}
 
-		$this->setup_course_categories_tags( $update_id, $params );
 		$this->prepare_update_post_meta( $params );
-
-		// Update course thumb.
-		$thumbnail_id = Input::post( 'thumbnail_id', 0, Input::TYPE_INT );
-		if ( $thumbnail_id ) {
-			set_post_thumbnail( $update_id, $thumbnail_id );
-		} else {
-			delete_post_meta( $update_id, '_thumbnail_id' );
-		}
 
 		$this->json_response(
 			__( 'Course updated successfully.', 'tutor' ),
@@ -1944,7 +2061,7 @@ class Course extends Tutor_Base {
 	 *
 	 * @return void
 	 */
-	private function save_course_content_order( $sort_order = array() ) {
+	public function save_course_content_order( $sort_order = array() ) {
 		global $wpdb;
 
 		if ( ! tutor_utils()->count( $sort_order ) ) {
@@ -2150,6 +2267,103 @@ class Course extends Tutor_Base {
 	}
 
 	/**
+	 * Create or update a course topic.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param int         $course_id Course post ID (resolved from $topic_id when 0 on update).
+	 * @param string|null $title     Topic title (null keeps existing title on update).
+	 * @param string|null $summary   Optional. Topic summary/content (null keeps existing on update). Default ''.
+	 * @param int         $topic_id  Optional. Topic post ID for updates. Default 0.
+	 * @param int         $user_id   Optional. User ID performing the action (defaults to current user).
+	 * @return int|\WP_Error Saved topic post ID on success, WP_Error on failure.
+	 */
+	public static function save_topic( int $course_id, ?string $title = null, ?string $summary = '', int $topic_id = 0, int $user_id = 0 ) {
+		$user_id        = tutor_utils()->get_user_id( $user_id );
+		$existing_topic = null;
+
+		if ( $topic_id > 0 ) {
+			$existing_topic = get_post( $topic_id );
+			if ( ! $existing_topic || tutor()->topics_post_type !== $existing_topic->post_type ) {
+				return new \WP_Error(
+					'forbidden',
+					__( 'Access Denied', 'tutor' ),
+					array( 'status' => HttpHelper::STATUS_FORBIDDEN )
+				);
+			}
+			if ( ! $course_id ) {
+				$course_id = (int) $existing_topic->post_parent;
+			} elseif ( (int) $existing_topic->post_parent !== $course_id ) {
+				return new \WP_Error(
+					'forbidden',
+					__( 'Access Denied', 'tutor' ),
+					array( 'status' => HttpHelper::STATUS_FORBIDDEN )
+				);
+			}
+		}
+
+		if ( ! tutor_utils()->can_user_manage( 'course', $course_id, $user_id ) || ( $topic_id && ! tutor_utils()->can_user_manage( 'topic', $topic_id, $user_id ) ) ) {
+			return new \WP_Error(
+				'forbidden',
+				__( 'Access Denied', 'tutor' ),
+				array( 'status' => HttpHelper::STATUS_FORBIDDEN )
+			);
+		}
+
+		if ( ! $course_id || tutor()->course_post_type !== get_post_type( $course_id ) ) {
+			return new \WP_Error(
+				'not_found',
+				__( 'Course not found.', 'tutor' ),
+				array( 'status' => HttpHelper::STATUS_NOT_FOUND )
+			);
+		}
+
+		$title   = null !== $title ? sanitize_text_field( $title ) : ( $existing_topic ? (string) $existing_topic->post_title : '' );
+		$summary = null !== $summary ? wp_kses_post( $summary ) : ( $existing_topic ? (string) $existing_topic->post_content : '' );
+
+		if ( '' === $title ) {
+			return new \WP_Error(
+				'invalid_topic_title',
+				__( 'Topic title is required!', 'tutor' ),
+				array(
+					'status' => HttpHelper::STATUS_UNPROCESSABLE_ENTITY,
+					'errors' => array( 'topic_title' => __( 'Topic title is required!', 'tutor' ) ),
+				)
+			);
+		}
+
+		$next_topic_order_id = tutor_utils()->get_next_topic_order_id( $course_id, $topic_id );
+
+		$post_arr = array(
+			'post_type'    => tutor()->topics_post_type,
+			'post_title'   => $title,
+			'post_content' => $summary,
+			'post_status'  => 'publish',
+			'post_author'  => $existing_topic ? (int) $existing_topic->post_author : $user_id,
+			'post_parent'  => $course_id,
+			'menu_order'   => $next_topic_order_id,
+		);
+
+		if ( $topic_id ) {
+			$post_arr['ID'] = $topic_id;
+		}
+
+		$current_topic_id = wp_insert_post( $post_arr, true );
+		if ( is_wp_error( $current_topic_id ) ) {
+			return $current_topic_id;
+		}
+		if ( ! $current_topic_id ) {
+			return new \WP_Error(
+				'save_failed',
+				__( 'Could not save topic.', 'tutor' ),
+				array( 'status' => HttpHelper::STATUS_INTERNAL_SERVER_ERROR )
+			);
+		}
+
+		return (int) $current_topic_id;
+	}
+
+	/**
 	 * Save course topic
 	 *
 	 * @since 1.0.0
@@ -2160,12 +2374,10 @@ class Course extends Tutor_Base {
 	public function tutor_save_topic() {
 		tutor_utils()->check_nonce();
 
-		$is_update   = false;
-		$errors      = array();
 		$topic_title = Input::post( 'title' );
 
 		if ( empty( $topic_title ) ) {
-			$errors['topic_title'] = __( 'Topic title is required!', 'tutor' );
+			$errors = array( 'topic_title' => __( 'Topic title is required!', 'tutor' ) );
 			$this->json_response(
 				__( 'Invalid inputs', 'tutor' ),
 				$errors,
@@ -2177,38 +2389,17 @@ class Course extends Tutor_Base {
 		$course_id     = Input::post( 'course_id', 0, Input::TYPE_INT );
 		$topic_id      = Input::post( 'topic_id', 0, Input::TYPE_INT );
 		$topic_summary = Input::post( 'summary', '', Input::TYPE_KSES_POST );
+		$is_update     = $topic_id > 0;
 
-		$next_topic_order_id = tutor_utils()->get_next_topic_order_id( $course_id, $topic_id );
-
-		// Validate if user can manage the topic.
-		if ( ! tutor_utils()->can_user_manage( 'course', $course_id ) || ( $topic_id && ! tutor_utils()->can_user_manage( 'topic', $topic_id ) ) ) {
-			wp_send_json_error( array( 'message' => __( 'Access Denied', 'tutor' ) ) );
-		}
-
-		if ( $topic_id ) {
-			$existing_topic = get_post( $topic_id );
-			if ( ! $existing_topic || tutor()->topics_post_type !== $existing_topic->post_type || (int) $existing_topic->post_parent !== $course_id ) {
-				wp_send_json_error( array( 'message' => __( 'Access Denied', 'tutor' ) ) );
+		$current_topic_id = self::save_topic( $course_id, $topic_title, $topic_summary, $topic_id );
+		if ( is_wp_error( $current_topic_id ) ) {
+			if ( 'forbidden' === $current_topic_id->get_error_code() ) {
+				wp_send_json_error( array( 'message' => $current_topic_id->get_error_message() ) );
 			}
+			$data   = $current_topic_id->get_error_data();
+			$status = is_array( $data ) && isset( $data['status'] ) ? (int) $data['status'] : HttpHelper::STATUS_INTERNAL_SERVER_ERROR;
+			$this->json_response( $current_topic_id->get_error_message(), null, $status );
 		}
-
-		// Create payload to create/update the topic.
-		$post_arr = array(
-			'post_type'    => 'topics',
-			'post_title'   => $topic_title,
-			'post_content' => $topic_summary,
-			'post_status'  => 'publish',
-			'post_author'  => get_current_user_id(),
-			'post_parent'  => $course_id,
-			'menu_order'   => $next_topic_order_id,
-		);
-
-		if ( $topic_id ) {
-			$is_update      = true;
-			$post_arr['ID'] = $topic_id;
-		}
-
-		$current_topic_id = wp_insert_post( $post_arr );
 
 		if ( $is_update ) {
 			$this->json_response(
@@ -2225,59 +2416,56 @@ class Course extends Tutor_Base {
 	}
 
 	/**
-	 * Delete a course topic
+	 * Delete a topic by ID and orphan its contents to the parent course.
 	 *
-	 * @since 1.0.0
-	 * @since 3.0.0 code refactor and response updated.
+	 * @since 4.3.0
 	 *
-	 * @return void
+	 * @param int $topic_id  Topic post ID.
+	 * @param int $course_id Optional expected course post ID (validated against topic parent if provided).
+	 * @param int $user_id   Optional user ID performing deletion (defaults to current user).
+	 * @return true|\WP_Error True on success, WP_Error on validation or permission failure.
 	 */
-	public function tutor_delete_topic() {
-		tutor_utils()->check_nonce();
-
-		$topic_id = Input::post( 'topic_id', 0, Input::TYPE_INT );
+	public static function delete_topic( int $topic_id, int $course_id = 0, int $user_id = 0 ) {
 		if ( ! $topic_id ) {
-			$this->json_response(
+			return new \WP_Error(
+				'invalid_topic',
 				__( 'Invalid topic id', 'tutor' ),
-				null,
-				HttpHelper::STATUS_BAD_REQUEST
+				array( 'status' => HttpHelper::STATUS_BAD_REQUEST )
 			);
 		}
 
 		$topic = get_post( $topic_id );
 		if ( ! $topic || tutor()->topics_post_type !== $topic->post_type ) {
-			$this->json_response(
+			return new \WP_Error(
+				'invalid_topic',
 				__( 'Invalid topic id', 'tutor' ),
-				null,
-				HttpHelper::STATUS_BAD_REQUEST
+				array( 'status' => HttpHelper::STATUS_BAD_REQUEST )
 			);
 		}
 
-		$course_id          = (int) $topic->post_parent;
-		$provided_course_id = Input::post( 'course_id', 0, Input::TYPE_INT );
-
-		if ( $provided_course_id > 0 && $provided_course_id !== $course_id ) {
-			$this->json_response(
+		$actual_course_id = (int) $topic->post_parent;
+		if ( $course_id > 0 && $course_id !== $actual_course_id ) {
+			return new \WP_Error(
+				'forbidden',
 				tutor_utils()->error_message(),
-				null,
-				HttpHelper::STATUS_FORBIDDEN
+				array( 'status' => HttpHelper::STATUS_FORBIDDEN )
 			);
 		}
 
-		if ( ! $course_id || tutor()->course_post_type !== get_post_type( $course_id ) ) {
-			$this->json_response(
+		if ( ! $actual_course_id || tutor()->course_post_type !== get_post_type( $actual_course_id ) ) {
+			return new \WP_Error(
+				'invalid_course',
 				__( 'Invalid course id', 'tutor' ),
-				null,
-				HttpHelper::STATUS_BAD_REQUEST
+				array( 'status' => HttpHelper::STATUS_BAD_REQUEST )
 			);
 		}
 
-		$current_user_id = get_current_user_id();
-		if ( ! tutor_utils()->can_user_edit_course( $current_user_id, $course_id ) || ! tutor_utils()->can_user_manage( 'topic', $topic_id ) ) {
-			$this->json_response(
+		$user_id = $user_id > 0 ? $user_id : get_current_user_id();
+		if ( ! tutor_utils()->can_user_edit_course( $user_id, $actual_course_id ) || ! tutor_utils()->can_user_manage( 'topic', $topic_id, $user_id ) ) {
+			return new \WP_Error(
+				'forbidden',
 				tutor_utils()->error_message(),
-				null,
-				HttpHelper::STATUS_FORBIDDEN
+				array( 'status' => HttpHelper::STATUS_FORBIDDEN )
 			);
 		}
 
@@ -2286,7 +2474,7 @@ class Course extends Tutor_Base {
 		// Assign course ID to orphan content IDs since the topic will be deleted.
 		$content_ids = tutor_utils()->get_course_content_ids_by( null, 'topic', $topic_id );
 		foreach ( $content_ids as $content_id ) {
-			update_post_meta( $content_id, '_tutor_course_id_for_lesson', $course_id );
+			update_post_meta( $content_id, '_tutor_course_id_for_lesson', $actual_course_id );
 			clean_post_cache( $content_id );
 			// Actually all kind of contents.
 			// This keyword '_tutor_course_id_for_lesson' used just to support backward compatibility.
@@ -2298,6 +2486,37 @@ class Course extends Tutor_Base {
 		// Then delete the topic from database.
 		$wpdb->delete( $wpdb->postmeta, array( 'post_id' => $topic_id ) );
 		wp_delete_post( $topic_id );
+
+		return true;
+	}
+
+	/**
+	 * Delete a course topic
+	 *
+	 * @since 1.0.0
+	 * @since 3.0.0 code refactor and response updated.
+	 *
+	 * @return void
+	 */
+	public function tutor_delete_topic() {
+		tutor_utils()->check_nonce();
+
+		$topic_id           = Input::post( 'topic_id', 0, Input::TYPE_INT );
+		$provided_course_id = Input::post( 'course_id', 0, Input::TYPE_INT );
+
+		$result = self::delete_topic( $topic_id, $provided_course_id );
+		if ( is_wp_error( $result ) ) {
+			$error_data = $result->get_error_data();
+			$status     = is_array( $error_data ) && isset( $error_data['status'] )
+				? (int) $error_data['status']
+				: HttpHelper::STATUS_BAD_REQUEST;
+
+			$this->json_response(
+				$result->get_error_message(),
+				null,
+				$status
+			);
+		}
 
 		$this->json_response(
 			__( 'Topic deleted successfully!', 'tutor' )

@@ -220,12 +220,16 @@ class Q_And_A {
 	/**
 	 * Function to insert Q&A
 	 *
-	 * @param object $qna_object the object to insert.
+	 * @since 1.0.0
+	 * @since 4.3.0 Added $return_insert_id parameter.
+	 *
+	 * @param object $qna_object       The object to insert.
+	 * @param bool   $return_insert_id Optional. Whether to return the inserted comment ID instead of the parent question ID. Default false.
 	 * @return int
 	 */
-	public function inset_qna( $qna_object ) {
+	public function inset_qna( $qna_object, $return_insert_id = false ) {
 		$course_id   = $qna_object->course_id;
-		$question_id = $qna_object->question_id;
+		$question_id = (int) $qna_object->question_id;
 		$qna_text    = $qna_object->qna_text;
 		$user_id     = $qna_object->user_id;
 		$user        = $qna_object->user;
@@ -248,11 +252,17 @@ class Q_And_A {
 			)
 		);
 
-		global $wpdb;
-
 		// Insert new question/answer.
-		$wpdb->insert( $wpdb->comments, $data );
-		! $question_id ? $question_id = (int) $wpdb->insert_id : 0;
+		$insert_id = wp_insert_comment( $data );
+		if ( ! $insert_id ) {
+			return 0;
+		}
+
+		$insert_id = (int) $insert_id;
+		$is_reply  = 0 !== $question_id;
+		if ( ! $is_reply ) {
+			$question_id = $insert_id;
+		}
 
 		// Mark the question unseen if action made from student.
 		$asker_id = $this->get_asker_id( $question_id );
@@ -262,13 +272,11 @@ class Q_And_A {
 		do_action( 'tutor_after_asked_question', $data );
 
 		// question_id != 0 means it's a reply.
-		$reply_id  = Input::post( 'question_id', 0, Input::TYPE_INT );
-		$answer_id = (int) $wpdb->insert_id;
-		if ( 0 !== $reply_id && ( current_user_can( 'administrator' ) || tutor_utils()->is_instructor_of_this_course( $user_id, $course_id ) ) ) {
-			do_action( 'tutor_after_answer_to_question', $answer_id );
+		if ( $is_reply && ( User::is_admin( $user_id ) || tutor_utils()->is_instructor_of_this_course( $user_id, $course_id ) ) ) {
+			do_action( 'tutor_after_answer_to_question', $insert_id );
 		}
 
-		return $question_id;
+		return $return_insert_id ? $insert_id : $question_id;
 	}
 
 	/**
