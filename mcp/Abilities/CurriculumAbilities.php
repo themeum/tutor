@@ -822,7 +822,46 @@ class CurriculumAbilities {
 			if ( ! $attachment_id || 'attachment' !== get_post_type( $attachment_id ) ) {
 				return new \WP_Error( 'tutor_mcp_invalid', __( 'Invalid attachment ID for html5 video.', 'tutor' ) );
 			}
+			$mime_type = (string) get_post_mime_type( $attachment_id );
+			if ( 0 !== strpos( $mime_type, 'video/' ) ) {
+				return new \WP_Error( 'tutor_mcp_invalid', __( 'Attachment must be a video file.', 'tutor' ) );
+			}
+			$is_owner = (int) get_post_field( 'post_author', $attachment_id ) === get_current_user_id();
+			if ( ! current_user_can( 'manage_options' ) && ! current_user_can( 'edit_post', $attachment_id ) && ! $is_owner ) {
+				return new \WP_Error( 'tutor_mcp_forbidden', __( 'You do not have permission to use this attachment.', 'tutor' ) );
+			}
 			$video['source_html5'] = $attachment_id;
+		} elseif ( 'external_url' === $source ) {
+			$url    = esc_url_raw( (string) ( $input['source_external_url'] ?? '' ), array( 'http', 'https' ) );
+			$scheme = wp_parse_url( $url, PHP_URL_SCHEME );
+			if ( '' === $url || ! in_array( $scheme, array( 'http', 'https' ), true ) ) {
+				return new \WP_Error( 'tutor_mcp_invalid', __( 'Invalid external video URL. Only http and https URLs are allowed.', 'tutor' ) );
+			}
+			$video['source_external_url'] = $url;
+		} elseif ( 'embedded' === $source ) {
+			$embedded                 = (string) ( $input['source_embedded'] ?? '' );
+			$allowed_embed_tags       = array(
+				'iframe' => array(
+					'src'             => true,
+					'title'           => true,
+					'height'          => true,
+					'width'           => true,
+					'frameborder'     => true,
+					'allowfullscreen' => true,
+					'allow'           => true,
+					'style'           => true,
+				),
+				'embed'  => array(
+					'src'             => true,
+					'type'            => true,
+					'width'           => true,
+					'height'          => true,
+					'allowfullscreen' => true,
+					'title'           => true,
+					'style'           => true,
+				),
+			);
+			$video['source_embedded'] = wp_kses( $embedded, $allowed_embed_tags );
 		} elseif ( isset( $input[ $source_key ] ) ) {
 			$video[ $source_key ] = sanitize_text_field( (string) $input[ $source_key ] );
 		}
