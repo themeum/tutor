@@ -2027,8 +2027,12 @@ class RestAuth {
 			return false;
 		}
 
+		if ( user_can( $user_id, 'manage_options' ) ) {
+			return true;
+		}
+
 		$course_id = (int) tutor_utils()->get_course_id_by( 'quiz', $quiz_id );
-		if ( $course_id && tutor_utils()->has_user_course_content_access( $user_id, $course_id ) ) {
+		if ( $course_id && ( tutor_utils()->is_instructor_of_this_course( $user_id, $course_id ) || tutor_utils()->has_user_course_content_access( $user_id, $course_id ) ) ) {
 			return true;
 		}
 
