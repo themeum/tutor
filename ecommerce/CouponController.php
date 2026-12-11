@@ -1085,7 +1085,7 @@ class CouponController extends BaseController {
 
 		$validation_rules = array(
 			'coupon_id'            => 'numeric',
-			'coupon_status'        => 'required',
+			'coupon_status'        => 'required|match_string:' . implode( ',', array_keys( CouponModel::get_coupon_status() ) ),
 			'coupon_type'          => 'required',
 			'coupon_code'          => 'required',
 			'coupon_title'         => 'required',

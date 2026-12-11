@@ -188,7 +188,10 @@ class CommerceAbilities {
 						'enum' => array( CouponModel::DISCOUNT_TYPE_PERCENTAGE, CouponModel::DISCOUNT_TYPE_FLAT ),
 					),
 					'discount_amount' => array( 'type' => 'number' ),
-					'coupon_status'   => array( 'type' => 'string' ),
+					'coupon_status'   => array(
+						'type' => 'string',
+						'enum' => array_keys( CouponModel::get_coupon_status() ),
+					),
 					'expire_date_gmt' => array( 'type' => 'string' ),
 				),
 			),
