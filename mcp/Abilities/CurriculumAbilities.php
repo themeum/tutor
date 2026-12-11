@@ -682,9 +682,10 @@ class CurriculumAbilities {
 			$topic_id = (int) wp_get_post_parent_id( $quiz_id );
 		}
 
-		$existing_option = $quiz_id ? (array) get_post_meta( $quiz_id, Quiz::META_QUIZ_OPTION, true ) : array();
+		$raw_existing    = $quiz_id ? get_post_meta( $quiz_id, Quiz::META_QUIZ_OPTION, true ) : array();
+		$existing_option = is_array( $raw_existing ) ? $raw_existing : array();
 		$quiz_option     = isset( $input['quiz_option'] ) && is_array( $input['quiz_option'] )
-			? $input['quiz_option']
+			? array_replace_recursive( $existing_option, $input['quiz_option'] )
 			: $existing_option;
 
 		$questions = $this->normalize_quiz_questions(
