@@ -14,6 +14,9 @@ defined( 'ABSPATH' ) || exit;
 
 use Tutor\Core\Input;
 use Tutor\Core\Singleton;
+use Tutor\Database\TableManager;
+use Tutor\Database\Tables\EarningsTable;
+use Tutor\Database\Tables\WithdrawsTable;
 use Tutor\Models\CourseModel;
 use Tutor\Ecommerce\Ecommerce;
 use Tutor\GDPR\GDPR;
@@ -451,11 +454,17 @@ final class Tutor extends Singleton {
 		$this->basename = plugin_basename( TUTOR_FILE );
 
 		/**
-		 * Adding Tutor Database table to $wpdb;
+		 * Adding Tutor Database tables to $wpdb;
 		 *
 		 * @since 1.4.2
 		 */
 		global $wpdb;
+
+		/**
+		 * TODO: Dynamically register all table names using
+		 * TableManager::get_table_names() in the future.
+		 */
+
 		$wpdb->tutor_earnings                = $wpdb->prefix . 'tutor_earnings';
 		$wpdb->tutor_gradebooks              = $wpdb->prefix . 'tutor_gradebooks';
 		$wpdb->tutor_gradebooks_results      = $wpdb->prefix . 'tutor_gradebooks_results';
@@ -563,6 +572,15 @@ final class Tutor extends Singleton {
 		new Migration();
 
 		/**
+		 * Multisite manager
+		 *
+		 * @since 4.3.0
+		 */
+		if ( is_multisite() ) {
+			new Multisite();
+		}
+
+		/**
 		 * Run Method
 		 *
 		 * @since 1.2.0
@@ -588,8 +606,6 @@ final class Tutor extends Singleton {
 		 * @since 2.8.0
 		 */
 		add_action( 'admin_init', array( $this, 'redirect_to_setup_page' ) );
-
-		// add_filter( 'rest_request_before_callbacks', array( $this, 'enforce_courses_privacy_rest_api' ), 10, 3 );
 	}
 
 	/**
@@ -619,7 +635,7 @@ final class Tutor extends Singleton {
 		if ( ( ! get_option( 'tutor_wizard' ) ) && version_compare( TUTOR_VERSION, '1.5.6', '>' ) ) {
 			if ( ! wp_doing_ajax() ) {
 				update_option( 'tutor_wizard', 'active' );
-				$is_wp_cli = defined( 'WP_CLI' ) && WP_CLI;
+				$is_wp_cli = defined( 'WP_CLI' ) && \WP_CLI;
 				if ( ! $is_wp_cli ) {
 					wp_safe_redirect( admin_url( 'admin.php?page=tutor-setup' ) );
 				}
@@ -687,11 +703,22 @@ final class Tutor extends Singleton {
 	}
 
 	/**
-	 * Do some task during plugin activation
+	 * Do some task during plugin activation.
 	 *
 	 * @since 4.0.0 Flush rewrite rules on activation.
+	 * @since 4.3.0 Param $network_wide added for multisite.
+	 *
+	 * @param bool $network_wide If true, network-wide activation.
+	 *
+	 * @return void
 	 */
-	public static function tutor_activate() {
+	public static function tutor_activate( $network_wide = false ) {
+		// Network-wide activation in Multisite.
+		if ( is_multisite() && $network_wide ) {
+			Multisite::activate_network();
+			return;
+		}
+
 		// Rewrite Flush.
 		Permalink::set_permalink_flag();
 
@@ -769,324 +796,13 @@ final class Tutor extends Singleton {
 	/**
 	 * Create database
 	 *
+	 * @since 1.0.0
+	 * @since 4.3.0 Database table creation delegated to TableManager.
+	 *
 	 * @return void
 	 */
 	public static function create_database() {
-		global $wpdb;
-
-		$charset_collate = $wpdb->get_charset_collate();
-
-		/**
-		 * Table SQL
-		 *
-		 * {$wpdb->prefix}tutor_quiz_attempts
-		 * {$wpdb->prefix}tutor_quiz_attempt_answers
-		 * {$wpdb->prefix}tutor_quiz_questions
-		 * {$wpdb->prefix}tutor_quiz_question_answers
-		 * {$wpdb->prefix}tutor_earnings
-		 * {$wpdb->prefix}tutor_withdraws
-		 *
-		 * @since 1.0.0
-		 */
-		$quiz_attempts_sql = "CREATE TABLE {$wpdb->prefix}tutor_quiz_attempts (
-				attempt_id bigint(20) NOT NULL AUTO_INCREMENT,
-				course_id bigint(20) DEFAULT NULL,
-				quiz_id bigint(20) DEFAULT NULL,
-				user_id bigint(20) DEFAULT NULL,
-				total_questions int(11) DEFAULT NULL,
-				total_answered_questions int(11) DEFAULT NULL,
-				total_marks decimal(9,2) DEFAULT NULL,
-				earned_marks decimal(9,2) DEFAULT NULL,
-				attempt_info text,
-				attempt_status varchar(50) DEFAULT NULL,
-				attempt_ip varchar(250) DEFAULT NULL,
-				attempt_started_at datetime DEFAULT NULL,
-				attempt_ended_at datetime DEFAULT NULL,
-				is_manually_reviewed int(1) DEFAULT NULL,
-				manually_reviewed_at datetime DEFAULT NULL,
-				result varchar(10) DEFAULT NULL,
-				PRIMARY KEY  (attempt_id),
-				INDEX (course_id),
-				INDEX (quiz_id),
-				INDEX (user_id),
-				INDEX (result)
-			) $charset_collate;";
-
-		$quiz_attempt_answers = "CREATE TABLE {$wpdb->prefix}tutor_quiz_attempt_answers (
-			  	attempt_answer_id bigint(20) NOT NULL AUTO_INCREMENT,
-				user_id bigint(20) DEFAULT NULL,
-			  	quiz_id bigint(20) DEFAULT NULL,
-			  	question_id bigint(20) DEFAULT NULL,
-			  	quiz_attempt_id bigint(20) DEFAULT NULL,
-			  	given_answer longtext,
-			  	question_mark decimal(8,2) DEFAULT NULL,
-			  	achieved_mark decimal(8,2) DEFAULT NULL,
-			  	minus_mark decimal(8,2) DEFAULT NULL,
-			  	is_correct tinyint(4) DEFAULT NULL,
-			  	PRIMARY KEY  (attempt_answer_id)
-			) $charset_collate;";
-
-		$tutor_quiz_questions = "CREATE TABLE {$wpdb->prefix}tutor_quiz_questions (
-				question_id bigint(20) NOT NULL AUTO_INCREMENT,
-				quiz_id bigint(20) DEFAULT NULL,
-				question_title text,
-				question_description longtext,
-				answer_explanation longtext DEFAULT '',
-				question_type varchar(50) DEFAULT NULL,
-				question_mark decimal(9,2) DEFAULT NULL,
-				question_settings longtext,
-				question_order int(11) DEFAULT NULL,
-				PRIMARY KEY (question_id)
-			) $charset_collate;";
-
-		$tutor_quiz_question_answers = "CREATE TABLE {$wpdb->prefix}tutor_quiz_question_answers (
-			 	answer_id bigint(20) NOT NULL AUTO_INCREMENT,
-			  	belongs_question_id bigint(20) DEFAULT NULL,
-			  	belongs_question_type varchar(250) DEFAULT NULL,
-			  	answer_title text,
-			  	is_correct tinyint(4) DEFAULT NULL,
-			  	image_id bigint(20) DEFAULT NULL,
-			  	answer_two_gap_match text,
-			  	answer_view_format varchar(250) DEFAULT NULL,
-			  	answer_settings text,
-			  	answer_order int(11) DEFAULT '0',
-				PRIMARY KEY (answer_id)
-			) $charset_collate;";
-
-		$earning_table = "CREATE TABLE IF NOT EXISTS {$wpdb->prefix}tutor_earnings (
-			earning_id bigint(20) NOT NULL AUTO_INCREMENT,
-			user_id bigint(20) DEFAULT NULL,
-			course_id bigint(20) DEFAULT NULL,
-			order_id bigint(20) DEFAULT NULL,
-			order_status varchar(50) DEFAULT NULL,
-			course_price_total decimal(16,2) DEFAULT NULL,
-			course_price_grand_total decimal(16,2) DEFAULT NULL,
-			instructor_amount decimal(16,2) DEFAULT NULL,
-			instructor_rate decimal(16,2) DEFAULT NULL,
-			admin_amount decimal(16,2) DEFAULT NULL,
-			admin_rate decimal(16,2) DEFAULT NULL,
-			commission_type varchar(20) DEFAULT NULL,
-			deduct_fees_amount decimal(16,2) DEFAULT NULL,
-			deduct_fees_name varchar(250) DEFAULT NULL,
-			deduct_fees_type varchar(20) DEFAULT NULL,
-			process_by varchar(20) DEFAULT NULL,
-			created_at datetime DEFAULT NULL,
-			PRIMARY KEY (earning_id),
-			INDEX (user_id),
-			INDEX (course_id),
-			INDEX (order_id),
-			INDEX (process_by)
-		) $charset_collate;";
-
-		$withdraw_table = "CREATE TABLE IF NOT EXISTS {$wpdb->prefix}tutor_withdraws (
-			withdraw_id bigint(20) NOT NULL AUTO_INCREMENT,
-			user_id bigint(20) DEFAULT NULL,
-			amount decimal(16,2) DEFAULT NULL,
-			method_data text DEFAULT NULL,
-			status varchar(50) DEFAULT NULL,
-			updated_at datetime DEFAULT NULL,
-			created_at datetime DEFAULT NULL,
-			PRIMARY KEY (withdraw_id)
-		) $charset_collate;";
-
-		$orders_table = "CREATE TABLE {$wpdb->prefix}tutor_orders (
-			id BIGINT(20) UNSIGNED AUTO_INCREMENT,
-			parent_id BIGINT(20) UNSIGNED DEFAULT 0, -- for subscription order, store subscription record id
-			transaction_id VARCHAR(255) COMMENT 'Transaction id from payment gateway',
-			user_id BIGINT(20) UNSIGNED NOT NULL,
-			order_type VARCHAR(50) NOT NULL, -- single_order, subscription
-			order_status VARCHAR(50) NOT NULL,
-			payment_status VARCHAR(50) NOT NULL,
-			subtotal_price DECIMAL(13, 2) NOT NULL, -- price calculation based on course sale price
-			pre_tax_price DECIMAL(13, 2) NOT NULL,  -- total price before adding tax
-			tax_type VARCHAR(50),
-			tax_rate DECIMAL(13, 2) COMMENT 'Tax percentage',
-			tax_amount DECIMAL(13, 2),
-			total_price DECIMAL(13, 2) NOT NULL, -- final price
-			net_payment DECIMAL(13, 2) NOT NULL, -- calculated price if any refund is done else same as total_price
-			coupon_code VARCHAR(255),
-			coupon_amount DECIMAL(13, 2),
-			discount_type ENUM('percentage', 'flat') DEFAULT NULL,
-			discount_amount DECIMAL(13, 2),
-			discount_reason TEXT,
-			fees DECIMAL(13, 2), -- payment gateway fees
-			earnings DECIMAL(13, 2), -- net earning
-			refund_amount DECIMAL(13, 2), -- Refund amount
-			payment_method VARCHAR(255),
-			payment_payloads LONGTEXT,
-			note TEXT,
-			created_at_gmt DATETIME NOT NULL,
-			created_by BIGINT(20) UNSIGNED NOT NULL,
-			updated_at_gmt DATETIME,
-			updated_by BIGINT(20) UNSIGNED NOT NULL,
-			PRIMARY KEY (id),
-			KEY user_id (user_id),
-			KEY order_type (order_type),
-			KEY payment_status (payment_status),
-			KEY order_status (order_status),
-			KEY transaction_id (transaction_id)
-		) $charset_collate;";
-
-		$order_meta_table = "CREATE TABLE {$wpdb->prefix}tutor_ordermeta (
-			id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
-			order_id BIGINT(20) UNSIGNED NOT NULL,
-			meta_key VARCHAR(255) NOT NULL,
-			meta_value LONGTEXT NOT NULL,
-			created_at_gmt DATETIME NOT NULL,
-			created_by BIGINT(20) UNSIGNED NOT NULL,
-			updated_at_gmt DATETIME,
-			updated_by BIGINT(20) UNSIGNED NOT NULL,
-			PRIMARY KEY (id),
-			KEY order_id (order_id),
-			KEY meta_key (meta_key),
-			CONSTRAINT fk_tutor_ordermeta_order_id FOREIGN KEY (order_id) REFERENCES {$wpdb->prefix}tutor_orders(id) ON DELETE CASCADE
-		) $charset_collate;";
-
-		$order_items_table = "CREATE TABLE {$wpdb->prefix}tutor_order_items (
-			id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
-			order_id BIGINT(20) UNSIGNED NOT NULL,
-			item_id BIGINT(20) UNSIGNED NOT NULL, -- course id/plan id
-			regular_price DECIMAL(13, 2) NOT NULL, -- course regular price
-			sale_price VARCHAR(13) DEFAULT NULL, -- course sale price
-			discount_price VARCHAR(13) DEFAULT NULL, -- course discount price
-			coupon_code VARCHAR(255) DEFAULT NULL, -- coupon code
-			PRIMARY KEY (id),
-			KEY order_id (order_id),
-			KEY item_id (item_id),
-			CONSTRAINT fk_tutor_order_item_order_id FOREIGN KEY (order_id) REFERENCES {$wpdb->prefix}tutor_orders(id) ON DELETE CASCADE
-		) $charset_collate;";
-
-		$coupons_table = "CREATE TABLE {$wpdb->prefix}tutor_coupons (
-			id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
-			coupon_status VARCHAR(50),
-			coupon_type VARCHAR(100) DEFAULT 'code', -- coupon type 'code' or 'automatic'
-			coupon_code VARCHAR(50) NOT NULL,
-			coupon_title VARCHAR(255) NOT NULL,
-			coupon_description TEXT,
-			discount_type ENUM('percentage', 'flat') NOT NULL,
-			discount_amount DECIMAL(13, 2) NOT NULL,
-			applies_to VARCHAR(100) DEFAULT 'all_courses_and_bundles', -- possible values 'all_courses_and_bundles', 'all_courses', 'all_bundles', 'specific_courses', 'specific_bundles', 'specific_category'
-			total_usage_limit INT(10) UNSIGNED DEFAULT NULL, -- null for unlimited usage
-			per_user_usage_limit TINYINT(4) UNSIGNED DEFAULT NULL, -- null for unlimited usage
-			purchase_requirement VARCHAR(50) DEFAULT 'no_minimum', -- possible values 'no_minimum', 'minimum_purchase', 'minimum_quantity'
-			purchase_requirement_value DECIMAL(13, 2),
-			start_date_gmt DATETIME NOT NULL,
-			expire_date_gmt DATETIME DEFAULT NULL,
-			created_at_gmt DATETIME NOT NULL,
-			created_by BIGINT(20) UNSIGNED NOT NULL,
-			updated_at_gmt DATETIME,
-			updated_by BIGINT(20) UNSIGNED NOT NULL,
-			PRIMARY KEY (id),
-			UNIQUE KEY coupon_code (coupon_code),
-			KEY start_date_gmt (start_date_gmt),
-			KEY expire_date_gmt (expire_date_gmt)
-		) $charset_collate;";
-
-		$coupon_applications_table = "CREATE TABLE {$wpdb->prefix}tutor_coupon_applications (
-			coupon_code VARCHAR(50) NOT NULL,
-			reference_id BIGINT(20) UNSIGNED NOT NULL,
-			KEY coupon_code (coupon_code),
-			KEY reference_id (reference_id),
-			CONSTRAINT fk_tutor_coupon_application_coupon_code FOREIGN KEY (coupon_code) REFERENCES {$wpdb->prefix}tutor_coupons(coupon_code) ON DELETE CASCADE
-		) $charset_collate;";
-
-		$coupon_usage_table = self::get_coupon_usage_table_schema( true );
-
-		$cart_table = "CREATE TABLE {$wpdb->prefix}tutor_carts (
-			id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
-			user_id BIGINT(20) UNSIGNED DEFAULT NULL,
-			coupon_code VARCHAR(50) DEFAULT NULL,
-			created_at_gmt DATETIME NOT NULL,
-			updated_at_gmt DATETIME,
-			PRIMARY KEY (id),
-			KEY user_id (user_id),
-			KEY coupon_code (coupon_code),
-			CONSTRAINT fk_tutor_cart_user_id FOREIGN KEY (user_id) REFERENCES {$wpdb->prefix}users(ID) ON DELETE CASCADE
-		) $charset_collate;";
-
-		$cart_items_table = "CREATE TABLE {$wpdb->prefix}tutor_cart_items (
-			id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
-			cart_id BIGINT(20) UNSIGNED NOT NULL,
-			course_id BIGINT(20) UNSIGNED NOT NULL,
-			PRIMARY KEY (id),
-			KEY cart_id (cart_id),
-			KEY course_id (course_id),
-			CONSTRAINT fk_tutor_cart_item_cart_id FOREIGN KEY (cart_id) REFERENCES {$wpdb->prefix}tutor_carts(id) ON DELETE CASCADE,
-			CONSTRAINT fk_tutor_cart_item_course_id FOREIGN KEY (course_id) REFERENCES {$wpdb->prefix}posts(ID) ON DELETE CASCADE
-		) $charset_collate;";
-
-		$customer_table = "CREATE TABLE {$wpdb->prefix}tutor_customers (
-			id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
-			user_id BIGINT(20) UNSIGNED DEFAULT NULL,
-			billing_first_name VARCHAR(255) NOT NULL,
-			billing_last_name VARCHAR(255) NOT NULL,
-			billing_email VARCHAR(255) NOT NULL,
-			billing_phone VARCHAR(20) NOT NULL,
-			billing_zip_code VARCHAR(20) NOT NULL,
-			billing_address TEXT NOT NULL,
-			billing_country VARCHAR(100) NOT NULL,
-			billing_state VARCHAR(100) NOT NULL,
-			billing_city VARCHAR(100) NOT NULL,
-			PRIMARY KEY (id),
-			KEY user_id (user_id),
-			KEY billing_email (billing_email)
-		) $charset_collate;";
-
-		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-		dbDelta( $quiz_attempts_sql );
-		dbDelta( $quiz_attempt_answers );
-		dbDelta( $tutor_quiz_questions );
-		dbDelta( $tutor_quiz_question_answers );
-		dbDelta( $earning_table );
-		dbDelta( $withdraw_table );
-		dbDelta( $orders_table );
-		dbDelta( $order_meta_table );
-		dbDelta( $order_items_table );
-		dbDelta( $coupons_table );
-		dbDelta( $coupon_applications_table );
-		dbDelta( $coupon_usage_table );
-		dbDelta( $cart_table );
-		dbDelta( $cart_items_table );
-		dbDelta( $customer_table );
-	}
-
-	/**
-	 * Get coupon usage table schema.
-	 *
-	 * @since 4.2.0
-	 *
-	 * @param bool $include_constraints Whether to include FOREIGN KEY constraints (for fresh installs).
-	 *
-	 * @return string
-	 */
-	public static function get_coupon_usage_table_schema( bool $include_constraints = true ): string {
-		global $wpdb;
-
-		$charset_collate = $wpdb->get_charset_collate();
-		$status_consumed = 'consumed';
-
-		$constraints = '';
-		if ( $include_constraints ) {
-			$constraints = ",
-			CONSTRAINT fk_tutor_coupon_usage_coupon_code FOREIGN KEY (coupon_code) REFERENCES {$wpdb->prefix}tutor_coupons(coupon_code) ON DELETE CASCADE,
-			CONSTRAINT fk_tutor_coupon_usage_user_id FOREIGN KEY (user_id) REFERENCES {$wpdb->prefix}users(ID) ON DELETE CASCADE";
-		}
-
-		return "CREATE TABLE {$wpdb->prefix}tutor_coupon_usages (
-			id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
-			coupon_code VARCHAR(50) NOT NULL,
-			user_id BIGINT(20) UNSIGNED NOT NULL,
-			order_id BIGINT(20) UNSIGNED DEFAULT NULL,
-			status VARCHAR(20) NOT NULL DEFAULT '{$status_consumed}',
-			expires_at_gmt DATETIME DEFAULT NULL,
-			created_at_gmt DATETIME NOT NULL,
-			PRIMARY KEY (id),
-			UNIQUE KEY coupon_order (coupon_code, order_id),
-			KEY coupon_code (coupon_code),
-			KEY user_id (user_id),
-			KEY order_id (order_id),
-			KEY status (status){$constraints}
-		) {$charset_collate};";
+		TableManager::create_core_tables( true );
 	}
 
 	/**
@@ -1289,54 +1005,8 @@ final class Tutor extends Singleton {
 	 * @since 1.2.0
 	 */
 	public static function create_withdraw_database() {
-		global $wpdb;
-
-		$charset_collate = $wpdb->get_charset_collate();
-
-		/**
-		 * Table SQL
-		 *
-		 * {$wpdb->prefix}tutor_earnings
-		 * {$wpdb->prefix}tutor_withdraws
-		 *
-		 * @since 1.2.0
-		 */
-
-		$earning_table = "CREATE TABLE IF NOT EXISTS {$wpdb->prefix}tutor_earnings (
-			earning_id bigint(20) NOT NULL AUTO_INCREMENT,
-			user_id bigint(20) DEFAULT NULL,
-			course_id bigint(20) DEFAULT NULL,
-			order_id bigint(20) DEFAULT NULL,
-			order_status varchar(50) DEFAULT NULL,
-			course_price_total decimal(16,2) DEFAULT NULL,
-			course_price_grand_total decimal(16,2) DEFAULT NULL,
-			instructor_amount decimal(16,2) DEFAULT NULL,
-			instructor_rate decimal(16,2) DEFAULT NULL,
-			admin_amount decimal(16,2) DEFAULT NULL,
-			admin_rate decimal(16,2) DEFAULT NULL,
-			commission_type varchar(20) DEFAULT NULL,
-			deduct_fees_amount decimal(16,2) DEFAULT NULL,
-			deduct_fees_name varchar(250) DEFAULT NULL,
-			deduct_fees_type varchar(20) DEFAULT NULL,
-			process_by varchar(20) DEFAULT NULL,
-			created_at datetime DEFAULT NULL,
-			PRIMARY KEY (earning_id)
-		) $charset_collate;";
-
-		$withdraw_table = "CREATE TABLE IF NOT EXISTS {$wpdb->prefix}tutor_withdraws (
-			withdraw_id bigint(20) NOT NULL AUTO_INCREMENT,
-			user_id bigint(20) DEFAULT NULL,
-			amount decimal(16,2) DEFAULT NULL,
-			method_data text DEFAULT NULL,
-			status varchar(50) DEFAULT NULL,
-			updated_at datetime DEFAULT NULL,
-			created_at datetime DEFAULT NULL,
-			PRIMARY KEY (withdraw_id)
-		) $charset_collate;";
-
-		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-		dbDelta( $earning_table );
-		dbDelta( $withdraw_table );
+		EarningsTable::create();
+		WithdrawsTable::create();
 
 		/**
 		 * Setting previous dashboard to new dashboard
@@ -1367,27 +1037,34 @@ final class Tutor extends Singleton {
 	 * Handle plugin un-installation
 	 *
 	 * @since 2.6.2
+	 * @since 4.3.0 Added multisite support to erase data across all subsites.
 	 *
 	 * @return void
 	 */
 	public static function tutor_uninstall() {
-		self::erase_tutor_data();
+		$erase_data = (bool) tutor_utils()->get_option( 'delete_on_uninstall' );
+
+		if ( is_multisite() ) {
+			Multisite::uninstall_network( $erase_data );
+		} else {
+			self::erase_tutor_data( $erase_data );
+		}
 	}
 
 	/**
 	 * Erase tutor data
 	 *
 	 * @since 2.6.2
+	 * @since 4.3.0 Added optional $should_erase_data parameter added.
+	 *
+	 * @param bool $should_erase_data Whether to erase all the data related to tutor.
 	 *
 	 * @return void
 	 */
-	public static function erase_tutor_data() {
-		global $wpdb;
+	public static function erase_tutor_data( bool $should_erase_data = false ) {
+		if ( $should_erase_data ) {
+			global $wpdb;
 
-		$is_erase_data = tutor_utils()->get_option( 'delete_on_uninstall' );
-		// Deleting Data.
-
-		if ( $is_erase_data ) {
 			/**
 			 * Deleting Post Type, Meta Data, taxonomy
 			 */
@@ -1448,10 +1125,8 @@ final class Tutor extends Singleton {
 			$wpdb->delete( $wpdb->usermeta, array( 'meta_key' => '_is_tutor_instructor' ) );
 			$wpdb->query( "DELETE FROM {$wpdb->usermeta} WHERE meta_key LIKE  '%_tutor_completed_lesson_id_%' " );
 
-			// Deleting Table.
-			$prefix = $wpdb->prefix;
-			//phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			$wpdb->query( "DROP TABLE IF EXISTS {$prefix}tutor_quiz_attempts, {$prefix}tutor_quiz_attempt_answers, {$prefix}tutor_quiz_questions, {$prefix}tutor_quiz_question_answers, {$prefix}tutor_earnings, {$prefix}tutor_withdraws " );
+			// Deleting Tables.
+			TableManager::drop_tables();
 
 		}
 	}
