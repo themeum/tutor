@@ -515,7 +515,7 @@ class CourseAbilities {
 			return new \WP_Error( 'tutor_mcp_invalid', __( 'Invalid course status.', 'tutor' ) );
 		}
 
-		if ( CourseModel::STATUS_PUBLISH === $status ) {
+		if ( in_array( $status, array( CourseModel::STATUS_PUBLISH, CourseModel::STATUS_PRIVATE ), true ) ) {
 			if ( empty( $input['confirm'] ) ) {
 				return new \WP_Error( 'tutor_mcp_confirm_required', __( 'Publishing requires confirm=true.', 'tutor' ) );
 			}
