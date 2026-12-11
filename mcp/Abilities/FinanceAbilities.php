@@ -103,6 +103,10 @@ class FinanceAbilities {
 			? absint( $input['user_id'] )
 			: get_current_user_id();
 
+		if ( ! get_userdata( $user_id ) ) {
+			return new \WP_Error( 'tutor_mcp_not_found', __( 'User not found.', 'tutor' ) );
+		}
+
 		$earning = tutor_utils()->get_earning_sum( $user_id );
 		if ( ! is_object( $earning ) ) {
 			return array(
