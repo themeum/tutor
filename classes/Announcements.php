@@ -207,7 +207,11 @@ class Announcements {
 	 *
 	 * @return bool
 	 */
-	public function can_manage_announcement( int $post_id, int $user_id = 0 ): bool {
+	public static function can_manage_announcement( int $post_id, int $user_id = 0 ): bool {
+		if ( ! $post_id ) {
+			return false;
+		}
+
 		$post = get_post( $post_id );
 
 		return $post && tutor()->announcement_post_type === $post->post_type && tutor_utils()->can_user_manage( 'announcement', $post_id, $user_id );

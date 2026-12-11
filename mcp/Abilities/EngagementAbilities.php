@@ -88,7 +88,7 @@ class EngagementAbilities {
 				),
 			),
 			static function ( array $input ): bool {
-				return self::can_manage_announcement( absint( $input['announcement_id'] ?? 0 ) );
+				return Announcements::can_manage_announcement( absint( $input['announcement_id'] ?? 0 ) );
 			},
 			array( $this, 'get_announcement' )
 		);
@@ -149,7 +149,7 @@ class EngagementAbilities {
 			),
 			static function ( array $input ): bool {
 				$announcement_id = absint( $input['announcement_id'] ?? 0 );
-				if ( ! self::can_manage_announcement( $announcement_id ) ) {
+				if ( ! Announcements::can_manage_announcement( $announcement_id ) ) {
 					return false;
 				}
 				$course_id = absint( $input['course_id'] ?? 0 );
@@ -182,7 +182,7 @@ class EngagementAbilities {
 				),
 			),
 			static function ( array $input ): bool {
-				return self::can_manage_announcement( absint( $input['announcement_id'] ?? 0 ) );
+				return Announcements::can_manage_announcement( absint( $input['announcement_id'] ?? 0 ) );
 			},
 			array( $this, 'delete_announcement' ),
 			AbilityFactory::DESTRUCTIVE_HINTS
@@ -422,27 +422,6 @@ class EngagementAbilities {
 			'announcement_id' => $id,
 			'deleted'         => true,
 		);
-	}
-
-	/**
-	 * Whether the current user can manage an announcement CPT.
-	 *
-	 * Same gate as Ajax delete/update and Announcements::can_manage_announcement().
-	 *
-	 * @since 4.3.0
-	 *
-	 * @param int $announcement_id Announcement post ID.
-	 * @return bool
-	 */
-	private static function can_manage_announcement( int $announcement_id ): bool {
-		if ( ! $announcement_id ) {
-			return false;
-		}
-
-		$post = get_post( $announcement_id );
-		return $post
-			&& tutor()->announcement_post_type === $post->post_type
-			&& tutor_utils()->can_user_manage( 'announcement', $announcement_id );
 	}
 
 	/**
