@@ -318,6 +318,60 @@ class Lesson extends Tutor_Base {
 	}
 
 	/**
+	 * Sanitize and persist video metadata for a lesson.
+	 *
+	 * Deletes `_video` meta when `source` is `'-1'`. Returns the filtered
+	 * video metadata array (empty when deleted or no source provided).
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param int   $lesson_id  Lesson post ID.
+	 * @param array $video_data Raw video metadata array.
+	 *
+	 * @return array Filtered video metadata persisted to `_video`.
+	 */
+	public static function save_video_meta( int $lesson_id, array $video_data ): array {
+		$video_source = sanitize_text_field( (string) ( $video_data['source'] ?? '' ) );
+		if ( '-1' === $video_source ) {
+			delete_post_meta( $lesson_id, '_video' );
+			return array();
+		}
+
+		if ( '' === $video_source ) {
+			return array();
+		}
+
+		$video = Input::sanitize_array(
+			$video_data,
+			array(
+				'source_external_url' => 'esc_url',
+				'source_embedded'     => 'wp_kses_post',
+			),
+			true
+		);
+
+		$duration_sec = absint( $video['duration_sec'] ?? 0 );
+		if ( ! empty( $video['runtime'] ) && is_array( $video['runtime'] ) ) {
+			$runtime      = $video['runtime'];
+			$hours        = absint( $runtime['hours'] ?? 0 );
+			$minutes      = absint( $runtime['minutes'] ?? 0 );
+			$seconds      = absint( $runtime['seconds'] ?? 0 );
+			$duration_sec = $hours * HOUR_IN_SECONDS + $minutes * MINUTE_IN_SECONDS + $seconds;
+		}
+
+		if ( $duration_sec > 0 ) {
+			$video['duration_sec'] = $duration_sec;
+			$video['playtime']     = tutor_utils()->playtime_string( $duration_sec );
+			$video['runtime']      = tutor_utils()->playtime_array( $duration_sec );
+		}
+
+		$filtered = tutor_utils()->filter_video_meta( $video );
+		update_post_meta( $lesson_id, '_video', $filtered );
+
+		return $filtered;
+	}
+
+	/**
 	 * Saving lesson meta and assets
 	 *
 	 * @since 1.0.0
@@ -334,37 +388,10 @@ class Lesson extends Tutor_Base {
 			delete_post_meta( $post_ID, '_thumbnail_id' );
 		}
 
-		$video_source = sanitize_text_field( tutor_utils()->array_get( 'video.source', $_POST ) ); //phpcs:ignore
-		if ( '-1' === $video_source ) {
-			delete_post_meta( $post_ID, '_video' );
-		} elseif ( $video_source ) {
-
-			// Sanitize data through helper method.
-			$video = Input::sanitize_array(
-				$_POST['video'] ?? array(), //phpcs:ignore
-				array(
-					'source_external_url' => 'esc_url',
-					'source_embedded'     => 'wp_kses_post',
-				),
-				true
-			);
-
-			$duration_sec = absint( $video['duration_sec'] ?? 0 );
-			if ( ! empty( $video['runtime'] ) && is_array( $video['runtime'] ) ) {
-				$runtime      = $video['runtime'];
-				$hours        = absint( $runtime['hours'] ?? 0 );
-				$minutes      = absint( $runtime['minutes'] ?? 0 );
-				$seconds      = absint( $runtime['seconds'] ?? 0 );
-				$duration_sec = $hours * HOUR_IN_SECONDS + $minutes * MINUTE_IN_SECONDS + $seconds;
-			}
-
-			if ( $duration_sec > 0 ) {
-				$video['duration_sec'] = $duration_sec;
-				$video['playtime']     = tutor_utils()->playtime_string( $duration_sec );
-				$video['runtime']      = tutor_utils()->playtime_array( $duration_sec );
-			}
-
-			update_post_meta( $post_ID, '_video', tutor_utils()->filter_video_meta( $video ) );
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing
+		$raw_video = isset( $_POST['video'] ) && is_array( $_POST['video'] ) ? $_POST['video'] : array(); //phpcs:ignore
+		if ( ! empty( $raw_video ) ) {
+			self::save_video_meta( (int) $post_ID, $raw_video );
 		}
 
 		// Attachments.

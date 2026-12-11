@@ -910,10 +910,10 @@ class CurriculumAbilities {
 			return new \WP_Error( 'tutor_mcp_not_found', __( 'Lesson not found.', 'tutor' ) );
 		}
 
-		$source = sanitize_text_field( (string) ( $input['source'] ?? '' ) );
-		$video  = array( 'source' => $source );
-
+		$source     = sanitize_text_field( (string) ( $input['source'] ?? '' ) );
 		$source_key = 'source_' . $source;
+		$video_data = array( 'source' => $source );
+
 		if ( 'html5' === $source ) {
 			$attachment_id = absint( $input['source_html5'] ?? 0 );
 			if ( ! $attachment_id || 'attachment' !== get_post_type( $attachment_id ) ) {
@@ -927,44 +927,19 @@ class CurriculumAbilities {
 			if ( ! current_user_can( 'manage_options' ) && ! current_user_can( 'edit_post', $attachment_id ) && ! $is_owner ) {
 				return new \WP_Error( 'tutor_mcp_forbidden', __( 'You do not have permission to use this attachment.', 'tutor' ) );
 			}
-			$video['source_html5'] = $attachment_id;
+			$video_data['source_html5'] = $attachment_id;
 		} elseif ( 'external_url' === $source ) {
 			$url    = esc_url_raw( (string) ( $input['source_external_url'] ?? '' ), array( 'http', 'https' ) );
 			$scheme = wp_parse_url( $url, PHP_URL_SCHEME );
 			if ( '' === $url || ! in_array( $scheme, array( 'http', 'https' ), true ) ) {
 				return new \WP_Error( 'tutor_mcp_invalid', __( 'Invalid external video URL. Only http and https URLs are allowed.', 'tutor' ) );
 			}
-			$video['source_external_url'] = $url;
-		} elseif ( 'embedded' === $source ) {
-			$embedded                 = (string) ( $input['source_embedded'] ?? '' );
-			$allowed_embed_tags       = array(
-				'iframe' => array(
-					'src'             => true,
-					'title'           => true,
-					'height'          => true,
-					'width'           => true,
-					'frameborder'     => true,
-					'allowfullscreen' => true,
-					'allow'           => true,
-					'style'           => true,
-				),
-				'embed'  => array(
-					'src'             => true,
-					'type'            => true,
-					'width'           => true,
-					'height'          => true,
-					'allowfullscreen' => true,
-					'title'           => true,
-					'style'           => true,
-				),
-			);
-			$video['source_embedded'] = wp_kses( $embedded, $allowed_embed_tags );
+			$video_data['source_external_url'] = $url;
 		} elseif ( isset( $input[ $source_key ] ) ) {
-			$video[ $source_key ] = sanitize_text_field( (string) $input[ $source_key ] );
+			$video_data[ $source_key ] = (string) $input[ $source_key ];
 		}
 
-		$video = tutor_utils()->filter_video_meta( $video );
-		update_post_meta( $lesson_id, '_video', $video );
+		$video = Lesson::save_video_meta( $lesson_id, $video_data );
 
 		return array(
 			'lesson_id' => $lesson_id,
@@ -1356,32 +1331,15 @@ class CurriculumAbilities {
 	public function get_lesson( array $input ) {
 		$lesson_id = absint( $input['lesson_id'] ?? 0 );
 		$post      = get_post( $lesson_id );
-		if ( ! $post instanceof \WP_Post || tutor()->lesson_post_type !== $post->post_type ) {
+		if ( ! $post instanceof \WP_Post || tutor()->lesson_post_type !== $post->post_type || 'publish' !== $post->post_status ) {
 			return new \WP_Error( 'tutor_mcp_not_found', __( 'Lesson not found.', 'tutor' ) );
 		}
 
-		$request = new \WP_REST_Request( 'GET' );
-		$request->set_param( 'topic_id', (int) $post->post_parent );
+		$topic_id              = (int) $post->post_parent;
+		$lesson                = (array) REST_Lesson::to_full_lesson_dto( $post, $topic_id );
+		$lesson['post_parent'] = $topic_id;
 
-		$lessons = RestBridge::unwrap_call(
-			static function () use ( $request ) {
-				return ( new REST_Lesson() )->topic_lesson( $request );
-			}
-		);
-		if ( is_wp_error( $lessons ) ) {
-			return new \WP_Error( 'tutor_mcp_not_found', __( 'Lesson not found.', 'tutor' ) );
-		}
-
-		foreach ( $lessons as $lesson ) {
-			if ( (int) ( $lesson['ID'] ?? 0 ) === $lesson_id ) {
-				$lesson['post_content'] = $lesson['post_content'] ?? $post->post_content;
-				$lesson['topic_id']     = (int) ( $lesson['topic_id'] ?? $post->post_parent );
-				$lesson['post_parent']  = (int) $post->post_parent;
-				return $lesson;
-			}
-		}
-
-		return new \WP_Error( 'tutor_mcp_not_found', __( 'Lesson not found.', 'tutor' ) );
+		return $lesson;
 	}
 
 	/**
