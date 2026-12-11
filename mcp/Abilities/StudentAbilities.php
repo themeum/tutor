@@ -261,12 +261,20 @@ class StudentAbilities {
 			if ( empty( $shared ) ) {
 				return new \WP_Error( 'tutor_mcp_forbidden', __( 'Access Denied', 'tutor' ) );
 			}
-			foreach ( $shared as $course ) {
-				$courses[] = array(
-					'course_id'   => (int) $course->ID,
-					'status'      => $course->post_status,
-					'enrolled_at' => null,
-				);
+			$shared_course_ids = array_flip( array_map( 'intval', wp_list_pluck( $shared, 'ID' ) ) );
+			$enrolled          = EnrollmentModel::get_enrolled_data( $student_id );
+			if ( ! empty( $enrolled ) ) {
+				foreach ( $enrolled as $enrollment ) {
+					$course_id = (int) $enrollment->post_parent;
+					if ( ! isset( $shared_course_ids[ $course_id ] ) ) {
+						continue;
+					}
+					$courses[] = array(
+						'course_id'   => $course_id,
+						'status'      => $enrollment->post_status,
+						'enrolled_at' => $enrollment->post_date,
+					);
+				}
 			}
 		}
 
