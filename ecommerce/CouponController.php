@@ -190,13 +190,7 @@ class CouponController extends BaseController {
 		tutor_utils()->check_nonce();
 		tutor_utils()->check_current_user_capability();
 
-		$data = $this->get_allowed_fields( Input::sanitize_array( $_POST ), true );//phpcs:ignore --sanitized already
-
-		if ( $this->model::TYPE_AUTOMATIC === $data['coupon_type'] ) {
-			$data['coupon_code'] = time();
-		}
-
-		$result = $this->create_coupon_record( $data );
+		$result = $this->create_coupon_record( $_POST ); //phpcs:ignore WordPress.Security.NonceVerification.Missing -- sanitized in create_coupon_record
 		if ( is_wp_error( $result ) ) {
 			$this->send_error_response( $result );
 		}
@@ -212,11 +206,21 @@ class CouponController extends BaseController {
 	 *
 	 * @since 4.3.0
 	 *
-	 * @param array $data Sanitized coupon data. May include applies_to_items.
+	 * @param array $data Raw or sanitized coupon data. May include applies_to_items.
 	 *
 	 * @return int|\WP_Error New coupon id, or WP_Error carrying the response status and data.
 	 */
 	public function create_coupon_record( array $data ) {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return $this->error_response( tutor_utils()->error_message(), null, HttpHelper::STATUS_FORBIDDEN );
+		}
+
+		$data = $this->get_allowed_fields( Input::sanitize_array( $data ), true );
+
+		if ( $this->model::TYPE_AUTOMATIC === $data['coupon_type'] ) {
+			$data['coupon_code'] = time();
+		}
+
 		$validation = $this->validate( $data );
 		if ( ! $validation->success ) {
 			return $this->error_response( tutor_utils()->error_message( 'validation_error' ), $validation->errors );
@@ -263,7 +267,7 @@ class CouponController extends BaseController {
 		tutor_utils()->check_nonce();
 		tutor_utils()->check_current_user_capability();
 
-		$data = $this->get_allowed_fields( Input::sanitize_array( $_POST ), false );//phpcs:ignore --sanitized already
+		$data = $_POST; //phpcs:ignore WordPress.Security.NonceVerification.Missing -- sanitized in update_coupon_record
 
 		// The admin form clears the expiry when the field is left empty.
 		if ( ! isset( $data['expire_date_gmt'] ) ) {
@@ -290,11 +294,16 @@ class CouponController extends BaseController {
 	 * @since 4.3.0
 	 *
 	 * @param int   $coupon_id Coupon id.
-	 * @param array $data Sanitized coupon data. May include applies_to_items.
+	 * @param array $data Raw or sanitized coupon data. May include applies_to_items.
 	 *
 	 * @return int|\WP_Error Coupon id on success, or WP_Error carrying the response status and data.
 	 */
 	public function update_coupon_record( int $coupon_id, array $data ) {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return $this->error_response( tutor_utils()->error_message(), null, HttpHelper::STATUS_FORBIDDEN );
+		}
+
+		$data                   = $this->get_allowed_fields( Input::sanitize_array( $data ), false );
 		$data['coupon_id']      = $coupon_id;
 		$data['updated_at_gmt'] = current_time( 'mysql', true );
 

@@ -12,7 +12,6 @@ namespace Tutor\Mcp\Abilities;
 
 defined( 'ABSPATH' ) || exit;
 
-use Tutor\Helpers\QueryHelper;
 use Tutor\Models\QuizModel;
 use Tutor\Mcp\Support\AbilityFactory;
 use Tutor\Mcp\Support\Pagination;
@@ -306,165 +305,23 @@ class QuizAttemptAbilities {
 			return $deny;
 		}
 
-		$attempt_id      = absint( $input['attempt_id'] ?? 0 );
-		$review_statuses = isset( $input['review_statuses'] ) && is_array( $input['review_statuses'] )
-			? $input['review_statuses']
-			: array();
-		$manual_marks    = isset( $input['manual_marks'] ) && is_array( $input['manual_marks'] )
-			? $input['manual_marks']
-			: array();
-		$feedback        = array_key_exists( 'feedback', $input )
-			? wp_kses_post( (string) $input['feedback'] )
-			: null;
+		$attempt_id = absint( $input['attempt_id'] ?? 0 );
+		$reviewed   = ( new Quiz( false ) )->review_attempt(
+			$attempt_id,
+			isset( $input['review_statuses'] ) && is_array( $input['review_statuses'] ) ? $input['review_statuses'] : array(),
+			isset( $input['manual_marks'] ) && is_array( $input['manual_marks'] ) ? $input['manual_marks'] : array(),
+			array(),
+			array_key_exists( 'feedback', $input ) ? (string) $input['feedback'] : null
+		);
 
-		$attempt = tutor_utils()->get_attempt( $attempt_id );
-		if ( ! is_object( $attempt ) ) {
-			return new \WP_Error( 'tutor_mcp_not_found', __( 'Attempt not found.', 'tutor' ) );
-		}
-
-		$attempt_answers = QuizModel::get_quiz_answers_by_attempt_id( $attempt_id );
-		$answers_map     = array();
-		if ( is_array( $attempt_answers ) ) {
-			foreach ( $attempt_answers as $attempt_answer ) {
-				$question_id = (int) ( $attempt_answer->question_id ?? 0 );
-				if ( $question_id > 0 ) {
-					$answers_map[ $question_id ] = $attempt_answer;
-				}
-			}
-		}
-
-		$manual_types       = QuizModel::get_manual_review_types();
-		$has_review_updates = false;
-		$quiz               = ! empty( $review_statuses ) ? new Quiz( false ) : null;
-
-		foreach ( $review_statuses as $question_id => $mark_as ) {
-			$question_id = (int) $question_id;
-			$mark_as     = (string) $mark_as;
-			if ( ! in_array( $mark_as, array( 'correct', 'incorrect' ), true ) ) {
-				continue;
-			}
-
-			$attempt_answer = $answers_map[ $question_id ] ?? null;
-			if ( ! $attempt_answer ) {
-				continue;
-			}
-
-			$question_type = (string) ( $attempt_answer->question_type ?? '' );
-			if ( ! in_array( $question_type, $manual_types, true ) ) {
-				continue;
-			}
-
-			$target_is_correct = ( 'correct' === $mark_as ) ? QuizModel::ATTEMPT_ANSWER_CORRECT : QuizModel::ATTEMPT_ANSWER_INCORRECT;
-			$prev_is_correct   = null !== $attempt_answer->is_correct ? (int) $attempt_answer->is_correct : null;
-			if ( $prev_is_correct === $target_is_correct ) {
-				continue;
-			}
-
-			$reviewed = $quiz->apply_quiz_answer_review( $attempt_id, $attempt_answer, $mark_as );
-			if ( ! is_array( $reviewed ) ) {
-				continue;
-			}
-
-			$attempt_answer->is_correct = $target_is_correct;
-			$has_review_updates         = true;
-		}
-
-		$has_manual_mark_updates = false;
-		foreach ( $manual_marks as $question_id => $mark ) {
-			if ( '' === $mark || null === $mark || ! is_numeric( $mark ) ) {
-				continue;
-			}
-
-			$question_id    = (int) $question_id;
-			$attempt_answer = $answers_map[ $question_id ] ?? null;
-			if ( ! $attempt_answer ) {
-				continue;
-			}
-
-			$question_type = (string) ( $attempt_answer->question_type ?? '' );
-			if ( ! in_array( $question_type, $manual_types, true ) ) {
-				continue;
-			}
-
-			$question_mark = (float) ( $attempt_answer->question_mark ?? 0.0 );
-			if ( $question_mark <= 0.0 ) {
-				$question      = QuizModel::get_quiz_question_by_id( $question_id );
-				$question_mark = (float) ( $question->question_mark ?? 0.0 );
-			}
-
-			$new_mark       = min( max( 0, (float) $mark ), $question_mark );
-			$answer_updated = QueryHelper::update(
-				'tutor_quiz_attempt_answers',
-				array(
-					'achieved_mark' => $new_mark,
-					'is_correct'    => QuizModel::ATTEMPT_ANSWER_MANUAL_GRADED,
-				),
-				array( 'attempt_answer_id' => (int) $attempt_answer->attempt_answer_id )
-			);
-
-			if ( false !== $answer_updated ) {
-				$has_manual_mark_updates = true;
-			}
-		}
-
-		$updated = $has_review_updates || $has_manual_mark_updates;
-
-		if ( $updated ) {
-			$stats = QuizModel::get_attempt_answers_stats( $attempt_id );
-			QueryHelper::update(
-				'tutor_quiz_attempts',
-				array(
-					'earned_marks'         => (float) $stats->total_earned_marks,
-					'is_manually_reviewed' => 1,
-					'manually_reviewed_at' => gmdate( 'Y-m-d H:i:s', tutor_time() ),
-					'attempt_status'       => QuizModel::ATTEMPT_ENDED,
-				),
-				array( 'attempt_id' => $attempt_id )
-			);
-			QuizModel::update_attempt_result( $attempt_id );
-
-			do_action( 'tutor_quiz/attempt/submitted/feedback', $attempt_id );
-			do_action( 'tutor_quiz/attempt/graded', $attempt_id );
-		}
-
-		$feedback_updated = false;
-		if ( null !== $feedback ) {
-			$feedback_updated = $this->save_instructor_feedback( $attempt_id, $feedback );
-			if ( $feedback_updated && ! $updated ) {
-				do_action( 'tutor_quiz/attempt/submitted/feedback', $attempt_id );
-				do_action( 'tutor_quiz/attempt/graded', $attempt_id );
-			}
+		if ( is_wp_error( $reviewed ) ) {
+			return $reviewed;
 		}
 
 		return array(
 			'attempt_id' => $attempt_id,
-			'reviewed'   => $updated || $feedback_updated,
+			'reviewed'   => $reviewed,
 		);
-	}
-
-	/**
-	 * Store instructor feedback in attempt_info.
-	 *
-	 * @since 4.3.0
-	 *
-	 * @param int    $attempt_id Attempt ID.
-	 * @param string $feedback   Feedback text.
-	 * @return bool
-	 */
-	private function save_instructor_feedback( int $attempt_id, string $feedback ): bool {
-		$attempt_details = Quiz::attempt_details( $attempt_id );
-		if ( ! $attempt_details || empty( $attempt_details->attempt_info ) ) {
-			return false;
-		}
-
-		$attempt_info = maybe_unserialize( $attempt_details->attempt_info );
-		if ( ! is_array( $attempt_info ) ) {
-			return false;
-		}
-
-		$attempt_info['instructor_feedback'] = $feedback;
-
-		return (bool) Quiz::update_attempt_info( $attempt_id, maybe_serialize( $attempt_info ) );
 	}
 
 	/**

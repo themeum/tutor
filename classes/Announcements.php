@@ -218,36 +218,50 @@ class Announcements {
 	 *
 	 * @since 4.3.0
 	 *
-	 * @param int    $course_id       Course post ID.
-	 * @param string $title           Announcement title.
-	 * @param string $content         Announcement content/summary.
-	 * @param int    $announcement_id Optional. Announcement post ID for updates. Default 0.
-	 * @param bool   $notify          Optional. Whether to fire `tutor_announcements/after/save`. Default true.
-	 * @param string $action_type     Optional. Action type passed to the hook ('create'|'update'). Defaults based on $announcement_id.
-	 * @param int    $user_id         Optional. User ID performing the action (defaults to current user).
+	 * @param int         $course_id       Course post ID (resolved from $announcement_id when 0 on update).
+	 * @param string|null $title           Announcement title (null keeps existing title on update).
+	 * @param string|null $content         Announcement content/summary (null keeps existing on update).
+	 * @param int         $announcement_id Optional. Announcement post ID for updates. Default 0.
+	 * @param bool        $notify          Optional. Whether to fire `tutor_announcements/after/save`. Default true.
+	 * @param string      $action_type     Optional. Action type passed to the hook ('create'|'update'). Defaults based on $announcement_id.
+	 * @param int         $user_id         Optional. User ID performing the action (defaults to current user).
 	 * @return int|\WP_Error Saved announcement post ID on success, WP_Error on failure.
 	 */
 	public static function save_announcement(
 		int $course_id,
-		string $title,
-		string $content,
+		?string $title = null,
+		?string $content = null,
 		int $announcement_id = 0,
 		bool $notify = true,
-		string $action_type = '',
+		?string $action_type = '',
 		int $user_id = 0
 	) {
-		$user_id = tutor_utils()->get_user_id( $user_id );
+		$user_id           = tutor_utils()->get_user_id( $user_id );
+		$announcement_post = null;
+
+		if ( $announcement_id > 0 ) {
+			$announcement_post = get_post( $announcement_id );
+			if ( ! $announcement_post || tutor()->announcement_post_type !== $announcement_post->post_type || ! tutor_utils()->can_user_manage( 'announcement', $announcement_id, $user_id ) ) {
+				return new \WP_Error( 'forbidden', tutor_utils()->error_message() );
+			}
+			if ( ! $course_id ) {
+				$course_id = (int) $announcement_post->post_parent;
+			}
+			if ( (int) $announcement_post->post_parent !== $course_id ) {
+				return new \WP_Error( 'forbidden', tutor_utils()->error_message() );
+			}
+		}
 
 		if ( ! tutor_utils()->can_user_manage( 'course', $course_id, $user_id ) ) {
 			return new \WP_Error( 'forbidden', __( 'Access Denied', 'tutor' ) );
 		}
 
-		if ( $announcement_id ) {
-			$announcement_post = get_post( $announcement_id );
-			if ( ! $announcement_post || tutor()->announcement_post_type !== $announcement_post->post_type || wp_get_post_parent_id( $announcement_post ) !== $course_id || ! tutor_utils()->can_user_manage( 'announcement', $announcement_id, $user_id ) ) {
-				return new \WP_Error( 'forbidden', tutor_utils()->error_message() );
-			}
+		if ( $course_id > 0 && tutor()->course_post_type !== get_post_type( $course_id ) ) {
+			return new \WP_Error( 'not_found', __( 'Course not found.', 'tutor' ) );
 		}
+
+		$title   = null !== $title ? sanitize_text_field( $title ) : ( $announcement_post ? (string) $announcement_post->post_title : '' );
+		$content = null !== $content ? wp_kses_post( $content ) : ( $announcement_post ? (string) $announcement_post->post_content : '' );
 
 		$errors = array();
 		if ( empty( $course_id ) ) {
@@ -292,7 +306,7 @@ class Announcements {
 
 		if ( $notify ) {
 			$announcement = get_post( $post_id );
-			$hook_action  = '' !== $action_type ? $action_type : ( $announcement_id ? 'update' : 'create' );
+			$hook_action  = '' !== (string) $action_type ? (string) $action_type : ( $announcement_id ? 'update' : 'create' );
 
 			/**
 			 * Fires after an announcement is created or updated.

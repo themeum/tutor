@@ -1599,9 +1599,39 @@ class Quiz {
 	 *
 	 * @return void
 	 */
-	private function review_quiz_answers_bulk( int $attempt_id, array $review_statuses, array $manual_marks = array(), array $question_feedback = array(), $feedback = null ) {
+	/**
+	 * Review quiz attempt answers, manual marks, per-question feedback, and instructor feedback.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param int         $attempt_id        Attempt ID.
+	 * @param array       $review_statuses   Map of question_id => 'correct'|'incorrect'.
+	 * @param array       $manual_marks      Optional. Map of question_id => numeric mark. Default empty array.
+	 * @param array       $question_feedback Optional. Map of question_id => feedback string. Default empty array.
+	 * @param string|null $feedback          Optional. Overall instructor feedback (null skips updating). Default null.
+	 * @return bool|\WP_Error True when changes were saved, false when no changes applied, WP_Error on failure.
+	 */
+	public function review_attempt(
+		int $attempt_id,
+		array $review_statuses = array(),
+		array $manual_marks = array(),
+		array $question_feedback = array(),
+		?string $feedback = null
+	) {
 		if ( ! tutor_utils()->can_user_manage( 'attempt', $attempt_id ) ) {
-			$this->response_fail( __( 'Access Denied', 'tutor' ), 403 );
+			return new \WP_Error(
+				'forbidden',
+				__( 'Access Denied', 'tutor' ),
+				array( 'status' => HttpHelper::STATUS_FORBIDDEN )
+			);
+		}
+
+		if ( ! is_object( tutor_utils()->get_attempt( $attempt_id ) ) ) {
+			return new \WP_Error(
+				'not_found',
+				__( 'Attempt not found.', 'tutor' ),
+				array( 'status' => HttpHelper::STATUS_NOT_FOUND )
+			);
 		}
 
 		$has_review_updates     = false;
@@ -1658,17 +1688,42 @@ class Quiz {
 
 		$feedback_updated = false;
 		if ( null !== $feedback ) {
-			$feedback_updated = $this->save_instructor_feedback( $attempt_id, $feedback );
+			$feedback_updated = $this->save_instructor_feedback( $attempt_id, wp_kses_post( $feedback ) );
 		}
 
 		if ( ! $has_review_updates && empty( $manual_marks ) && empty( $question_feedback ) && ! $feedback_updated ) {
-			$this->response_fail( __( 'No changes to update', 'tutor' ) );
+			return false;
 		}
 
 		/**
 		 * Fire after instructor clicks Submit — graded email + on-site/push notifications.
 		 */
 		$this->notify_quiz_attempt_graded( $attempt_id );
+
+		return true;
+	}
+
+	/**
+	 * Review quiz answers in bulk (AJAX wrapper).
+	 *
+	 * @param int         $attempt_id        Attempt ID.
+	 * @param array       $review_statuses   Review statuses.
+	 * @param array       $manual_marks      Manual marks.
+	 * @param array       $question_feedback Question feedback.
+	 * @param string|null $feedback          Overall feedback.
+	 * @return void
+	 */
+	private function review_quiz_answers_bulk( int $attempt_id, array $review_statuses, array $manual_marks = array(), array $question_feedback = array(), $feedback = null ) {
+		$result = $this->review_attempt( $attempt_id, $review_statuses, $manual_marks, $question_feedback, null !== $feedback ? (string) $feedback : null );
+		if ( is_wp_error( $result ) ) {
+			$data   = $result->get_error_data();
+			$status = is_array( $data ) && isset( $data['status'] ) ? (int) $data['status'] : HttpHelper::STATUS_BAD_REQUEST;
+			$this->response_fail( $result->get_error_message(), $status );
+		}
+
+		if ( ! $result ) {
+			$this->response_fail( __( 'No changes to update', 'tutor' ) );
+		}
 
 		$this->response_success( __( 'Review updated successfully', 'tutor' ) );
 	}
@@ -2179,7 +2234,7 @@ class Quiz {
 			);
 		}
 
-		$post = get_post( $quiz_id );
+		$post = $quiz_id > 0 ? get_post( $quiz_id ) : null;
 		if ( ! $post || 'tutor_quiz' !== $post->post_type ) {
 			return new \WP_Error(
 				'invalid_quiz',

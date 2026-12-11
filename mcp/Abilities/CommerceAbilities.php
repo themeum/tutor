@@ -462,19 +462,18 @@ class CommerceAbilities {
 			return $gate;
 		}
 
-		$code = sanitize_text_field( (string) ( $input['coupon_code'] ?? '' ) );
-		$data = array(
-			'coupon_code'     => $code,
-			'coupon_title'    => sanitize_text_field( (string) ( $input['coupon_title'] ?? $code ) ),
-			'coupon_type'     => CouponModel::TYPE_CODE,
-			'coupon_status'   => CouponModel::STATUS_ACTIVE,
-			'discount_type'   => sanitize_text_field( (string) ( $input['discount_type'] ?? '' ) ),
-			'discount_amount' => isset( $input['discount_amount'] ) ? (float) $input['discount_amount'] : '',
-			'applies_to'      => sanitize_text_field( (string) ( $input['applies_to'] ?? CouponModel::APPLIES_TO_ALL_COURSES ) ),
-			'start_date_gmt'  => sanitize_text_field( (string) ( $input['start_date_gmt'] ?? current_time( 'mysql', true ) ) ),
+		$data = array_merge(
+			array(
+				'coupon_title'   => $input['coupon_code'] ?? '',
+				'coupon_type'    => CouponModel::TYPE_CODE,
+				'coupon_status'  => CouponModel::STATUS_ACTIVE,
+				'applies_to'     => CouponModel::APPLIES_TO_ALL_COURSES,
+				'start_date_gmt' => current_time( 'mysql', true ),
+			),
+			$input
 		);
-		if ( ! empty( $input['expire_date_gmt'] ) ) {
-			$data['expire_date_gmt'] = sanitize_text_field( (string) $input['expire_date_gmt'] );
+		if ( empty( $data['expire_date_gmt'] ) ) {
+			unset( $data['expire_date_gmt'] );
 		}
 
 		$coupon_id = ( new CouponController( false ) )->create_coupon_record( $data );
@@ -484,7 +483,7 @@ class CommerceAbilities {
 
 		return array(
 			'coupon_id'   => $coupon_id,
-			'coupon_code' => $code,
+			'coupon_code' => sanitize_text_field( (string) ( $data['coupon_code'] ?? '' ) ),
 		);
 	}
 
@@ -507,18 +506,7 @@ class CommerceAbilities {
 			return $gate;
 		}
 
-		$coupon_id = absint( $input['coupon_id'] ?? 0 );
-		$data      = array();
-		foreach ( array( 'coupon_title', 'discount_type', 'coupon_status', 'expire_date_gmt' ) as $field ) {
-			if ( isset( $input[ $field ] ) ) {
-				$data[ $field ] = sanitize_text_field( (string) $input[ $field ] );
-			}
-		}
-		if ( isset( $input['discount_amount'] ) ) {
-			$data['discount_amount'] = (float) $input['discount_amount'];
-		}
-
-		$result = ( new CouponController( false ) )->update_coupon_record( $coupon_id, $data );
+		$result = ( new CouponController( false ) )->update_coupon_record( absint( $input['coupon_id'] ?? 0 ), $input );
 		if ( is_wp_error( $result ) ) {
 			return $result;
 		}

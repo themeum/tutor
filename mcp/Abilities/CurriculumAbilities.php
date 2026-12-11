@@ -561,37 +561,19 @@ class CurriculumAbilities {
 			return $deny;
 		}
 
-		$topic_id  = absint( $input['topic_id'] ?? 0 );
-		$course_id = absint( $input['course_id'] ?? 0 );
-		if ( $topic_id ) {
-			$course_id = (int) tutor_utils()->get_course_id_by( 'topic', $topic_id );
-		}
-
-		$title   = array_key_exists( 'title', $input )
-			? sanitize_text_field( (string) $input['title'] )
-			: ( $topic_id ? (string) get_the_title( $topic_id ) : '' );
-		$summary = array_key_exists( 'summary', $input )
-			? wp_kses_post( (string) $input['summary'] )
-			: ( $topic_id ? (string) get_post_field( 'post_content', $topic_id ) : '' );
-
-		if ( tutor()->course_post_type !== get_post_type( $course_id ) ) {
-			return new \WP_Error( 'tutor_mcp_not_found', __( 'Course not found.', 'tutor' ) );
-		}
-		if ( '' === $title ) {
-			return new \WP_Error( 'tutor_mcp_invalid', __( 'Topic title is required!', 'tutor' ) );
-		}
-
-		$saved_id = Course::save_topic( $course_id, $title, $summary, $topic_id );
+		$saved_id = Course::save_topic(
+			absint( $input['course_id'] ?? 0 ),
+			array_key_exists( 'title', $input ) ? (string) $input['title'] : null,
+			array_key_exists( 'summary', $input ) ? (string) $input['summary'] : null,
+			absint( $input['topic_id'] ?? 0 )
+		);
 		if ( is_wp_error( $saved_id ) ) {
-			if ( 'forbidden' === $saved_id->get_error_code() ) {
-				return new \WP_Error( 'tutor_mcp_forbidden', $saved_id->get_error_message() );
-			}
 			return $saved_id;
 		}
 
 		return array(
-			'id'        => (int) $saved_id,
-			'course_id' => $course_id,
+			'id'        => $saved_id,
+			'course_id' => (int) wp_get_post_parent_id( $saved_id ),
 		);
 	}
 
@@ -633,41 +615,19 @@ class CurriculumAbilities {
 			return $deny;
 		}
 
-		$lesson_id = absint( $input['lesson_id'] ?? 0 );
-		$topic_id  = absint( $input['topic_id'] ?? 0 );
-		if ( $lesson_id && ! $topic_id ) {
-			$topic_id = (int) wp_get_post_parent_id( $lesson_id );
-		}
-
-		if ( ! $topic_id || tutor()->topics_post_type !== get_post_type( $topic_id ) ) {
-			return new \WP_Error( 'tutor_mcp_forbidden', tutor_utils()->error_message() );
-		}
-		if ( $lesson_id && tutor()->lesson_post_type !== get_post_type( $lesson_id ) ) {
-			return new \WP_Error( 'tutor_mcp_forbidden', tutor_utils()->error_message() );
-		}
-
-		$title   = array_key_exists( 'title', $input )
-			? sanitize_text_field( (string) $input['title'] )
-			: ( $lesson_id ? (string) get_the_title( $lesson_id ) : '' );
-		$content = array_key_exists( 'content', $input )
-			? wp_kses_post( (string) $input['content'] )
-			: ( $lesson_id ? (string) get_post_field( 'post_content', $lesson_id ) : '' );
-
-		if ( '' === $title ) {
-			return new \WP_Error( 'tutor_mcp_invalid', __( 'Lesson title is required!', 'tutor' ) );
-		}
-
-		$saved_id = Lesson::save_lesson( $topic_id, $title, $content, $lesson_id );
+		$saved_id = Lesson::save_lesson(
+			absint( $input['topic_id'] ?? 0 ),
+			array_key_exists( 'title', $input ) ? (string) $input['title'] : null,
+			array_key_exists( 'content', $input ) ? (string) $input['content'] : null,
+			absint( $input['lesson_id'] ?? 0 )
+		);
 		if ( is_wp_error( $saved_id ) ) {
-			if ( in_array( $saved_id->get_error_code(), array( 'invalid_topic', 'forbidden' ), true ) ) {
-				return new \WP_Error( 'tutor_mcp_forbidden', $saved_id->get_error_message() );
-			}
 			return $saved_id;
 		}
 
 		return array(
-			'id'       => (int) $saved_id,
-			'topic_id' => $topic_id,
+			'id'       => $saved_id,
+			'topic_id' => (int) wp_get_post_parent_id( $saved_id ),
 		);
 	}
 
@@ -907,11 +867,7 @@ class CurriculumAbilities {
 		}
 
 		$topic_id = absint( $input['topic_id'] ?? 0 );
-		if ( ! $topic_id || tutor()->topics_post_type !== get_post_type( $topic_id ) ) {
-			return new \WP_Error( 'tutor_mcp_not_found', __( 'Topic not found.', 'tutor' ) );
-		}
-
-		$result = Course::delete_topic( $topic_id );
+		$result   = Course::delete_topic( $topic_id );
 		if ( is_wp_error( $result ) ) {
 			return $result;
 		}
@@ -1239,11 +1195,7 @@ class CurriculumAbilities {
 		}
 
 		$quiz_id = absint( $input['quiz_id'] ?? 0 );
-		if ( ! $quiz_id || tutor()->quiz_post_type !== get_post_type( $quiz_id ) ) {
-			return new \WP_Error( 'tutor_mcp_not_found', __( 'Quiz not found.', 'tutor' ) );
-		}
-
-		$result = Quiz::delete_quiz( $quiz_id );
+		$result  = Quiz::delete_quiz( $quiz_id );
 		if ( is_wp_error( $result ) ) {
 			return $result;
 		}

@@ -505,61 +505,19 @@ class EngagementAbilities {
 			return $deny;
 		}
 
-		$existing = null;
-		if ( $announcement_id ) {
-			$existing = $this->resolve_announcement( $announcement_id );
-			if ( is_wp_error( $existing ) ) {
-				return $existing;
-			}
-		}
-
-		$course_id = absint( $input['course_id'] ?? 0 );
-		if ( ! $course_id && $existing ) {
-			$course_id = (int) $existing->post_parent;
-		}
-
-		if ( tutor()->course_post_type !== get_post_type( $course_id ) ) {
-			return new \WP_Error( 'tutor_mcp_not_found', __( 'Course not found.', 'tutor' ) );
-		}
-
-		$title   = array_key_exists( 'title', $input )
-			? sanitize_text_field( (string) $input['title'] )
-			: ( $existing ? (string) $existing->post_title : '' );
-		$content = array_key_exists( 'content', $input )
-			? wp_kses_post( (string) $input['content'] )
-			: ( $existing ? (string) $existing->post_content : '' );
-
-		if ( '' === $title ) {
-			return new \WP_Error( 'tutor_mcp_invalid', __( 'Announcement title required', 'tutor' ) );
-		}
-		if ( '' === $content ) {
-			return new \WP_Error( 'tutor_mcp_invalid', __( 'Announcement summary required', 'tutor' ) );
-		}
-
-		$action_type = $announcement_id ? 'update' : 'create';
-		$post_id     = Announcements::save_announcement(
-			$course_id,
-			$title,
-			$content,
+		$post_id = Announcements::save_announcement(
+			absint( $input['course_id'] ?? 0 ),
+			array_key_exists( 'title', $input ) ? (string) $input['title'] : null,
+			array_key_exists( 'content', $input ) ? (string) $input['content'] : null,
 			$announcement_id,
-			! empty( $input['notify_students'] ),
-			$action_type
+			! empty( $input['notify_students'] )
 		);
 
 		if ( is_wp_error( $post_id ) ) {
-			if ( 'forbidden' === $post_id->get_error_code() ) {
-				return new \WP_Error( 'tutor_mcp_forbidden', $post_id->get_error_message() );
-			}
 			return $post_id;
 		}
 
-		$announcement = get_post( $post_id );
-
-		if ( ! $announcement instanceof \WP_Post ) {
-			return new \WP_Error( 'tutor_mcp_save_failed', __( 'Something Went Wrong!', 'tutor' ) );
-		}
-
-		return $this->format_announcement( $announcement );
+		return $this->format_announcement( get_post( $post_id ) );
 	}
 
 	/**

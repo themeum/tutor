@@ -2154,26 +2154,30 @@ class Course extends Tutor_Base {
 	 *
 	 * @since 4.3.0
 	 *
-	 * @param int    $course_id Course post ID.
-	 * @param string $title     Topic title.
-	 * @param string $summary   Optional. Topic summary/content. Default ''.
-	 * @param int    $topic_id  Optional. Topic post ID for updates. Default 0.
-	 * @param int    $user_id   Optional. User ID performing the action (defaults to current user).
+	 * @param int         $course_id Course post ID (resolved from $topic_id when 0 on update).
+	 * @param string|null $title     Topic title (null keeps existing title on update).
+	 * @param string|null $summary   Optional. Topic summary/content (null keeps existing on update). Default ''.
+	 * @param int         $topic_id  Optional. Topic post ID for updates. Default 0.
+	 * @param int         $user_id   Optional. User ID performing the action (defaults to current user).
 	 * @return int|\WP_Error Saved topic post ID on success, WP_Error on failure.
 	 */
-	public static function save_topic( int $course_id, string $title, string $summary = '', int $topic_id = 0, int $user_id = 0 ) {
-		if ( '' === $title ) {
-			return new \WP_Error(
-				'invalid_topic_title',
-				__( 'Topic title is required!', 'tutor' ),
-				array(
-					'status' => HttpHelper::STATUS_UNPROCESSABLE_ENTITY,
-					'errors' => array( 'topic_title' => __( 'Topic title is required!', 'tutor' ) ),
-				)
-			);
-		}
+	public static function save_topic( int $course_id, ?string $title = null, ?string $summary = '', int $topic_id = 0, int $user_id = 0 ) {
+		$user_id        = tutor_utils()->get_user_id( $user_id );
+		$existing_topic = null;
 
-		$user_id = tutor_utils()->get_user_id( $user_id );
+		if ( $topic_id > 0 ) {
+			$existing_topic = get_post( $topic_id );
+			if ( ! $existing_topic || tutor()->topics_post_type !== $existing_topic->post_type ) {
+				return new \WP_Error(
+					'forbidden',
+					__( 'Access Denied', 'tutor' ),
+					array( 'status' => HttpHelper::STATUS_FORBIDDEN )
+				);
+			}
+			if ( ! $course_id ) {
+				$course_id = (int) $existing_topic->post_parent;
+			}
+		}
 
 		if ( ! tutor_utils()->can_user_manage( 'course', $course_id, $user_id ) || ( $topic_id && ! tutor_utils()->can_user_manage( 'topic', $topic_id, $user_id ) ) ) {
 			return new \WP_Error(
@@ -2183,15 +2187,34 @@ class Course extends Tutor_Base {
 			);
 		}
 
-		if ( $topic_id ) {
-			$existing_topic = get_post( $topic_id );
-			if ( ! $existing_topic || tutor()->topics_post_type !== $existing_topic->post_type || (int) $existing_topic->post_parent !== $course_id ) {
-				return new \WP_Error(
-					'forbidden',
-					__( 'Access Denied', 'tutor' ),
-					array( 'status' => HttpHelper::STATUS_FORBIDDEN )
-				);
-			}
+		if ( $existing_topic && (int) $existing_topic->post_parent !== $course_id ) {
+			return new \WP_Error(
+				'forbidden',
+				__( 'Access Denied', 'tutor' ),
+				array( 'status' => HttpHelper::STATUS_FORBIDDEN )
+			);
+		}
+
+		if ( ! $course_id || tutor()->course_post_type !== get_post_type( $course_id ) ) {
+			return new \WP_Error(
+				'not_found',
+				__( 'Course not found.', 'tutor' ),
+				array( 'status' => HttpHelper::STATUS_NOT_FOUND )
+			);
+		}
+
+		$title   = null !== $title ? sanitize_text_field( $title ) : ( $existing_topic ? (string) $existing_topic->post_title : '' );
+		$summary = null !== $summary ? wp_kses_post( $summary ) : ( $existing_topic ? (string) $existing_topic->post_content : '' );
+
+		if ( '' === $title ) {
+			return new \WP_Error(
+				'invalid_topic_title',
+				__( 'Topic title is required!', 'tutor' ),
+				array(
+					'status' => HttpHelper::STATUS_UNPROCESSABLE_ENTITY,
+					'errors' => array( 'topic_title' => __( 'Topic title is required!', 'tutor' ) ),
+				)
+			);
 		}
 
 		$next_topic_order_id = tutor_utils()->get_next_topic_order_id( $course_id, $topic_id );

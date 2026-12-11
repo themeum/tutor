@@ -425,17 +425,33 @@ class Lesson extends Tutor_Base {
 	 *
 	 * @since 4.3.0
 	 *
-	 * @param int    $topic_id  Topic post ID.
-	 * @param string $title     Lesson title.
-	 * @param string $content   Optional. Lesson content. Default ''.
-	 * @param int    $lesson_id Optional. Lesson post ID for updates. Default 0.
-	 * @param int    $user_id   Optional. User ID performing the action (defaults to current user).
+	 * @param int         $topic_id  Topic post ID (resolved from $lesson_id when 0 on update).
+	 * @param string|null $title     Lesson title (null keeps existing title on update).
+	 * @param string|null $content   Optional. Lesson content (null keeps existing on update). Default ''.
+	 * @param int         $lesson_id Optional. Lesson post ID for updates. Default 0.
+	 * @param int         $user_id   Optional. User ID performing the action (defaults to current user).
 	 * @return int|\WP_Error Saved lesson post ID on success, WP_Error on failure.
 	 */
-	public static function save_lesson( int $topic_id, string $title, string $content = '', int $lesson_id = 0, int $user_id = 0 ) {
-		$user_id = tutor_utils()->get_user_id( $user_id );
+	public static function save_lesson( int $topic_id, ?string $title = null, ?string $content = '', int $lesson_id = 0, int $user_id = 0 ) {
+		$user_id         = tutor_utils()->get_user_id( $user_id );
+		$is_update       = $lesson_id > 0;
+		$existing_lesson = null;
 
-		if ( ! $topic_id || ! tutor_utils()->can_user_manage( 'topic', $topic_id, $user_id ) ) {
+		if ( $is_update ) {
+			$existing_lesson = get_post( $lesson_id );
+			if ( ! $existing_lesson || tutor()->lesson_post_type !== $existing_lesson->post_type ) {
+				return new \WP_Error(
+					'forbidden',
+					tutor_utils()->error_message(),
+					array( 'status' => HttpHelper::STATUS_FORBIDDEN )
+				);
+			}
+			if ( ! $topic_id ) {
+				$topic_id = (int) $existing_lesson->post_parent;
+			}
+		}
+
+		if ( ! $topic_id || tutor()->topics_post_type !== get_post_type( $topic_id ) || ! tutor_utils()->can_user_manage( 'topic', $topic_id, $user_id ) ) {
 			return new \WP_Error(
 				'invalid_topic',
 				tutor_utils()->error_message(),
@@ -443,7 +459,24 @@ class Lesson extends Tutor_Base {
 			);
 		}
 
-		$is_update = $lesson_id > 0;
+		if ( $is_update && ! tutor_utils()->can_user_manage( 'lesson', $lesson_id, $user_id ) ) {
+			return new \WP_Error(
+				'forbidden',
+				tutor_utils()->error_message(),
+				array( 'status' => HttpHelper::STATUS_FORBIDDEN )
+			);
+		}
+
+		$title   = null !== $title ? sanitize_text_field( $title ) : ( $existing_lesson ? (string) $existing_lesson->post_title : '' );
+		$content = null !== $content ? wp_kses_post( $content ) : ( $existing_lesson ? (string) $existing_lesson->post_content : '' );
+
+		if ( '' === $title ) {
+			return new \WP_Error(
+				'invalid_lesson_title',
+				__( 'Lesson title is required!', 'tutor' ),
+				array( 'status' => HttpHelper::STATUS_UNPROCESSABLE_ENTITY )
+			);
+		}
 
 		$lesson_data = array(
 			'post_type'      => tutor()->lesson_post_type,
@@ -476,14 +509,6 @@ class Lesson extends Tutor_Base {
 		}
 
 		$lesson_data['ID'] = $lesson_id;
-
-		if ( ! tutor_utils()->can_user_manage( 'lesson', $lesson_id, $user_id ) ) {
-			return new \WP_Error(
-				'forbidden',
-				tutor_utils()->error_message(),
-				array( 'status' => HttpHelper::STATUS_FORBIDDEN )
-			);
-		}
 
 		do_action( 'tutor/lesson_update/before', $lesson_id );
 		$saved_id = wp_update_post( $lesson_data, true );
