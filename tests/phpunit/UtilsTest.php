@@ -125,4 +125,50 @@ class UtilsTest extends \WP_UnitTestCase {
 		$this->assertEquals( 'banana', tutor_utils()->avalue_dot( 'b', $obj ) );
 		$this->assertEquals( false, tutor_utils()->avalue_dot( 'c', $obj ) );
 	}
+
+	/**
+	 * Test get_course_id_by validates comment_type for qa_question and review.
+	 *
+	 * @return void
+	 */
+	public function test_get_course_id_by_comment_type() {
+		$course_id = $this->factory()->post->create(
+			array(
+				'post_type'   => tutor()->course_post_type,
+				'post_status' => 'publish',
+			)
+		);
+
+		$qa_comment_id = wp_insert_comment(
+			array(
+				'comment_post_ID' => $course_id,
+				'comment_type'    => \TUTOR\Q_And_A::COMMENT_TYPE,
+				'comment_content' => 'Test Q&A question',
+			)
+		);
+
+		$review_comment_id = wp_insert_comment(
+			array(
+				'comment_post_ID' => $course_id,
+				'comment_type'    => \TUTOR\Reviews::COURSE_RATING,
+				'comment_content' => 'Test review',
+			)
+		);
+
+		$regular_comment_id = wp_insert_comment(
+			array(
+				'comment_post_ID' => $course_id,
+				'comment_type'    => 'comment',
+				'comment_content' => 'Regular comment',
+			)
+		);
+
+		$this->assertEquals( $course_id, tutor_utils()->get_course_id_by( 'qa_question', $qa_comment_id ) );
+		$this->assertFalse( tutor_utils()->get_course_id_by( 'qa_question', $review_comment_id ) );
+		$this->assertFalse( tutor_utils()->get_course_id_by( 'qa_question', $regular_comment_id ) );
+
+		$this->assertEquals( $course_id, tutor_utils()->get_course_id_by( 'review', $review_comment_id ) );
+		$this->assertFalse( tutor_utils()->get_course_id_by( 'review', $qa_comment_id ) );
+		$this->assertFalse( tutor_utils()->get_course_id_by( 'review', $regular_comment_id ) );
+	}
 }
