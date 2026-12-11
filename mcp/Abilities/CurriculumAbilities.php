@@ -687,8 +687,17 @@ class CurriculumAbilities {
 
 		$raw_existing    = $quiz_id ? get_post_meta( $quiz_id, Quiz::META_QUIZ_OPTION, true ) : array();
 		$existing_option = is_array( $raw_existing ) ? $raw_existing : array();
-		$quiz_option     = isset( $input['quiz_option'] ) && is_array( $input['quiz_option'] )
-			? array_replace_recursive( $existing_option, $input['quiz_option'] )
+		$submitted_opt   = isset( $input['quiz_option'] ) && is_array( $input['quiz_option'] )
+			? $input['quiz_option']
+			: array();
+
+		$grading_error = $this->validate_quiz_grading_options( $submitted_opt, $existing_option );
+		if ( is_wp_error( $grading_error ) ) {
+			return $grading_error;
+		}
+
+		$quiz_option = count( $submitted_opt )
+			? array_replace_recursive( $existing_option, $submitted_opt )
 			: $existing_option;
 
 		$questions = $this->normalize_quiz_questions(
@@ -740,6 +749,100 @@ class CurriculumAbilities {
 			'id'       => $saved_quiz_id,
 			'topic_id' => $topic_id,
 		);
+	}
+
+	/**
+	 * Validate and normalize per-quiz partial/negative marking options.
+	 *
+	 * Prevents silent dropping when global Tutor LMS settings are disabled and
+	 * validates values when enabled.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param array $submitted_opt   Submitted quiz_option array (normalized in place).
+	 * @param array $existing_option Existing stored quiz_option array.
+	 * @return true|\WP_Error
+	 */
+	private function validate_quiz_grading_options( array &$submitted_opt, array $existing_option ) {
+		if ( array_key_exists( 'enable_partial_marking', $submitted_opt ) ) {
+			$val = $submitted_opt['enable_partial_marking'];
+			if ( is_bool( $val ) ) {
+				$val = $val ? '1' : '0';
+			} else {
+				$val = (string) $val;
+			}
+			if ( ! in_array( $val, array( '0', '1' ), true ) ) {
+				return new \WP_Error( 'tutor_mcp_invalid', __( 'Invalid enable_partial_marking value. Expected "0" or "1".', 'tutor' ) );
+			}
+			$submitted_opt['enable_partial_marking'] = $val;
+
+			$stored_partial = (string) ( $existing_option['enable_partial_marking'] ?? '0' );
+			if ( $val !== $stored_partial && 'on' !== tutor_utils()->get_option( 'enable_quiz_partial_marking' ) ) {
+				return new \WP_Error(
+					'tutor_mcp_feature_disabled',
+					__( 'Partial marking is disabled globally. Enable "Partial Marking" in Tutor LMS Settings > Course > Quiz to configure it per quiz.', 'tutor' )
+				);
+			}
+		}
+
+		$has_negative_keys = array_key_exists( 'enable_negative_marking', $submitted_opt )
+			|| array_key_exists( 'negative_mark_type', $submitted_opt )
+			|| array_key_exists( 'negative_mark_value', $submitted_opt );
+
+		if ( ! $has_negative_keys ) {
+			return true;
+		}
+
+		if ( array_key_exists( 'enable_negative_marking', $submitted_opt ) ) {
+			$val = $submitted_opt['enable_negative_marking'];
+			if ( is_bool( $val ) ) {
+				$val = $val ? '1' : '0';
+			} else {
+				$val = (string) $val;
+			}
+			if ( ! in_array( $val, array( '0', '1' ), true ) ) {
+				return new \WP_Error( 'tutor_mcp_invalid', __( 'Invalid enable_negative_marking value. Expected "0" or "1".', 'tutor' ) );
+			}
+			$submitted_opt['enable_negative_marking'] = $val;
+		}
+
+		if ( array_key_exists( 'negative_mark_type', $submitted_opt ) ) {
+			$type = (string) $submitted_opt['negative_mark_type'];
+			if ( ! in_array( $type, array( 'percent', 'fixed' ), true ) ) {
+				return new \WP_Error( 'tutor_mcp_invalid', __( 'Invalid negative_mark_type value. Expected "percent" or "fixed".', 'tutor' ) );
+			}
+			$submitted_opt['negative_mark_type'] = $type;
+		}
+
+		$effective_type = (string) ( $submitted_opt['negative_mark_type'] ?? $existing_option['negative_mark_type'] ?? 'percent' );
+
+		if ( array_key_exists( 'negative_mark_value', $submitted_opt ) ) {
+			$raw_val = $submitted_opt['negative_mark_value'];
+			if ( ! is_numeric( $raw_val ) || (float) $raw_val < 0 ) {
+				return new \WP_Error( 'tutor_mcp_invalid', __( 'negative_mark_value must be a non-negative number.', 'tutor' ) );
+			}
+			if ( 'percent' === $effective_type && (float) $raw_val > 100 ) {
+				return new \WP_Error( 'tutor_mcp_invalid', __( 'negative_mark_value percentage must not exceed 100.', 'tutor' ) );
+			}
+			$submitted_opt['negative_mark_value'] = (float) $raw_val;
+		}
+
+		$stored_neg_enabled = (string) ( $existing_option['enable_negative_marking'] ?? '0' );
+		$stored_neg_type    = (string) ( $existing_option['negative_mark_type'] ?? 'percent' );
+		$stored_neg_value   = (float) ( $existing_option['negative_mark_value'] ?? 0 );
+
+		$neg_changed = ( array_key_exists( 'enable_negative_marking', $submitted_opt ) && $submitted_opt['enable_negative_marking'] !== $stored_neg_enabled )
+			|| ( array_key_exists( 'negative_mark_type', $submitted_opt ) && $submitted_opt['negative_mark_type'] !== $stored_neg_type )
+			|| ( array_key_exists( 'negative_mark_value', $submitted_opt ) && (float) $submitted_opt['negative_mark_value'] !== $stored_neg_value );
+
+		if ( $neg_changed && 'on' !== tutor_utils()->get_option( 'enable_quiz_negative_marking' ) ) {
+			return new \WP_Error(
+				'tutor_mcp_feature_disabled',
+				__( 'Negative marking is disabled globally. Enable "Negative Marking" in Tutor LMS Settings > Course > Quiz to configure it per quiz.', 'tutor' )
+			);
+		}
+
+		return true;
 	}
 
 	/**
