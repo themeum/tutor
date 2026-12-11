@@ -297,7 +297,7 @@ class StudentAbilities {
 		return array(
 			'course_id'          => $course_id,
 			'student_id'         => $student_id,
-			'completion_percent' => is_array( $completion ) ? ( $completion['percentage'] ?? 0 ) : $completion,
+			'completion_percent' => is_array( $completion ) ? (int) ( $completion['completed_percent'] ?? 0 ) : (int) $completion,
 			'completion_stats'   => is_array( $completion ) ? $completion : array(),
 			'topics'             => $details,
 		);
