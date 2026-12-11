@@ -30,6 +30,7 @@ class Course_Embed {
 	public function __construct() {
 		add_filter( 'tutor_get_template_path', __CLASS__ . '::filter_template_path', 100, 2 );
 		add_filter( 'embed_oembed_html', __CLASS__ . '::oembed_iframe_overrides', 10, 3 );
+		add_action( 'wp_head', __CLASS__ . '::print_embed_resize_script' );
 	}
 
 	/**
@@ -54,10 +55,19 @@ class Course_Embed {
 	const IFRAME_HEIGHT = 620;
 
 	/**
+	 * Class added to course embed iframes on the embedding page.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @var string
+	 */
+	const IFRAME_CLASS = 'tutor-course-embed';
+
+	/**
 	 * Filter oembed data
 	 *
 	 * @since 2.1.0
-	 * @since 4.3.0 Restrictive sandbox and exact height attribute replacement.
+	 * @since 4.3.0 Restrictive sandbox, visible iframe on any core markup and auto height.
 	 *
 	 * @param string $html  html content to filter.
 	 * @param string $url  post embed url.
@@ -76,14 +86,8 @@ class Course_Embed {
 			return $html;
 		}
 
-		$html = str_replace(
-			'<iframe class="wp-embedded-content" sandbox="allow-scripts" security="restricted" style="position: absolute; clip: rect(1px, 1px, 1px, 1px);"',
-			'<iframe class="wp-embedded-content" sandbox="' . esc_attr( self::IFRAME_SANDBOX ) . '" security="restricted" ',
-			$html
-		);
-
-		// Replace only the height attribute value, keep the following attributes intact.
-		$html = preg_replace( '/\sheight="\d*"/i', ' height="' . absint( self::IFRAME_HEIGHT ) . '"', $html );
+		// Update the iframe tag attributes, independent of the attribute order core outputs.
+		$html = preg_replace_callback( '/<iframe\b[^>]*>/i', array( __CLASS__, 'override_iframe_tag' ), $html );
 
 		$html = str_replace(
 			'<blockquote class="wp-embedded-content"',
@@ -91,7 +95,104 @@ class Course_Embed {
 			$html
 		);
 
+		self::enqueue_host_resize_script();
+
 		return $html;
+	}
+
+	/**
+	 * Keep core's auto height on course embed iframes.
+	 *
+	 * Core's wp-embed script sets the iframe height attribute from the embedded
+	 * page's height message and removes the inline style. Theme CSS that stretches
+	 * embed iframes absolutely would then collapse the iframe, so the new height
+	 * is applied as inline style after core handles the message.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @return void
+	 */
+	private static function enqueue_host_resize_script(): void {
+		wp_enqueue_script( 'wp-embed' );
+
+		$selector = 'iframe.' . self::IFRAME_CLASS;
+		foreach ( (array) wp_scripts()->get_data( 'wp-embed', 'after' ) as $inline_script ) {
+			if ( false !== strpos( (string) $inline_script, $selector ) ) {
+				return;
+			}
+		}
+
+		$script = "( function () {
+	window.addEventListener( 'message', function ( event ) {
+		setTimeout( function () {
+			var iframes = document.querySelectorAll( '" . $selector . "' ), i;
+			for ( i = 0; i < iframes.length; i++ ) {
+				if ( event.source === iframes[ i ].contentWindow ) {
+					iframes[ i ].style.position = 'static';
+					iframes[ i ].style.height = parseInt( iframes[ i ].height, 10 ) + 'px';
+				}
+			}
+		}, 0 );
+	} );
+} )();";
+
+		wp_add_inline_script( 'wp-embed', $script );
+	}
+
+	/**
+	 * Print core's embed script in the course embed page.
+	 *
+	 * The course embed template calls wp_head() but not the embed footer, so the
+	 * script that sends the page height (and link clicks) to the embedding page
+	 * is printed here for course embed requests only. The template has no doctype,
+	 * so the body would fill the frame in quirks mode; the style makes the body
+	 * fit the course card, so the measured height is the card height.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @return void
+	 */
+	public static function print_embed_resize_script(): void {
+		if ( ! self::is_embed_course() ) {
+			return;
+		}
+
+		echo '<style id="tutor-course-embed-resize">body{height:auto;min-height:0;margin:0;display:flow-root}.tutor-course-card{height:auto}</style>' . "\n";
+		print_embed_scripts();
+	}
+
+	/**
+	 * Override course embed iframe tag attributes.
+	 *
+	 * Replaces the inline style core uses to hide the iframe until the embedded
+	 * page sends a resize message (the course embed template does not send it),
+	 * and sets the course sandbox, class and initial height. The inline position
+	 * and height keep the iframe visible when theme CSS stretches embed iframes
+	 * absolutely, until core resizes it to the embedded page's height.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param array $matches regex matches, index 0 is the iframe opening tag.
+	 *
+	 * @return string
+	 */
+	private static function override_iframe_tag( array $matches ): string {
+		$tag = (string) preg_replace( '/\s(?:style|sandbox|height)="[^"]*"/i', '', $matches[0] );
+
+		if ( preg_match( '/\sclass="[^"]*"/i', $tag ) ) {
+			$tag = (string) preg_replace( '/\sclass="([^"]*)"/i', ' class="$1 ' . self::IFRAME_CLASS . '"', $tag, 1 );
+		} else {
+			$tag = (string) preg_replace( '/^<iframe\b/i', '<iframe class="' . self::IFRAME_CLASS . '"', $tag, 1 );
+		}
+
+		$height = absint( self::IFRAME_HEIGHT );
+
+		return (string) preg_replace(
+			'/^<iframe\b/i',
+			'<iframe sandbox="' . esc_attr( self::IFRAME_SANDBOX ) . '" height="' . $height . '" style="' . esc_attr( "position: static; height: {$height}px;" ) . '"',
+			$tag,
+			1
+		);
 	}
 
 	/**

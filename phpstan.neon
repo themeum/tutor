@@ -10,3 +10,5 @@ parameters:
         - vendor
         # Exclude the GitHub Actions workflow directory
         - .github
+        # Exclude test files
+        - tests
