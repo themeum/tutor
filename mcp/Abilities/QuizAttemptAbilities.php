@@ -106,24 +106,31 @@ class QuizAttemptAbilities {
 			'tutor-mcp/review-quiz-attempt',
 			'tutor-mcp-quiz-attempts',
 			__( 'Review Quiz Attempt', 'tutor' ),
-			__( 'Mark quiz attempt answers as correct or incorrect (works for any question type) with optional numeric manual_marks for manual-review questions.', 'tutor' ),
+			__( 'Mark quiz attempt answers as correct or incorrect (works for any question type) with optional numeric manual_marks, per-question question_feedback, and overall feedback.', 'tutor' ),
 			array(
 				'type'       => 'object',
 				'required'   => array( 'attempt_id', 'review_statuses' ),
 				'properties' => array(
-					'attempt_id'      => array(
+					'attempt_id'        => array(
 						'type'    => 'integer',
 						'minimum' => 1,
 					),
-					'review_statuses' => array(
+					'review_statuses'   => array(
 						'type'        => 'object',
 						'description' => 'Object keyed by question_id with values "correct" or "incorrect". Works for all question types, including auto-graded ones.',
 					),
-					'manual_marks'    => array(
+					'manual_marks'      => array(
 						'type'        => 'object',
 						'description' => 'Object keyed by question_id with numeric mark values. Supported only for manual-review question types (e.g. open_ended, short_answer).',
 					),
-					'feedback'        => array( 'type' => 'string' ),
+					'question_feedback' => array(
+						'type'        => 'object',
+						'description' => 'Object keyed by question_id (or attempt_answer_id) with per-question instructor feedback strings. Pass an empty string to remove feedback for a question.',
+					),
+					'feedback'          => array(
+						'type'        => 'string',
+						'description' => 'Optional overall attempt-level instructor feedback.',
+					),
 				),
 			),
 			static function ( array $input ): bool {
@@ -305,9 +312,15 @@ class QuizAttemptAbilities {
 			return $deny;
 		}
 
-		$attempt_id      = absint( $input['attempt_id'] ?? 0 );
-		$review_statuses = isset( $input['review_statuses'] ) && is_array( $input['review_statuses'] ) ? $input['review_statuses'] : array();
-		$manual_marks    = isset( $input['manual_marks'] ) && is_array( $input['manual_marks'] ) ? $input['manual_marks'] : array();
+		$attempt_id            = absint( $input['attempt_id'] ?? 0 );
+		$review_statuses       = isset( $input['review_statuses'] ) && is_array( $input['review_statuses'] ) ? $input['review_statuses'] : array();
+		$manual_marks          = isset( $input['manual_marks'] ) && is_array( $input['manual_marks'] ) ? $input['manual_marks'] : array();
+		$raw_question_feedback = isset( $input['question_feedback'] ) && is_array( $input['question_feedback'] ) ? $input['question_feedback'] : array();
+		$question_feedback     = array();
+
+		foreach ( $raw_question_feedback as $key => $text ) {
+			$question_feedback[ absint( $key ) ] = is_string( $text ) ? wp_kses_post( $text ) : '';
+		}
 
 		if ( ! empty( $manual_marks ) ) {
 			$manual_review_types = QuizModel::get_manual_review_types();
@@ -338,7 +351,7 @@ class QuizAttemptAbilities {
 			$attempt_id,
 			$review_statuses,
 			$manual_marks,
-			array(),
+			$question_feedback,
 			array_key_exists( 'feedback', $input ) ? (string) $input['feedback'] : null
 		);
 
