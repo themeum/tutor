@@ -1110,6 +1110,24 @@ class CouponController extends BaseController {
 			$validation->errors['discount_amount'][] = __( 'Discount amount must be greater than 0', 'tutor' );
 		}
 
+		if ( array_key_exists( 'discount_amount', $data ) || array_key_exists( 'discount_type', $data ) ) {
+			$discount_type   = $data['discount_type'] ?? null;
+			$discount_amount = $data['discount_amount'] ?? null;
+
+			if ( ( null === $discount_type || null === $discount_amount ) && ! empty( $data['coupon_id'] ) ) {
+				$existing = $this->model->get_coupon( array( 'id' => (int) $data['coupon_id'] ) );
+				if ( $existing ) {
+					$discount_type   = $discount_type ?? $existing->discount_type;
+					$discount_amount = $discount_amount ?? $existing->discount_amount;
+				}
+			}
+
+			if ( CouponModel::DISCOUNT_TYPE_PERCENTAGE === $discount_type && is_numeric( $discount_amount ) && (float) $discount_amount > 100 ) {
+				$validation->success                     = false;
+				$validation->errors['discount_amount'][] = __( 'Percentage discount amount cannot exceed 100', 'tutor' );
+			}
+		}
+
 		return $validation;
 	}
 
