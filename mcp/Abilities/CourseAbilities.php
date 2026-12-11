@@ -557,9 +557,11 @@ class CourseAbilities {
 			return new \WP_Error( 'tutor_mcp_trash_failed', __( 'Could not trash course.', 'tutor' ) );
 		}
 
+		$status = get_post_status( $course_id );
+
 		return array(
 			'id'          => $course_id,
-			'post_status' => 'trash',
+			'post_status' => false === $status ? 'deleted' : (string) $status,
 		);
 	}
 }
