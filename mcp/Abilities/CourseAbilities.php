@@ -272,6 +272,22 @@ class CourseAbilities {
 			return new \WP_Error( 'tutor_mcp_not_found', __( 'Course not found.', 'tutor' ) );
 		}
 
+		$post = get_post( $course_id );
+		if ( $post instanceof \WP_Post ) {
+			$data = array_merge(
+				array(
+					'ID'           => (int) $post->ID,
+					'post_title'   => $post->post_title,
+					'post_content' => $post->post_content,
+					'post_status'  => $post->post_status,
+					'post_name'    => $post->post_name,
+					'post_excerpt' => $post->post_excerpt,
+					'post_author'  => (int) $post->post_author,
+				),
+				$data
+			);
+		}
+
 		return $data;
 	}
 

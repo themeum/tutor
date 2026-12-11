@@ -1210,6 +1210,9 @@ class CurriculumAbilities {
 
 		foreach ( $lessons as $lesson ) {
 			if ( (int) ( $lesson['ID'] ?? 0 ) === $lesson_id ) {
+				$lesson['post_content'] = $lesson['post_content'] ?? $post->post_content;
+				$lesson['topic_id']     = (int) ( $lesson['topic_id'] ?? $post->post_parent );
+				$lesson['post_parent']  = (int) $post->post_parent;
 				return $lesson;
 			}
 		}

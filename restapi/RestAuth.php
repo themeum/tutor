@@ -1907,6 +1907,10 @@ class RestAuth {
 			return false;
 		}
 
+		if ( self::in_mcp_context() && static::has_authenticated_user() ) {
+			return true;
+		}
+
 		$user_id = tutor_utils()->get_user_id( $user_id );
 
 		if ( $user_id && EnrollmentModel::is_enrolled( $course_id, $user_id ) ) {
