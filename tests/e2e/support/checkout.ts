@@ -38,7 +38,7 @@ export const payWithNativeCheckout = async (page: Page, email: string): Promise<
   await buyNow.click();
   await expect(page).toHaveURL(/course_id=\d+/);
 
-  await page.locator('input[name="billing_first_name"]').fill('E2E');
+  await page.locator('input[name="billing_first_name"]').fill('End to End');
   await page.locator('input[name="billing_last_name"]').fill('Journey');
   await page.locator('input[name="billing_email"]').fill(email);
 
@@ -91,7 +91,7 @@ export const payWithWooCommerceCheckout = async (page: Page, email: string): Pro
   await page.locator('#billing-country').selectOption('US');
   await expect(page.locator('#billing-state option[value="MA"]')).toBeAttached();
   await page.locator('#billing-state').selectOption('MA');
-  await page.locator('#billing-first_name').fill('E2E');
+  await page.locator('#billing-first_name').fill('End to End');
   await page.locator('#billing-last_name').fill('WooCommerce');
   await page.locator('#billing-address_1').fill('42 Beacon St');
   await page.locator('#billing-city').fill('Boston');
