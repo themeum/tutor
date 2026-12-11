@@ -506,7 +506,12 @@ class CommerceAbilities {
 			return $gate;
 		}
 
-		$result = ( new CouponController( false ) )->update_coupon_record( absint( $input['coupon_id'] ?? 0 ), $input );
+		$coupon_id = absint( $input['coupon_id'] ?? 0 );
+		if ( ! $coupon_id || ! ( new CouponModel() )->get_coupon( array( 'id' => $coupon_id ) ) ) {
+			return new \WP_Error( 'tutor_mcp_not_found', __( 'Coupon not found.', 'tutor' ) );
+		}
+
+		$result = ( new CouponController( false ) )->update_coupon_record( $coupon_id, $input );
 		if ( is_wp_error( $result ) ) {
 			return $result;
 		}
@@ -534,7 +539,12 @@ class CommerceAbilities {
 		}
 
 		$coupon_id = absint( $input['coupon_id'] ?? 0 );
-		$ok        = ( new CouponModel() )->update_coupon(
+		$model     = new CouponModel();
+		if ( ! $coupon_id || ! $model->get_coupon( array( 'id' => $coupon_id ) ) ) {
+			return new \WP_Error( 'tutor_mcp_not_found', __( 'Coupon not found.', 'tutor' ) );
+		}
+
+		$ok = $model->update_coupon(
 			$coupon_id,
 			array(
 				'coupon_status'  => CouponModel::STATUS_EXPIRED,
