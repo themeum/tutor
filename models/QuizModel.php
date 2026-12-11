@@ -262,6 +262,7 @@ class QuizModel {
 				'marks_percent'     => $earned_percent ?? 0,
 				'correct_answers'   => $correct_answers,
 				'incorrect_answers' => $incorrect_answers,
+				'answer_counts'     => $answer_counts,
 				'time_taken'        => $attempt_time ?? '',
 				'date'              => self::get_attempt_date( $quiz_attempt ),
 				'quiz_title'        => $quiz_title,
@@ -1285,28 +1286,43 @@ class QuizModel {
 	/**
 	 * Get attempt answer counts categorized by status.
 	 *
-	 * Fully correct answers are counted under 'correct' and incorrect answers under 'incorrect'.
-	 * Pending, graded, and skipped answers are excluded.
+	 * Fully correct answers are counted under 'correct', incorrect answers under 'incorrect',
+	 * and skipped answers under 'skipped'. When total quiz questions is provided and exceeds
+	 * non-skipped answer rows (e.g. when skipped rows were filtered out or not inserted),
+	 * remaining questions are counted as 'skipped'. Pending and graded answers are excluded
+	 * unless extended via the `tutor_quiz_attempt_answer_counts` filter.
 	 *
 	 * @since 4.1.0
+	 * @since 4.3.0 Added skipped count and optional `$total_questions` parameter.
 	 *
-	 * @param array|null $answers List of answer objects.
+	 * @param array|null $answers         List of answer objects.
+	 * @param int        $total_questions Optional total questions in the quiz attempt.
 	 *
 	 * @return array Associative array with answer status counts.
 	 */
-	public static function get_attempt_answer_counts( $answers ): array {
+	public static function get_attempt_answer_counts( $answers, int $total_questions = 0 ): array {
 		$counts = array(
 			'correct'   => 0,
 			'incorrect' => 0,
+			'skipped'   => 0,
 		);
+
+		$answered_count = 0;
 
 		if ( is_array( $answers ) ) {
 			foreach ( $answers as $answer ) {
 				$status = self::get_attempt_answer_status( $answer );
+				if ( 'skipped' !== $status ) {
+					++$answered_count;
+				}
 				if ( isset( $counts[ $status ] ) ) {
 					++$counts[ $status ];
 				}
 			}
+		}
+
+		if ( $total_questions > $answered_count ) {
+			$counts['skipped'] = max( $counts['skipped'], $total_questions - $answered_count );
 		}
 
 		return apply_filters( 'tutor_quiz_attempt_answer_counts', $counts, $answers );
