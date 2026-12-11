@@ -659,6 +659,12 @@ class CheckoutController {
 			$errors = array_merge( array(), ...array_values( array_map( fn( $error ) => (array) $error, $validation->errors ) ) );
 		}
 
+		// Format checks run only on fields that passed the rules above.
+		$format_errors = array_diff_key( BillingModel::validate_field_formats( $request ), $validation->errors );
+		foreach ( $format_errors as $field_errors ) {
+			array_push( $errors, ...$field_errors );
+		}
+
 		// Validate incomplete order if user is not guest.
 		$order_id = Input::get( 'order_id', 0, Input::TYPE_INT );
 		if ( $current_user_id > 0 && $order_id ) {

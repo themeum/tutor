@@ -136,7 +136,6 @@ class Paypal extends BasePayment {
 	 * @param  object $data The raw data to be processed.
 	 * @return array        The structured data for sending to `Paypal Server`.
 	 * @since  3.0.0
-	 * @since  4.2.0 Adds Tutor merchant metadata to the purchase unit description.
 	 */
 	public function prepareData( $data ): array {
 
@@ -144,7 +143,6 @@ class Paypal extends BasePayment {
 		$type           = $data->type ?? 'one-time';
 		$items          = 'one-time' === $type ? Helper::getItems( $data ) : null;
 		$amount         = 'one-time' === $type ? Helper::createAmountData( $data ) : Helper::createAmountForRecurring( $data );
-		$tutor_metadata = Utils::prepareMerchantMetadata( $data->order_user_id, $this->config->get( 'mode' ) );
 
 		$returnData = array(
 			'purchase_units' => array(

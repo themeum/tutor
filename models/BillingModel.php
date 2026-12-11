@@ -108,12 +108,7 @@ class BillingModel {
 			}
 		}
 
-		foreach ( self::get_field_formats() as $field => $format ) {
-			if ( isset( $rules[ $field ] ) ) {
-				$rules[ $field ] .= '|regex:/^(' . $format['pattern'] . ')?$/u';
-			}
-		}
-
+		// Character formats are checked separately by validate_field_formats().
 		return $rules;
 	}
 
@@ -330,7 +325,7 @@ class BillingModel {
 				continue;
 			}
 
-			if ( ! preg_match( '~^(?:' . $format['pattern'] . ')$~u', $value ) ) {
+			if ( ! preg_match( '/^(?:' . $format['pattern'] . ')$/u', $value ) ) {
 				$errors[ $field ][] = $format['message'];
 			}
 		}
@@ -359,20 +354,20 @@ class BillingModel {
 				'message' => __( 'Last name can only contain letters, spaces, apostrophes, dots and hyphens.', 'tutor' ),
 			),
 			'billing_phone'      => array(
-				'pattern' => '\\+?[0-9\\s\\(\\)\\-]{6,20}',
-				'message' => __( 'Phone can only contain digits, spaces, parentheses, hyphens and a leading +.', 'tutor' ),
+				'pattern' => '\\+?[0-9\\s\\.\\(\\)\\-]{6,20}',
+				'message' => __( 'Phone can only contain digits, spaces, dots, parentheses, hyphens and a leading +.', 'tutor' ),
 			),
 			'billing_city'       => array(
-				'pattern' => "[\\p{L}\\p{M}\\p{N}\\s'.\\-]+",
-				'message' => __( 'City can only contain letters, spaces, apostrophes, dots, numbers and hyphens.', 'tutor' ),
+				'pattern' => "[\\p{L}\\p{M}\\p{N}\\s'.,()\\-]+",
+				'message' => __( 'City can only contain letters, spaces, apostrophes, dots, comma, numbers and hyphens.', 'tutor' ),
 			),
 			'billing_zip_code'   => array(
 				'pattern' => '[A-Za-z0-9\\s\\-]{2,12}',
 				'message' => __( 'Postcode/ZIP can only contain letters, digits, spaces and hyphens.', 'tutor' ),
 			),
 			'billing_address'    => array(
-				'pattern' => "[\\p{L}\\p{M}\\p{N}\\s,.#&'\\/\\(\\)\\-]+",
-				'message' => __( 'Address can only contain letters, digits, spaces and , . # / \' ( ) -', 'tutor' ),
+				'pattern' => "[\\p{L}\\p{M}\\p{N}\\s,.#&;:'\\/\\(\\)\\-]+",
+				'message' => __( 'Address can only contain letters, digits, spaces and , . & ; : # / \' ( ) -', 'tutor' ),
 			),
 		);
 
@@ -380,6 +375,11 @@ class BillingModel {
 		 * Filters the allowed character formats for billing fields.
 		 *
 		 * @since 4.3.0
+		 *
+		 * Each pattern is used without delimiters or anchors: PHP checks it as
+		 * `/^(?:pattern)$/u`, and the browser checks it as the same JavaScript
+		 * literal. A pattern must therefore be valid in both PHP and JavaScript
+		 * and must escape `/` as `\/`.
 		 *
 		 * @param array $formats Field name => array( 'pattern' => string, 'message' => string ).
 		 */
