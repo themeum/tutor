@@ -7741,17 +7741,7 @@ class Utils {
 				return true;
 			}
 
-			$instructors    = $this->get_instructors_by_course( $course_id );
-			$instructor_ids = is_array( $instructors ) ? array_map(
-				function ( $instructor ) {
-					return (int) $instructor->ID;
-				},
-				$instructors
-			) : array();
-
-			$is_listed = in_array( $user_id, $instructor_ids );
-
-			if ( $is_listed ) {
+			if ( tutor_utils()->is_instructor_of_this_course( $user_id, $course_id, ! User::is_admin( $user_id ) ) ) {
 				return true;
 			}
 		}
