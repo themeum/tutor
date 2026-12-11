@@ -104,6 +104,13 @@ class Course extends Tutor_Base {
 	const COURSE_LEVEL_META     = '_tutor_course_level';
 
 	/**
+	 * Description kept before Elementor replaces post_content.
+	 *
+	 * @since 4.3.0
+	 */
+	const ELEMENTOR_OLD_CONTENT_META = '_tutor_elementor_old_content';
+
+	/**
 	 * Meta keys used to identify and store Tutor course order data.
 	 *
 	 * @since 4.0.0
@@ -158,6 +165,11 @@ class Course extends Tutor_Base {
 		 * Course author support
 		 */
 		add_filter( 'wp_insert_post_data', array( $this, 'restrict_course_author' ), 99, 2 );
+
+		/**
+		 * Keep the course description before Elementor replaces post_content.
+		 */
+		add_action( 'elementor/document/before_save', array( $this, 'backup_course_content_for_elementor' ) );
 
 		/**
 		 * Do Stuff for the course save from frontend
@@ -1283,6 +1295,43 @@ class Course extends Tutor_Base {
 	}
 
 	/**
+	 * Copy the course or bundle description before Elementor replaces post_content.
+	 *
+	 * The first save keeps the real description. Later saves must not replace
+	 * that copy with the widget text Elementor writes into post_content.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param mixed $document Elementor document being saved.
+	 *
+	 * @return void
+	 */
+	public function backup_course_content_for_elementor( $document ) {
+		if ( ! is_object( $document ) || ! method_exists( $document, 'get_post' ) ) {
+			return;
+		}
+
+		$post            = $document->get_post();
+		$supported_types = array( tutor()->course_post_type, tutor()->bundle_post_type );
+		if ( ! $post instanceof \WP_Post || ! in_array( $post->post_type, $supported_types, true ) ) {
+			return;
+		}
+
+		$course_id = (int) $post->ID;
+		$backup    = get_post_meta( $course_id, self::ELEMENTOR_OLD_CONTENT_META, true );
+		if ( is_string( $backup ) && '' !== $backup ) {
+			return;
+		}
+
+		$content = (string) get_post_field( 'post_content', $course_id, 'raw' );
+		if ( '' === $content ) {
+			return;
+		}
+
+		update_post_meta( $course_id, self::ELEMENTOR_OLD_CONTENT_META, wp_slash( $content ) );
+	}
+
+	/**
 	 * Unlink page builder from editor.
 	 *
 	 * @since 3.0.0
@@ -1302,6 +1351,18 @@ class Course extends Tutor_Base {
 		$builder      = Input::post( 'builder' );
 		$post_content = (string) get_post_field( 'post_content', $course_id, 'raw' );
 		if ( 'elementor' === $builder ) {
+			$backed_up = get_post_meta( $course_id, self::ELEMENTOR_OLD_CONTENT_META, true );
+			if ( is_string( $backed_up ) && '' !== $backed_up ) {
+				$course               = get_post( $course_id );
+				$course->post_content = $backed_up;
+				$result               = wp_update_post( $course );
+
+				if ( $result && ! is_wp_error( $result ) ) {
+					$post_content = $backed_up;
+					delete_post_meta( $course_id, self::ELEMENTOR_OLD_CONTENT_META );
+				}
+			}
+
 			delete_post_meta( $course_id, '_elementor_edit_mode' );
 		} elseif ( 'droip' === $builder ) {
 			delete_post_meta( $course_id, 'droip_editor_mode' );
