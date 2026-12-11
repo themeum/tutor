@@ -247,7 +247,7 @@ class Shortcode {
 		/**
 		 * Include scheduled courses, same as the course archive filter.
 		 *
-		 * @since 4.2.2
+		 * @since 4.3.0
 		 *
 		 * @param array $a query arguments.
 		 */
