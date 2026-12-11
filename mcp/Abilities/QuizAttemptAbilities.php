@@ -174,8 +174,6 @@ class QuizAttemptAbilities {
 	 *
 	 * Uses QuizModel::get_quiz_attempts with instructor_id_check — same as
 	 * dashboard quiz-attempts.php (instructors only see their courses).
-	 * quiz_id filters load the full matching set (no page slice) so totals
-	 * stay accurate without a custom query.
 	 *
 	 * @since 4.3.0
 	 *
@@ -196,14 +194,9 @@ class QuizAttemptAbilities {
 			$course_filter = (string) absint( $input['course_id'] );
 		}
 
-		// quiz_id: fetch all for the course (0,0 = no LIMIT), then filter.
-		// Otherwise use normal page bounds.
-		$offset   = $quiz_id ? 0 : $bounds['offset'];
-		$per_page = $quiz_id ? 0 : $bounds['per_page'];
-
 		$attempts = QuizModel::get_quiz_attempts(
-			$offset,
-			$per_page,
+			$bounds['offset'],
+			$bounds['per_page'],
 			'',
 			$course_filter,
 			'',
@@ -211,15 +204,13 @@ class QuizAttemptAbilities {
 			'DESC',
 			null,
 			false,
-			true
+			true,
+			$quiz_id
 		);
 
 		$rows = array();
 		if ( is_array( $attempts ) ) {
 			foreach ( $attempts as $attempt ) {
-				if ( $quiz_id && $quiz_id !== (int) $attempt->quiz_id ) {
-					continue;
-				}
 				$rows[] = array(
 					'attempt_id'         => (int) $attempt->attempt_id,
 					'quiz_id'            => (int) $attempt->quiz_id,
@@ -234,32 +225,25 @@ class QuizAttemptAbilities {
 			}
 		}
 
-		if ( $quiz_id ) {
-			$total    = count( $rows );
-			$page     = 1;
-			$per_page = $total > 0 ? $total : $bounds['per_page'];
-		} else {
-			$total    = (int) QuizModel::get_quiz_attempts(
-				$bounds['offset'],
-				$bounds['per_page'],
-				'',
-				$course_filter,
-				'',
-				'',
-				'DESC',
-				null,
-				true,
-				true
-			);
-			$page     = $bounds['page'];
-			$per_page = $bounds['per_page'];
-		}
+		$total = (int) QuizModel::get_quiz_attempts(
+			$bounds['offset'],
+			$bounds['per_page'],
+			'',
+			$course_filter,
+			'',
+			'',
+			'DESC',
+			null,
+			true,
+			true,
+			$quiz_id
+		);
 
 		return array(
 			'attempts' => $rows,
 			'total'    => $total,
-			'page'     => $page,
-			'per_page' => $per_page,
+			'page'     => $bounds['page'],
+			'per_page' => $bounds['per_page'],
 		);
 	}
 
