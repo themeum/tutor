@@ -1303,8 +1303,8 @@ class Course extends Tutor_Base {
 		$post_content = (string) get_post_field( 'post_content', $course_id, 'raw' );
 		if ( 'elementor' === $builder ) {
 			delete_post_meta( $course_id, '_elementor_edit_mode' );
-		} elseif ( 'droip' === $builder ) {
-			delete_post_meta( $course_id, 'droip_editor_mode' );
+		} elseif ( 'kirki' === $builder ) {
+			delete_post_meta( $course_id, 'kirki_editor_mode' );
 		} elseif ( 'divi' === $builder ) {
 			$post_content         = get_post_meta( $course_id, '_et_pb_old_content', true );
 			$course               = get_post( $course_id );

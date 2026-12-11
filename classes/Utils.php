@@ -10179,14 +10179,14 @@ class Utils {
 			);
 		}
 
-		if ( is_plugin_active( 'droip/droip.php' ) ) {
-			$name             = 'droip';
+		if ( is_plugin_active( 'kirki/kirki.php' ) ) {
+			$name             = 'kirki';
 			$editors[ $name ] = array(
 				'name'  => $name,
-				'label' => __( 'Droip', 'tutor' ),
+				'label' => __( 'Kirki', 'tutor' ),
 				'link'  => add_query_arg(
 					array(
-						'action'  => 'droip',
+						'action'  => 'kirki',
 						'post_id' => $post_id,
 					),
 					get_permalink( $post_id )
@@ -10242,8 +10242,8 @@ class Utils {
 			$name = 'elementor';
 		}
 
-		if ( 'droip' === get_post_meta( $post_id, 'droip_editor_mode', true ) ) {
-			$name = 'droip';
+		if ( 'kirki' === get_post_meta( $post_id, 'kirki_editor_mode', true ) ) {
+			$name = 'kirki';
 		}
 
 		$editor_list = $this->get_editor_list( $post_id );
