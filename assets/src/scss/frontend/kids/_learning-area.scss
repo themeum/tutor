@@ -151,6 +151,11 @@
       @include tutor-kids-shadow(false, $tutor-border-success, $tutor-radius-2xl, sm);
     }
 
+    // Missed correct answers drop the 1px border spread and use a thinner bottom shadow.
+    &[data-question='multiple_choice'] .tutor-quiz-question-option[data-readonly='true'][data-option='correct']:not(:has(:checked)) {
+      box-shadow: 0 3px 0 0 $tutor-border-success;
+    }
+
     .tutor-quiz-question-option[data-option='incorrect'],
     .tutor-quiz-review-item[data-option='incorrect'] {
       @include tutor-kids-shadow(false, $tutor-border-error, $tutor-radius-2xl, sm);
