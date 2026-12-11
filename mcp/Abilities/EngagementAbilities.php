@@ -637,11 +637,15 @@ class EngagementAbilities {
 	 * @since 4.3.0
 	 *
 	 * @param array $input Input.
-	 * @return array
+	 * @return array|\WP_Error
 	 */
-	public function list_reviews( array $input ): array {
+	public function list_reviews( array $input ) {
 		$bounds    = Pagination::bounds( $input );
 		$course_id = absint( $input['course_id'] ?? 0 );
+
+		if ( tutor()->course_post_type !== get_post_type( $course_id ) ) {
+			return new \WP_Error( 'tutor_mcp_not_found', __( 'Course not found.', 'tutor' ) );
+		}
 
 		$reviews = tutor_utils()->get_course_reviews( $course_id, $bounds['offset'], $bounds['per_page'] );
 		$total   = (int) tutor_utils()->get_course_reviews( $course_id, 0, 0, true );
