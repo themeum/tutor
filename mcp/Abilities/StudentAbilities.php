@@ -298,6 +298,9 @@ class StudentAbilities {
 		if ( tutor()->course_post_type !== get_post_type( $course_id ) ) {
 			return new \WP_Error( 'tutor_mcp_not_found', __( 'Course not found.', 'tutor' ) );
 		}
+		if ( ! get_userdata( $student_id ) ) {
+			return new \WP_Error( 'tutor_mcp_not_found', __( 'Student not found.', 'tutor' ) );
+		}
 
 		$completion = tutor_utils()->get_course_completed_percent( $course_id, $student_id, true );
 		$details    = CourseModel::get_course_progress_details( $course_id, $student_id );
