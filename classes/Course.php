@@ -2293,18 +2293,16 @@ class Course extends Tutor_Base {
 			}
 			if ( ! $course_id ) {
 				$course_id = (int) $existing_topic->post_parent;
+			} elseif ( (int) $existing_topic->post_parent !== $course_id ) {
+				return new \WP_Error(
+					'forbidden',
+					__( 'Access Denied', 'tutor' ),
+					array( 'status' => HttpHelper::STATUS_FORBIDDEN )
+				);
 			}
 		}
 
 		if ( ! tutor_utils()->can_user_manage( 'course', $course_id, $user_id ) || ( $topic_id && ! tutor_utils()->can_user_manage( 'topic', $topic_id, $user_id ) ) ) {
-			return new \WP_Error(
-				'forbidden',
-				__( 'Access Denied', 'tutor' ),
-				array( 'status' => HttpHelper::STATUS_FORBIDDEN )
-			);
-		}
-
-		if ( $existing_topic && (int) $existing_topic->post_parent !== $course_id ) {
 			return new \WP_Error(
 				'forbidden',
 				__( 'Access Denied', 'tutor' ),
@@ -2341,7 +2339,7 @@ class Course extends Tutor_Base {
 			'post_title'   => $title,
 			'post_content' => $summary,
 			'post_status'  => 'publish',
-			'post_author'  => $user_id,
+			'post_author'  => $existing_topic ? (int) $existing_topic->post_author : $user_id,
 			'post_parent'  => $course_id,
 			'menu_order'   => $next_topic_order_id,
 		);
