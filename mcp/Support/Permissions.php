@@ -17,6 +17,7 @@ namespace Tutor\Mcp\Support;
 defined( 'ABSPATH' ) || exit;
 
 use Tutor\Mcp\Registrar;
+use Tutor\Models\CourseModel;
 use TUTOR\User;
 
 /**
@@ -93,9 +94,9 @@ class Permissions {
 	}
 
 	/**
-	 * Trash course — matches Course_List trash rules.
+	 * Trash course — delegates to CourseModel::can_user_delete().
 	 *
-	 * Admin always; instructors only when instructor_can_delete_course is on.
+	 * Admin always; main instructor only when instructor_can_delete_course is on.
 	 *
 	 * @since 4.3.0
 	 *
@@ -103,16 +104,7 @@ class Permissions {
 	 * @return bool
 	 */
 	public static function can_trash_course( int $course_id ): bool {
-		if ( ! self::can_edit_course( $course_id ) ) {
-			return false;
-		}
-
-		if ( User::is_admin() ) {
-			return true;
-		}
-
-		return (bool) tutor_utils()->get_option( 'instructor_can_delete_course', false )
-			&& current_user_can( 'edit_tutor_courses' );
+		return CourseModel::can_user_delete( $course_id, false );
 	}
 
 	/**
