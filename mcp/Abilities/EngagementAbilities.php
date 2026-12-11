@@ -328,16 +328,7 @@ class EngagementAbilities {
 		);
 
 		if ( ! empty( $input['course_id'] ) ) {
-			$course_id = absint( $input['course_id'] );
-			if ( ! Permissions::can_edit_course( $course_id ) ) {
-				return array(
-					'announcements' => array(),
-					'total'         => 0,
-					'page'          => $bounds['page'],
-					'per_page'      => $bounds['per_page'],
-				);
-			}
-			$args['post_parent'] = $course_id;
+			$args['post_parent'] = absint( $input['course_id'] );
 		}
 
 		// Match dashboard announcements: non-admins only see their own posts.

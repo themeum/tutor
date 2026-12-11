@@ -677,19 +677,6 @@ class CurriculumAbilities {
 		if ( $quiz_id && ! $topic_id ) {
 			$topic_id = (int) wp_get_post_parent_id( $quiz_id );
 		}
-		if ( ! $topic_id || tutor()->topics_post_type !== get_post_type( $topic_id ) ) {
-			return new \WP_Error( 'tutor_mcp_not_found', __( 'Topic not found.', 'tutor' ) );
-		}
-		if ( $quiz_id && tutor()->quiz_post_type !== get_post_type( $quiz_id ) ) {
-			return new \WP_Error( 'tutor_mcp_not_found', __( 'Quiz not found.', 'tutor' ) );
-		}
-
-		$title = array_key_exists( 'title', $input )
-			? sanitize_text_field( (string) $input['title'] )
-			: ( $quiz_id ? (string) get_the_title( $quiz_id ) : '' );
-		if ( '' === $title ) {
-			return new \WP_Error( 'tutor_mcp_invalid', __( 'Quiz title is required!', 'tutor' ) );
-		}
 
 		$existing_option = $quiz_id ? (array) get_post_meta( $quiz_id, Quiz::META_QUIZ_OPTION, true ) : array();
 		$quiz_option     = isset( $input['quiz_option'] ) && is_array( $input['quiz_option'] )
@@ -706,9 +693,11 @@ class CurriculumAbilities {
 		 * then attach questions via the public save_questions() API.
 		 */
 		$payload = array(
-			'post_title'   => $title,
+			'post_title'   => array_key_exists( 'title', $input )
+				? (string) $input['title']
+				: ( $quiz_id ? (string) get_the_title( $quiz_id ) : '' ),
 			'post_content' => array_key_exists( 'content', $input )
-				? wp_kses_post( (string) $input['content'] )
+				? (string) $input['content']
 				: ( $quiz_id ? (string) get_post_field( 'post_content', $quiz_id ) : '' ),
 			'quiz_option'  => Quiz::normalize_quiz_settings( $quiz_option ),
 			'questions'    => array(),
@@ -773,13 +762,12 @@ class CurriculumAbilities {
 					: QuizBuilder::FLAG_NEW;
 			}
 
-			if ( empty( $question['question_settings'] ) || ! is_array( $question['question_settings'] ) ) {
-				$question['question_settings'] = Quiz::get_default_question_settings( $type );
-			}
-
 			$question['question_type'] = $type;
-			if ( ! isset( $question['question_mark'] ) ) {
-				$question['question_mark'] = 1;
+			$question['question_mark'] = isset( $question['question_mark'] ) ? (float) $question['question_mark'] : 1;
+
+			if ( empty( $question['question_settings'] ) || ! is_array( $question['question_settings'] ) ) {
+				$question['question_settings']                  = Quiz::get_default_question_settings( $type );
+				$question['question_settings']['question_mark'] = $question['question_mark'];
 			}
 
 			$answers = isset( $question['question_answers'] ) && is_array( $question['question_answers'] )
@@ -976,41 +964,25 @@ class CurriculumAbilities {
 			return new \WP_Error( 'tutor_mcp_not_found', __( 'Quiz not found.', 'tutor' ) );
 		}
 
-		$type = sanitize_text_field( (string) ( $input['question_type'] ?? QuizModel::QUESTION_TYPE_TRUE_FALSE ) );
-		if ( ! in_array( $type, self::allowed_quiz_question_types(), true ) ) {
+		$normalized = $this->normalize_quiz_questions(
+			array(
+				array_merge(
+					$input,
+					array(
+						'question_id'             => 0,
+						'question_title'          => (string) ( $input['question_title'] ?? '' ),
+						QuizBuilder::TRACKING_KEY => QuizBuilder::FLAG_NEW,
+					)
+				),
+			)
+		);
+		if ( empty( $normalized ) ) {
 			return new \WP_Error( 'tutor_mcp_invalid', __( 'Invalid or unsupported question type for MCP.', 'tutor' ) );
 		}
 
-		$question_mark                      = isset( $input['question_mark'] ) ? (float) $input['question_mark'] : 1;
-		$question_settings                  = Quiz::get_default_question_settings( $type );
-		$question_settings['question_mark'] = $question_mark;
-
-		$question = array(
-			'question_title'          => sanitize_text_field( (string) ( $input['question_title'] ?? '' ) ),
-			'question_type'           => $type,
-			'question_mark'           => $question_mark,
-			'question_settings'       => $question_settings,
-			QuizBuilder::TRACKING_KEY => QuizBuilder::FLAG_NEW,
-		);
-
-		$answers = isset( $input['question_answers'] ) && is_array( $input['question_answers'] )
-			? $input['question_answers']
-			: array();
-		foreach ( $answers as $index => $answer ) {
-			if ( ! is_array( $answer ) ) {
-				unset( $answers[ $index ] );
-				continue;
-			}
-			if ( empty( $answer[ QuizBuilder::TRACKING_KEY ] ) ) {
-				$answer[ QuizBuilder::TRACKING_KEY ] = QuizBuilder::FLAG_NEW;
-			}
-			$answers[ $index ] = $answer;
-		}
-		$question['question_answers'] = array_values( $answers );
-
 		$builder = new QuizBuilder( false );
 		try {
-			$builder->save_questions( $quiz_id, array( $question ) );
+			$builder->save_questions( $quiz_id, $normalized );
 		} catch ( \Throwable $th ) {
 			return new \WP_Error( 'tutor_mcp_quiz_failed', $th->getMessage() );
 		}
@@ -1045,9 +1017,6 @@ class CurriculumAbilities {
 		}
 
 		$quiz_id = (int) $existing->quiz_id;
-		if ( tutor()->quiz_post_type !== get_post_type( $quiz_id ) ) {
-			return new \WP_Error( 'tutor_mcp_not_found', __( 'Quiz not found.', 'tutor' ) );
-		}
 
 		$type = array_key_exists( 'question_type', $input )
 			? sanitize_text_field( (string) $input['question_type'] )
@@ -1069,8 +1038,8 @@ class CurriculumAbilities {
 		$question = array(
 			'question_id'             => $question_id,
 			'question_title'          => array_key_exists( 'question_title', $input )
-				? sanitize_text_field( (string) $input['question_title'] )
-				: sanitize_text_field( (string) ( $existing->question_title ?? '' ) ),
+				? (string) $input['question_title']
+				: (string) ( $existing->question_title ?? '' ),
 			'question_description'    => (string) ( $existing->question_description ?? '' ),
 			'question_type'           => $type,
 			'question_mark'           => $question_mark,
@@ -1084,11 +1053,7 @@ class CurriculumAbilities {
 		$deleted_answer_ids = array();
 
 		if ( $replace_answers ) {
-			$current_answers = QuizModel::get_question_answers( $question_id, (string) ( $existing->question_type ?? '' ) );
-			foreach ( $current_answers as $answer_row ) {
-				$deleted_answer_ids[] = (int) ( $answer_row->answer_id ?? 0 );
-			}
-			$deleted_answer_ids = array_values( array_filter( $deleted_answer_ids ) );
+			$deleted_answer_ids = $this->get_question_answer_ids( $question_id, (string) ( $existing->question_type ?? '' ) );
 
 			$answers = $input['question_answers'];
 			foreach ( $answers as $index => $answer ) {
@@ -1143,17 +1108,8 @@ class CurriculumAbilities {
 			return new \WP_Error( 'tutor_mcp_not_found', __( 'Question not found.', 'tutor' ) );
 		}
 
-		$quiz_id = (int) $existing->quiz_id;
-		if ( tutor()->quiz_post_type !== get_post_type( $quiz_id ) ) {
-			return new \WP_Error( 'tutor_mcp_not_found', __( 'Quiz not found.', 'tutor' ) );
-		}
-
-		$answer_ids = array();
-		$answers    = QuizModel::get_question_answers( $question_id, (string) ( $existing->question_type ?? '' ) );
-		foreach ( $answers as $answer_row ) {
-			$answer_ids[] = (int) ( $answer_row->answer_id ?? 0 );
-		}
-		$answer_ids = array_values( array_filter( $answer_ids ) );
+		$quiz_id    = (int) $existing->quiz_id;
+		$answer_ids = $this->get_question_answer_ids( $question_id, (string) ( $existing->question_type ?? '' ) );
 
 		$builder = new QuizBuilder( false );
 		$builder->handle_delete( array( $question_id ), $answer_ids );
@@ -1174,6 +1130,25 @@ class CurriculumAbilities {
 			'quiz_id'     => $quiz_id,
 			'deleted'     => true,
 		);
+	}
+
+	/**
+	 * Fetch non-empty answer IDs belonging to a quiz question.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param int    $question_id   Question ID.
+	 * @param string $question_type Question type.
+	 * @return int[]
+	 */
+	private function get_question_answer_ids( int $question_id, string $question_type ): array {
+		$answers = QuizModel::get_question_answers( $question_id, $question_type );
+		$ids     = array();
+		foreach ( $answers as $answer_row ) {
+			$ids[] = (int) ( $answer_row->answer_id ?? 0 );
+		}
+
+		return array_values( array_filter( $ids ) );
 	}
 
 	/**

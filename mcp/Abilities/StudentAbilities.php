@@ -166,10 +166,6 @@ class StudentAbilities {
 		$search    = sanitize_text_field( (string) ( $input['search'] ?? '' ) );
 		$course_id = ! empty( $input['course_id'] ) ? absint( $input['course_id'] ) : 0;
 
-		if ( $course_id && ! Permissions::can_edit_course( $course_id ) ) {
-			return new \WP_Error( 'tutor_mcp_forbidden', __( 'Access Denied', 'tutor' ) );
-		}
-
 		$show_pii = User::is_admin();
 		$rows     = array();
 
