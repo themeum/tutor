@@ -20,6 +20,7 @@ use Tutor\Mcp\Abilities\CurriculumAbilities;
 use Tutor\Mcp\Abilities\EngagementAbilities;
 use Tutor\Mcp\Abilities\FinanceAbilities;
 use Tutor\Mcp\Abilities\HealthAbility;
+use Tutor\Mcp\Abilities\MediaAbilities;
 use Tutor\Mcp\Abilities\QuizAttemptAbilities;
 use Tutor\Mcp\Abilities\SchemaResources;
 use Tutor\Mcp\Abilities\StudentAbilities;
@@ -108,6 +109,9 @@ class Registrar {
 		'tutor-mcp/expire-coupon',
 		'tutor-mcp/get-course-price',
 		'tutor-mcp/set-course-price',
+		// Media.
+		'tutor-mcp/list-media',
+		'tutor-mcp/import-media',
 	);
 
 	/**
@@ -180,6 +184,13 @@ class Registrar {
 	private CommerceAbilities $commerce;
 
 	/**
+	 * Media abilities.
+	 *
+	 * @var MediaAbilities
+	 */
+	private MediaAbilities $media;
+
+	/**
 	 * Schema resources.
 	 *
 	 * @var SchemaResources
@@ -200,6 +211,7 @@ class Registrar {
 		$this->finance       = new FinanceAbilities();
 		$this->engagement    = new EngagementAbilities();
 		$this->commerce      = new CommerceAbilities();
+		$this->media         = new MediaAbilities();
 		$this->schema        = new SchemaResources( $this->courses );
 	}
 
@@ -762,6 +774,21 @@ class Registrar {
 				),
 			),
 			array(
+				'id'        => 'media',
+				'name'      => __( 'Media', 'tutor' ),
+				'abilities' => array(
+					array(
+						'id'    => 'media_library',
+						'name'  => __( 'Media library', 'tutor' ),
+						'desc'  => __( 'List existing attachments and import images into WordPress Media Library.', 'tutor' ),
+						'tools' => array(
+							$t( 'tutor-mcp/list-media', __( 'List media', 'tutor' ), 'read' ),
+							$t( 'tutor-mcp/import-media', __( 'Import media', 'tutor' ), 'write' ),
+						),
+					),
+				),
+			),
+			array(
 				'id'        => 'site',
 				'name'      => __( 'Site & Settings', 'tutor' ),
 				'abilities' => array(
@@ -901,6 +928,7 @@ class Registrar {
 			'tutor-mcp-finance'       => __( 'Tutor MCP Finance', 'tutor' ),
 			'tutor-mcp-engagement'    => __( 'Tutor MCP Engagement', 'tutor' ),
 			'tutor-mcp-commerce'      => __( 'Tutor MCP Commerce', 'tutor' ),
+			'tutor-mcp-media'         => __( 'Tutor MCP Media', 'tutor' ),
 		) as $slug => $label ) {
 			wp_register_ability_category(
 				$slug,
@@ -939,6 +967,7 @@ class Registrar {
 		$this->finance->register();
 		$this->engagement->register();
 		$this->commerce->register();
+		$this->media->register();
 		$this->schema->register();
 
 		/**
