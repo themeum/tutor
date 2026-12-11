@@ -1,19 +1,27 @@
-import type { Draggable, Droppable } from '@dnd-kit/dom';
-import { __ } from '@wordpress/i18n';
+import type { DragEndEvent, Draggable, DragOverEvent, DragStartEvent, Droppable } from '@dnd-kit/dom';
+import { __, sprintf } from '@wordpress/i18n';
 
 import type { AlpineComponentMeta } from '@Core/ts/types';
+
+type DragStartPayload = Parameters<DragStartEvent>[0];
+type DragOverPayload = Parameters<DragOverEvent>[0];
+type DragEndPayload = Parameters<DragEndEvent>[0];
 
 const loadDndKit = async () => {
   const dom = await import(/* webpackChunkName: "tutor-dnd-kit" */ '@dnd-kit/dom');
 
   return {
+    Accessibility: dom.Accessibility,
     DragDropManager: dom.DragDropManager,
     Draggable: dom.Draggable,
     Droppable: dom.Droppable,
+    Feedback: dom.Feedback,
     KeyboardSensor: dom.KeyboardSensor,
     PointerSensor: dom.PointerSensor,
   };
 };
+
+const DROPPED_SELECTOR = '[data-option="dropped"]';
 
 const QUESTION_MATCHING_CONSTANTS = {
   CLASSES: {
@@ -21,6 +29,7 @@ const QUESTION_MATCHING_CONSTANTS = {
     DROP_ZONE: 'tutor-quiz-question-option-drop-zone',
     TEXT_SUBDUED: 'tutor-text-subdued',
     DROPPED: 'dropped',
+    REPLACE_TARGET: 'is-replace-target',
   },
   ATTRS: {
     OPTION: 'data-option',
@@ -28,11 +37,14 @@ const QUESTION_MATCHING_CONSTANTS = {
     DROP_ZONE_ID: 'data-drop-zone-id',
     DROP_PLACEHOLDER: 'data-drop-placeholder',
     DROP_PLACEHOLDER_TEXT: 'data-drop-placeholder-text',
+    REPLACE_LABEL: 'data-replace-label',
+    CLEAR: 'data-clear',
   },
   VALUES: {
     DRAGGABLE: 'draggable',
     DRAGGING: 'dragging',
     DROPPED: 'dropped',
+    HOME_EMPTY: 'home-empty',
   },
   DATASET: {
     ID: 'id',
@@ -51,245 +63,451 @@ const questionMatching = (
     onDrop?: (values: string[]) => void;
     onClear?: (values: string[]) => void;
   } = {},
-) => ({
-  _draggables: [] as Draggable[],
-  _dropZones: [] as Droppable[],
-  _matches: {} as Record<string, string>,
-  _dropZoneOrder: [] as string[],
-  _questionId: config.questionId,
-  _callbacks: {
-    onDrop: config.onDrop,
-    onClear: config.onClear,
-  },
-  $el: null as HTMLElement | null,
-  $event: null as Event | null,
-  initialized: false,
+) => {
+  // Keep dnd-kit instances outside Alpine's reactive Proxy so ES private-field access does not throw.
+  const state = {
+    draggableById: {} as Record<string, Draggable>,
+    dropZones: [] as Droppable[],
+    titles: {} as Record<string, string>,
+    matches: {} as Record<string, string>,
+    dropZoneOrder: [] as string[],
+    hoverTargetEl: null as HTMLElement | null,
+    resizeObserver: null as ResizeObserver | null,
+    keyboardDrag: false,
+  };
 
-  _getValuesFromMatches(): string[] {
-    return this._dropZoneOrder.map((id) => this._matches[id] ?? '');
-  },
-  clearDropZone() {
-    const target = this.$event?.target as HTMLElement | null;
-    const dropZone = target?.closest(`.${QUESTION_MATCHING_CONSTANTS.CLASSES.DROP_ZONE}`) as HTMLElement | null;
-    if (!dropZone) {
-      return;
-    }
+  return {
+    _questionId: config.questionId,
+    _callbacks: {
+      onDrop: config.onDrop,
+      onClear: config.onClear,
+    },
+    $el: null as HTMLElement | null,
+    $event: null as Event | null,
+    initialized: false,
 
-    const droppedOption = dropZone.querySelector(
-      `[${QUESTION_MATCHING_CONSTANTS.ATTRS.OPTION}="${QUESTION_MATCHING_CONSTANTS.VALUES.DROPPED}"]`,
-    );
-    if (droppedOption) {
-      droppedOption.remove();
-    }
+    _getValuesFromMatches(): string[] {
+      return state.dropZoneOrder.map((id) => state.matches[id] ?? '');
+    },
 
-    this._restoreDropPlaceholder(dropZone);
+    _optionTitle(id: string | number): string {
+      return state.titles[String(id)] ?? '';
+    },
 
-    const dropZoneId = dropZone.dataset[QUESTION_MATCHING_CONSTANTS.DATASET.DROP_ZONE_ID];
-    if (dropZoneId && this._matches[dropZoneId]) {
-      delete this._matches[dropZoneId];
-    }
+    _previousMatchTitle(zoneId: string | number): string {
+      const previousId = state.matches[String(zoneId)];
+      return previousId ? this._optionTitle(previousId) : '';
+    },
 
-    const values = this._getValuesFromMatches();
-    this._callbacks.onClear?.(values);
-  },
+    _emit(kind: 'drop' | 'clear') {
+      this._callbacks[kind === 'drop' ? 'onDrop' : 'onClear']?.(this._getValuesFromMatches());
+    },
 
-  _restoreDropPlaceholder(dropZoneEl: HTMLElement) {
-    const existingPlaceholder = dropZoneEl.querySelector(`[${QUESTION_MATCHING_CONSTANTS.ATTRS.DROP_PLACEHOLDER}]`);
-    if (existingPlaceholder) {
-      return;
-    }
+    _setHomeState(optionId: string, empty: boolean) {
+      const draggable = state.draggableById[optionId];
+      const homeEl = draggable?.element as HTMLElement | undefined;
+      if (!homeEl) {
+        return;
+      }
 
-    const placeholder = document.createElement('span');
-    placeholder.setAttribute(QUESTION_MATCHING_CONSTANTS.ATTRS.DROP_PLACEHOLDER, '');
-    placeholder.className = QUESTION_MATCHING_CONSTANTS.CLASSES.TEXT_SUBDUED;
-    placeholder.textContent =
-      dropZoneEl.dataset[QUESTION_MATCHING_CONSTANTS.DATASET.DROP_PLACEHOLDER_TEXT] || __('Drop here', 'tutor');
-    dropZoneEl.prepend(placeholder);
-  },
+      homeEl.setAttribute(
+        QUESTION_MATCHING_CONSTANTS.ATTRS.OPTION,
+        empty ? QUESTION_MATCHING_CONSTANTS.VALUES.HOME_EMPTY : QUESTION_MATCHING_CONSTANTS.VALUES.DRAGGABLE,
+      );
+      homeEl.setAttribute('tabindex', empty ? '-1' : '0');
 
-  _animateDropSnap(dropZoneEl: HTMLElement, droppedOptionEl: HTMLElement) {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      return;
-    }
+      if (empty) {
+        // Never leave focus on an element we hide from assistive tech.
+        if (document.activeElement === homeEl) {
+          homeEl.blur();
+        }
+        homeEl.setAttribute('aria-hidden', 'true');
+      } else {
+        homeEl.removeAttribute('aria-hidden');
+      }
 
-    dropZoneEl.animate([{ transform: 'scale(0.985)' }, { transform: 'scale(1.02)' }, { transform: 'scale(1)' }], {
-      duration: 220,
-      easing: 'cubic-bezier(0.2, 0.9, 0.2, 1)',
-    });
+      draggable.disabled = empty;
+    },
 
-    droppedOptionEl.animate(
-      [
+    _animate(el: HTMLElement, keyframes: Keyframe[], duration = 180, easing = 'cubic-bezier(0.22, 1, 0.36, 1)') {
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        el.animate(keyframes, { duration, easing });
+      }
+    },
+
+    _animateReturn(homeEl: HTMLElement) {
+      this._animate(homeEl, [
+        { transform: 'scale(0.94)', opacity: 0.4 },
+        { transform: 'scale(1.015)', opacity: 1 },
+        { transform: 'scale(1)', opacity: 1 },
+      ]);
+    },
+
+    _returnHome(optionId: string, animate: boolean) {
+      const homeEl = state.draggableById[optionId]?.element as HTMLElement | undefined;
+      if (!homeEl) {
+        return;
+      }
+
+      const wasEmpty =
+        homeEl.getAttribute(QUESTION_MATCHING_CONSTANTS.ATTRS.OPTION) === QUESTION_MATCHING_CONSTANTS.VALUES.HOME_EMPTY;
+      this._setHomeState(optionId, false);
+
+      if (animate && wasEmpty) {
+        this._animateReturn(homeEl);
+      }
+    },
+
+    _setHoverTarget(zoneEl: HTMLElement | null, sourceEl?: HTMLElement | null) {
+      if (state.hoverTargetEl === zoneEl) {
+        return;
+      }
+
+      if (state.hoverTargetEl) {
+        state.hoverTargetEl.classList.remove(QUESTION_MATCHING_CONSTANTS.CLASSES.REPLACE_TARGET);
+        state.hoverTargetEl.style.minHeight = '';
+      }
+      state.hoverTargetEl = zoneEl;
+
+      if (!zoneEl) {
+        return;
+      }
+
+      if (zoneEl.querySelector(DROPPED_SELECTOR)) {
+        zoneEl.classList.add(QUESTION_MATCHING_CONSTANTS.CLASSES.REPLACE_TARGET);
+      }
+
+      if (sourceEl && sourceEl.getBoundingClientRect().height > zoneEl.getBoundingClientRect().height) {
+        zoneEl.style.minHeight = `${Math.ceil(sourceEl.getBoundingClientRect().height)}px`;
+      }
+    },
+
+    _syncDropZoneHeight() {
+      const container = this.$el;
+      if (!container) {
+        return;
+      }
+
+      const zoneEls = state.dropZones
+        .map((z) => z.element as HTMLElement | undefined)
+        .filter((el): el is HTMLElement => Boolean(el));
+
+      zoneEls.forEach((el) => {
+        el.style.transition = 'none';
+        el.style.minHeight = '46px';
+      });
+
+      const maxHeight = Math.max(46, ...zoneEls.map((el) => Math.ceil(el.getBoundingClientRect().height)));
+
+      zoneEls.forEach((el) => {
+        el.style.minHeight = '';
+        el.style.transition = '';
+      });
+
+      container.style.setProperty('--tutor-matching-drop-zone-height', `${maxHeight}px`);
+    },
+
+    _createAnnouncements() {
+      return {
+        dragstart: ({ operation }: DragStartPayload) => {
+          const title = this._optionTitle(operation.source?.id ?? '');
+          return title ? sprintf(__('%s picked up.', 'tutor'), title) : '';
+        },
+        dragover: ({ operation }: DragOverPayload) => {
+          if (!operation.target) {
+            return __('Over no drop zone.', 'tutor');
+          }
+
+          const previousTitle = this._previousMatchTitle(operation.target.id);
+          return previousTitle
+            ? sprintf(__('Replaces %s.', 'tutor'), previousTitle)
+            : __('Over an empty drop zone.', 'tutor');
+        },
+        dragend: ({ operation, canceled }: DragEndPayload) => {
+          const title = this._optionTitle(operation.source?.id ?? '');
+
+          if (canceled || !operation.target) {
+            return title ? sprintf(__('%s returned.', 'tutor'), title) : '';
+          }
+
+          const previousTitle = this._previousMatchTitle(operation.target.id);
+          return previousTitle
+            ? sprintf(__('%s placed. Replaces %s.', 'tutor'), title, previousTitle)
+            : sprintf(__('%s placed.', 'tutor'), title);
+        },
+      };
+    },
+
+    _place(optionId: string, dropZoneEl: HTMLElement) {
+      const zoneId = dropZoneEl.dataset[QUESTION_MATCHING_CONSTANTS.DATASET.DROP_ZONE_ID];
+      if (!zoneId) {
+        return;
+      }
+
+      const previousId = state.matches[zoneId];
+      if (previousId === optionId) {
+        return;
+      }
+
+      const droppedEl = document.createElement('div');
+      droppedEl.setAttribute(QUESTION_MATCHING_CONSTANTS.ATTRS.OPTION, QUESTION_MATCHING_CONSTANTS.VALUES.DROPPED);
+      droppedEl.setAttribute(QUESTION_MATCHING_CONSTANTS.ATTRS.ID, optionId);
+      droppedEl.textContent = this._optionTitle(optionId);
+
+      const replaceLabel = document.createElement('span');
+      replaceLabel.setAttribute(QUESTION_MATCHING_CONSTANTS.ATTRS.REPLACE_LABEL, '');
+      replaceLabel.textContent = __('Replace', 'tutor');
+      droppedEl.append(replaceLabel);
+
+      const placeholder = dropZoneEl.querySelector(`[${QUESTION_MATCHING_CONSTANTS.ATTRS.DROP_PLACEHOLDER}]`);
+      const existingDropped = dropZoneEl.querySelector(DROPPED_SELECTOR);
+
+      if (existingDropped) {
+        existingDropped.replaceWith(droppedEl);
+      } else if (placeholder) {
+        placeholder.replaceWith(droppedEl);
+      } else {
+        dropZoneEl.append(droppedEl);
+      }
+
+      this._setHomeState(optionId, true);
+      if (previousId) {
+        this._returnHome(previousId, true);
+      }
+
+      state.matches[zoneId] = optionId;
+      this._syncDropZoneHeight();
+      this._animateDropSnap(dropZoneEl, droppedEl);
+      this._emit('drop');
+
+      if (state.keyboardDrag) {
+        requestAnimationFrame(() => {
+          dropZoneEl.querySelector<HTMLElement>(`[${QUESTION_MATCHING_CONSTANTS.ATTRS.CLEAR}]`)?.focus();
+        });
+      }
+    },
+
+    clearDropZone() {
+      const target = this.$event?.target as Element | null;
+      const dropZone = target?.closest(`.${QUESTION_MATCHING_CONSTANTS.CLASSES.DROP_ZONE}`) as HTMLElement | null;
+      if (!dropZone) {
+        return;
+      }
+
+      const dropZoneId = dropZone.dataset[QUESTION_MATCHING_CONSTANTS.DATASET.DROP_ZONE_ID];
+      const optionId = dropZoneId ? state.matches[dropZoneId] : undefined;
+      if (!dropZoneId || !optionId) {
+        return;
+      }
+
+      dropZone.querySelector(DROPPED_SELECTOR)?.remove();
+      this._restoreDropPlaceholder(dropZone);
+      delete state.matches[dropZoneId];
+      this._returnHome(optionId, true);
+      this._syncDropZoneHeight();
+      this._emit('clear');
+      (state.draggableById[optionId]?.element as HTMLElement | undefined)?.focus();
+    },
+
+    _restoreDropPlaceholder(dropZoneEl: HTMLElement) {
+      const existingPlaceholder = dropZoneEl.querySelector(`[${QUESTION_MATCHING_CONSTANTS.ATTRS.DROP_PLACEHOLDER}]`);
+      if (existingPlaceholder) {
+        return;
+      }
+
+      const placeholder = document.createElement('span');
+      placeholder.setAttribute(QUESTION_MATCHING_CONSTANTS.ATTRS.DROP_PLACEHOLDER, '');
+      placeholder.className = QUESTION_MATCHING_CONSTANTS.CLASSES.TEXT_SUBDUED;
+      placeholder.textContent =
+        dropZoneEl.dataset[QUESTION_MATCHING_CONSTANTS.DATASET.DROP_PLACEHOLDER_TEXT] || __('Drop here', 'tutor');
+      dropZoneEl.prepend(placeholder);
+    },
+
+    _animateDropSnap(dropZoneEl: HTMLElement, droppedOptionEl: HTMLElement) {
+      this._animate(
+        dropZoneEl,
+        [{ transform: 'scale(0.985)' }, { transform: 'scale(1.02)' }, { transform: 'scale(1)' }],
+        220,
+        'cubic-bezier(0.2, 0.9, 0.2, 1)',
+      );
+      this._animate(droppedOptionEl, [
         { transform: 'scale(0.94)', opacity: 0.86 },
         { transform: 'scale(1.015)', opacity: 1 },
         { transform: 'scale(1)', opacity: 1 },
-      ],
-      {
-        duration: 180,
-        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-      },
-    );
-  },
+      ]);
+    },
 
-  init() {
-    if (!this.initialized) {
-      this.setupDrag();
-      this.initialized = true;
-    }
-  },
+    init() {
+      if (!this.initialized) {
+        this.setupDrag();
+        this.initialized = true;
+      }
+    },
 
-  async setupDrag() {
-    const container = this.$el;
-    if (!container) {
-      return;
-    }
-
-    const { DragDropManager, Draggable, Droppable, KeyboardSensor, PointerSensor } = await loadDndKit();
-    if (!this.initialized) {
-      return;
-    }
-
-    const manager = new DragDropManager({
-      sensors: [PointerSensor, KeyboardSensor],
-    });
-
-    const draggableEls = Array.from(
-      container.querySelectorAll<HTMLElement>(
-        `.${QUESTION_MATCHING_CONSTANTS.CLASSES.QUESTION_OPTION}[${QUESTION_MATCHING_CONSTANTS.ATTRS.OPTION}="${QUESTION_MATCHING_CONSTANTS.VALUES.DRAGGABLE}"]`,
-      ),
-    );
-
-    draggableEls.forEach((element, idx) => {
-      const id = element.dataset[QUESTION_MATCHING_CONSTANTS.DATASET.ID] ?? String(idx);
-
-      const draggable = new Draggable(
-        {
-          id,
-          element: element,
-          feedback: 'clone',
-        },
-        manager,
-      );
-
-      this._draggables.push(draggable);
-    });
-
-    const dropZoneElements = Array.from(
-      container.querySelectorAll<HTMLElement>(`.${QUESTION_MATCHING_CONSTANTS.CLASSES.DROP_ZONE}`),
-    );
-
-    dropZoneElements.forEach((element, idx) => {
-      const id = element.dataset[QUESTION_MATCHING_CONSTANTS.DATASET.ID] ?? String(idx);
-      element.dataset[QUESTION_MATCHING_CONSTANTS.DATASET.DROP_ZONE_ID] = id;
-      this._dropZoneOrder.push(id);
-
-      const droppable = new Droppable(
-        {
-          id,
-          element: element,
-        },
-        manager,
-      );
-
-      this._dropZones.push(droppable);
-    });
-
-    manager.monitor.addEventListener('dragstart', (event) => {
-      const operation = event.operation;
-      if (!operation.source) {
+    async setupDrag() {
+      const container = this.$el;
+      if (!container) {
         return;
       }
 
-      const sourceElement = operation.source.element;
-      if (sourceElement) {
-        sourceElement.setAttribute(
-          QUESTION_MATCHING_CONSTANTS.ATTRS.OPTION,
-          QUESTION_MATCHING_CONSTANTS.VALUES.DRAGGING,
-        );
-      }
-    });
-
-    manager.monitor.addEventListener('dragend', (event) => {
-      const operation = event.operation;
-      if (!operation.source) {
+      const { Accessibility, DragDropManager, Draggable, Droppable, Feedback, KeyboardSensor, PointerSensor } =
+        await loadDndKit();
+      if (!this.initialized) {
         return;
       }
 
-      const sourceElement = operation.source.element;
-      const targetDropZone = operation.target;
+      const announcements = this._createAnnouncements();
 
-      if (sourceElement) {
-        sourceElement.setAttribute(
-          QUESTION_MATCHING_CONSTANTS.ATTRS.OPTION,
-          QUESTION_MATCHING_CONSTANTS.VALUES.DRAGGABLE,
+      const manager = new DragDropManager({
+        sensors: [PointerSensor, KeyboardSensor],
+        plugins: (defaults) =>
+          defaults.map((plugin) => {
+            if (plugin === Accessibility) {
+              return Accessibility.configure({ announcements });
+            }
+            if (plugin === Feedback) {
+              return Feedback.configure({ dropAnimation: null });
+            }
+            return plugin;
+          }),
+      });
+
+      const draggableEls = Array.from(
+        container.querySelectorAll<HTMLElement>(
+          `.${QUESTION_MATCHING_CONSTANTS.CLASSES.QUESTION_OPTION}[${QUESTION_MATCHING_CONSTANTS.ATTRS.OPTION}="${QUESTION_MATCHING_CONSTANTS.VALUES.DRAGGABLE}"]`,
+        ),
+      );
+
+      draggableEls.forEach((element, idx) => {
+        const id = element.dataset[QUESTION_MATCHING_CONSTANTS.DATASET.ID] ?? String(idx);
+
+        state.titles[id] = element.querySelector('[data-title]')?.textContent?.trim() ?? '';
+
+        state.draggableById[id] = new Draggable(
+          {
+            id,
+            element: element,
+            feedback: 'clone',
+          },
+          manager,
         );
-      }
+      });
 
-      if (targetDropZone) {
-        const dropZoneEl = targetDropZone.element;
-        const sourceId = operation.source.id;
+      const dropZoneElements = Array.from(
+        container.querySelectorAll<HTMLElement>(`.${QUESTION_MATCHING_CONSTANTS.CLASSES.DROP_ZONE}`),
+      );
 
-        if (!dropZoneEl) {
+      dropZoneElements.forEach((element, idx) => {
+        const id = element.dataset[QUESTION_MATCHING_CONSTANTS.DATASET.ID] ?? String(idx);
+        element.dataset[QUESTION_MATCHING_CONSTANTS.DATASET.DROP_ZONE_ID] = id;
+        state.dropZoneOrder.push(id);
+
+        const droppable = new Droppable(
+          {
+            id,
+            element: element,
+          },
+          manager,
+        );
+
+        state.dropZones.push(droppable);
+      });
+
+      this._syncDropZoneHeight();
+      state.resizeObserver = new ResizeObserver(() => this._syncDropZoneHeight());
+      state.resizeObserver.observe(container);
+
+      manager.monitor.addEventListener('dragstart', (event: DragStartPayload) => {
+        const operation = event.operation;
+        if (!operation.source) {
           return;
         }
 
-        const clone = document.createElement('div');
-        clone.setAttribute(QUESTION_MATCHING_CONSTANTS.ATTRS.OPTION, QUESTION_MATCHING_CONSTANTS.VALUES.DROPPED);
-        clone.setAttribute(QUESTION_MATCHING_CONSTANTS.ATTRS.ID, String(sourceId));
-        clone.textContent = sourceElement?.textContent ?? '';
+        state.keyboardDrag = operation.activatorEvent?.type === 'keydown';
 
-        const placeholder = dropZoneEl?.querySelector(`[${QUESTION_MATCHING_CONSTANTS.ATTRS.DROP_PLACEHOLDER}]`);
-        const droppedOption = dropZoneEl?.querySelector(
-          `[${QUESTION_MATCHING_CONSTANTS.ATTRS.OPTION}="${QUESTION_MATCHING_CONSTANTS.VALUES.DROPPED}"]`,
+        const sourceElement = operation.source.element;
+        if (sourceElement) {
+          sourceElement.setAttribute(
+            QUESTION_MATCHING_CONSTANTS.ATTRS.OPTION,
+            QUESTION_MATCHING_CONSTANTS.VALUES.DRAGGING,
+          );
+        }
+      });
+
+      manager.monitor.addEventListener('dragover', (event: DragOverPayload) => {
+        this._setHoverTarget(
+          (event.operation.target?.element as HTMLElement | undefined) ?? null,
+          (event.operation.source?.element as HTMLElement | undefined) ?? null,
         );
-        if (placeholder) {
-          placeholder.replaceWith(clone);
-        } else if (droppedOption) {
-          droppedOption.replaceWith(clone);
+      });
+
+      manager.monitor.addEventListener('dragend', (event: DragEndPayload) => {
+        const { operation, canceled } = event;
+        if (!operation.source) {
+          return;
         }
 
-        this._animateDropSnap(dropZoneEl as HTMLElement, clone);
+        const wasKeyboardDrag = state.keyboardDrag;
+        const sourceElement = operation.source.element as HTMLElement | null;
+        if (sourceElement) {
+          sourceElement.setAttribute(
+            QUESTION_MATCHING_CONSTANTS.ATTRS.OPTION,
+            QUESTION_MATCHING_CONSTANTS.VALUES.DRAGGABLE,
+          );
+        }
 
-        this._matches[targetDropZone.id] = String(sourceId);
-        const values = this._getValuesFromMatches();
-        this._callbacks.onDrop?.(values);
-      }
-    });
-  },
+        this._setHoverTarget(null);
 
-  // @TODO: Will be removed if not needed
-  reset() {
-    this._dropZones.forEach((zone: Droppable) => {
-      const dropZone = zone.element;
-      while (dropZone?.firstChild) {
-        dropZone.removeChild(dropZone.firstChild);
-      }
-    });
+        if (!canceled && operation.target?.element) {
+          this._place(String(operation.source.id), operation.target.element as HTMLElement);
+        } else if (sourceElement) {
+          requestAnimationFrame(() => {
+            this._animateReturn(sourceElement);
+            if (wasKeyboardDrag) {
+              sourceElement.focus();
+            }
+          });
+        }
 
-    this._draggables.forEach((draggable: Draggable) => {
-      draggable.element?.setAttribute(
-        QUESTION_MATCHING_CONSTANTS.ATTRS.OPTION,
-        QUESTION_MATCHING_CONSTANTS.VALUES.DRAGGABLE,
-      );
-      draggable.element?.classList.remove(QUESTION_MATCHING_CONSTANTS.CLASSES.DROPPED);
-    });
+        state.keyboardDrag = false;
+      });
+    },
 
-    this._matches = {};
-    this._dropZoneOrder = [];
-  },
+    reset() {
+      Object.values(state.matches).forEach((optionId) => this._returnHome(optionId, false));
 
-  destroy() {
-    this._draggables.forEach((draggable: Draggable) => draggable.destroy());
-    this._draggables = [];
+      state.dropZones.forEach((zone) => {
+        zone.element?.querySelector(DROPPED_SELECTOR)?.remove();
 
-    this._dropZones.forEach((dropZone: Droppable) => dropZone.destroy());
-    this._dropZones = [];
+        if (zone.element) {
+          this._restoreDropPlaceholder(zone.element as HTMLElement);
+        }
+      });
 
-    this._matches = {};
-    this._dropZoneOrder = [];
+      state.matches = {};
+      this._syncDropZoneHeight();
+      this._emit('clear');
+    },
 
-    this.initialized = false;
-  },
-});
+    destroy() {
+      Object.values(state.draggableById).forEach((draggable: Draggable) => draggable.destroy());
+      state.draggableById = {};
+
+      state.dropZones.forEach((dropZone: Droppable) => dropZone.destroy());
+      state.dropZones = [];
+
+      state.resizeObserver?.disconnect();
+      state.resizeObserver = null;
+      state.titles = {};
+      state.matches = {};
+      state.dropZoneOrder = [];
+      state.hoverTargetEl = null;
+      state.keyboardDrag = false;
+
+      this.initialized = false;
+    },
+  };
+};
 
 export const questionMatchingMeta: AlpineComponentMeta = {
   name: 'questionMatching',
