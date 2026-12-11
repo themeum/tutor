@@ -412,7 +412,10 @@ class CurriculumAbilities {
 						'type'    => 'integer',
 						'minimum' => 1,
 					),
-					'question_title'   => array( 'type' => 'string' ),
+					'question_title'   => array(
+						'type'      => 'string',
+						'minLength' => 1,
+					),
 					'question_type'    => array(
 						'type' => 'string',
 						'enum' => self::allowed_quiz_question_types(),
@@ -1008,6 +1011,11 @@ class CurriculumAbilities {
 			return new \WP_Error( 'tutor_mcp_not_found', __( 'Quiz not found.', 'tutor' ) );
 		}
 
+		$question_title = trim( sanitize_text_field( (string) ( $input['question_title'] ?? '' ) ) );
+		if ( '' === $question_title ) {
+			return new \WP_Error( 'tutor_mcp_invalid', __( 'Question title is required.', 'tutor' ) );
+		}
+
 		if ( array_key_exists( 'question_mark', $input ) && (float) $input['question_mark'] < 0 ) {
 			return new \WP_Error( 'tutor_mcp_invalid', __( 'Question mark must be 0 or greater.', 'tutor' ) );
 		}
@@ -1018,7 +1026,7 @@ class CurriculumAbilities {
 					$input,
 					array(
 						'question_id'             => 0,
-						'question_title'          => (string) ( $input['question_title'] ?? '' ),
+						'question_title'          => $question_title,
 						QuizBuilder::TRACKING_KEY => QuizBuilder::FLAG_NEW,
 					)
 				),
@@ -1026,6 +1034,21 @@ class CurriculumAbilities {
 		);
 		if ( empty( $normalized ) ) {
 			return new \WP_Error( 'tutor_mcp_invalid', __( 'Invalid or unsupported question type for MCP.', 'tutor' ) );
+		}
+
+		$types_requiring_answers = array(
+			QuizModel::QUESTION_TYPE_TRUE_FALSE,
+			QuizModel::QUESTION_TYPE_SINGLE_CHOICE,
+			QuizModel::QUESTION_TYPE_MULTIPLE_CHOICE,
+		);
+		if (
+			in_array( $normalized[0]['question_type'], $types_requiring_answers, true )
+			&& empty( $normalized[0]['question_answers'] )
+		) {
+			return new \WP_Error(
+				'tutor_mcp_invalid',
+				__( 'Question answers are required for true/false and choice question types.', 'tutor' )
+			);
 		}
 
 		$builder = new QuizBuilder( false );
