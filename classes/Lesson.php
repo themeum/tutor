@@ -621,7 +621,9 @@ class Lesson extends Tutor_Base {
 			return new \WP_Error( 'invalid_req', tutor_utils()->error_message( 'invalid_req' ) );
 		}
 
-		do_action( 'tutor_before_delete_course_content', 0, $lesson_id );
+		$course_id = (int) tutor_utils()->get_course_id_by( 'lesson', $lesson_id );
+
+		do_action( 'tutor_before_delete_course_content', $course_id, $lesson_id );
 
 		wp_delete_post( $lesson_id, true );
 
