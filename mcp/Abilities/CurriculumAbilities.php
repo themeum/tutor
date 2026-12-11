@@ -704,11 +704,6 @@ class CurriculumAbilities {
 			isset( $input['questions'] ) && is_array( $input['questions'] ) ? $input['questions'] : array()
 		);
 
-		/*
-		 * QuizBuilder::validate_payload() fatals on PHP 8+ when questions have
-		 * empty answer lists (array_merge(...[])). Save the quiz shell first,
-		 * then attach questions via the public save_questions() API.
-		 */
 		$payload = array(
 			'post_title'   => array_key_exists( 'title', $input )
 				? (string) $input['title']
@@ -717,7 +712,7 @@ class CurriculumAbilities {
 				? (string) $input['content']
 				: ( $quiz_id ? (string) get_post_field( 'post_content', $quiz_id ) : '' ),
 			'quiz_option'  => Quiz::normalize_quiz_settings( $quiz_option ),
-			'questions'    => array(),
+			'questions'    => $questions,
 		);
 		if ( $quiz_id ) {
 			$payload['ID'] = $quiz_id;
@@ -736,17 +731,8 @@ class CurriculumAbilities {
 			return new \WP_Error( 'tutor_mcp_quiz_failed', $message, $result->errors );
 		}
 
-		$saved_quiz_id = (int) $result->data;
-		if ( count( $questions ) ) {
-			try {
-				$builder->save_questions( $saved_quiz_id, $questions );
-			} catch ( \Throwable $th ) {
-				return new \WP_Error( 'tutor_mcp_quiz_failed', $th->getMessage() );
-			}
-		}
-
 		return array(
-			'id'       => $saved_quiz_id,
+			'id'       => (int) $result->data,
 			'topic_id' => $topic_id,
 		);
 	}
