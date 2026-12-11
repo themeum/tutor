@@ -217,7 +217,10 @@ class CourseAbilities {
 				),
 			),
 			static function ( array $input ): bool {
-				return Permissions::can_edit_course( absint( $input['course_id'] ?? 0 ) );
+				return CourseModel::can_user_update_status(
+					absint( $input['course_id'] ?? 0 ),
+					sanitize_text_field( (string) ( $input['status'] ?? '' ) )
+				);
 			},
 			array( $this, 'set_course_status' ),
 			AbilityFactory::WRITE_HINTS
@@ -528,28 +531,17 @@ class CourseAbilities {
 			return new \WP_Error( 'tutor_mcp_invalid', __( 'Invalid course status.', 'tutor' ) );
 		}
 
-		if ( in_array( $status, array( CourseModel::STATUS_PUBLISH, CourseModel::STATUS_PRIVATE ), true ) ) {
-			if ( empty( $input['confirm'] ) ) {
-				return new \WP_Error( 'tutor_mcp_confirm_required', __( 'Publishing requires confirm=true.', 'tutor' ) );
-			}
-			if ( ! current_user_can( 'publish_tutor_courses' ) && ! User::is_admin() ) {
-				return new \WP_Error( 'tutor_mcp_forbidden', __( 'Access Denied', 'tutor' ) );
-			}
-			$instructor_can_publish = (bool) tutor_utils()->get_option( 'instructor_can_publish_course', false );
-			if ( ! User::is_admin() && ! $instructor_can_publish ) {
-				$status = CourseModel::STATUS_PENDING;
-			}
+		if ( in_array( $status, array( CourseModel::STATUS_PUBLISH, CourseModel::STATUS_PRIVATE ), true ) && empty( $input['confirm'] ) ) {
+			return new \WP_Error( 'tutor_mcp_confirm_required', __( 'Publishing requires confirm=true.', 'tutor' ) );
 		}
 
-		$updated = wp_update_post(
-			array(
-				'ID'          => $course_id,
-				'post_status' => $status,
-			),
-			true
-		);
-		if ( is_wp_error( $updated ) ) {
-			return $updated;
+		if ( ! CourseModel::can_user_update_status( $course_id, $status ) ) {
+			return new \WP_Error( 'tutor_mcp_forbidden', __( 'Access Denied', 'tutor' ) );
+		}
+
+		$updated = CourseModel::update_course_status( $course_id, $status );
+		if ( ! $updated ) {
+			return new \WP_Error( 'tutor_mcp_update_failed', __( 'Could not update course status.', 'tutor' ) );
 		}
 
 		return array(
