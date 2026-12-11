@@ -263,7 +263,10 @@ class CommerceAbilities {
 						'enum' => array( Course::PRICE_TYPE_FREE, Course::PRICE_TYPE_PAID ),
 					),
 					'regular_price' => array( 'type' => 'number' ),
-					'sale_price'    => array( 'type' => 'number' ),
+					'sale_price'    => array(
+						'type'    => 'number',
+						'minimum' => 0,
+					),
 				),
 			),
 			static function ( array $input ): bool {
@@ -619,6 +622,10 @@ class CommerceAbilities {
 
 		$regular = isset( $input['regular_price'] ) ? (float) $input['regular_price'] : 0;
 		$sale    = isset( $input['sale_price'] ) ? (float) $input['sale_price'] : 0;
+
+		if ( $sale < 0 ) {
+			return new \WP_Error( 'tutor_mcp_invalid', __( 'Sale price cannot be negative.', 'tutor' ) );
+		}
 
 		if ( Course::PRICE_TYPE_PAID === $price_type ) {
 			if ( $regular <= 0 ) {
