@@ -1679,10 +1679,10 @@ class Quiz {
 			}
 		}
 
-		$this->apply_manual_marks_bulk( $attempt_id, $manual_marks, $answers_by_question_id );
+		$manual_marks_applied = $this->apply_manual_marks_bulk( $attempt_id, $manual_marks, $answers_by_question_id );
 		$this->apply_quiz_feedback_bulk( $attempt_id, $question_feedback, $answers_by_question_id );
 
-		if ( $has_review_updates || ! empty( $manual_marks ) || ! empty( $question_feedback ) ) {
+		if ( $has_review_updates || $manual_marks_applied || ! empty( $question_feedback ) ) {
 			QuizModel::update_attempt_result( $attempt_id );
 		}
 
@@ -1691,7 +1691,7 @@ class Quiz {
 			$feedback_updated = $this->save_instructor_feedback( $attempt_id, wp_kses_post( $feedback ) );
 		}
 
-		if ( ! $has_review_updates && empty( $manual_marks ) && empty( $question_feedback ) && ! $feedback_updated ) {
+		if ( ! $has_review_updates && ! $manual_marks_applied && empty( $question_feedback ) && ! $feedback_updated ) {
 			return false;
 		}
 
@@ -1790,9 +1790,9 @@ class Quiz {
 	 * @param array $manual_marks Numeric manual marks keyed by question ID.
 	 * @param array $answers_by_question_id Attempt answers keyed by question ID.
 	 *
-	 * @return void
+	 * @return bool True when at least one manual mark was applied, false otherwise.
 	 */
-	private function apply_manual_marks_bulk( int $attempt_id, array $manual_marks, array $answers_by_question_id ): void {
+	private function apply_manual_marks_bulk( int $attempt_id, array $manual_marks, array $answers_by_question_id ): bool {
 		$applied = false;
 
 		foreach ( $manual_marks as $question_id => $mark ) {
@@ -1810,7 +1810,7 @@ class Quiz {
 		}
 
 		if ( ! $applied ) {
-			return;
+			return false;
 		}
 
 		$attempt = tutor_utils()->get_attempt( $attempt_id );
@@ -1826,6 +1826,8 @@ class Quiz {
 				array( 'attempt_id' => $attempt_id )
 			);
 		}
+
+		return true;
 	}
 
 	/**

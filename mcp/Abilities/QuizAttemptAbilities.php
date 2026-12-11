@@ -106,7 +106,7 @@ class QuizAttemptAbilities {
 			'tutor-mcp/review-quiz-attempt',
 			'tutor-mcp-quiz-attempts',
 			__( 'Review Quiz Attempt', 'tutor' ),
-			__( 'Mark open-ended/essay answers as correct or incorrect with optional manual marks.', 'tutor' ),
+			__( 'Mark quiz attempt answers as correct or incorrect (works for any question type) with optional numeric manual_marks for manual-review questions.', 'tutor' ),
 			array(
 				'type'       => 'object',
 				'required'   => array( 'attempt_id', 'review_statuses' ),
@@ -117,11 +117,11 @@ class QuizAttemptAbilities {
 					),
 					'review_statuses' => array(
 						'type'        => 'object',
-						'description' => 'Object keyed by question_id with values "correct" or "incorrect".',
+						'description' => 'Object keyed by question_id with values "correct" or "incorrect". Works for all question types, including auto-graded ones.',
 					),
 					'manual_marks'    => array(
 						'type'        => 'object',
-						'description' => 'Object keyed by question_id with numeric mark values.',
+						'description' => 'Object keyed by question_id with numeric mark values. Supported only for manual-review question types (e.g. open_ended, short_answer).',
 					),
 					'feedback'        => array( 'type' => 'string' ),
 				),
@@ -305,11 +305,39 @@ class QuizAttemptAbilities {
 			return $deny;
 		}
 
-		$attempt_id = absint( $input['attempt_id'] ?? 0 );
-		$reviewed   = ( new Quiz( false ) )->review_attempt(
+		$attempt_id      = absint( $input['attempt_id'] ?? 0 );
+		$review_statuses = isset( $input['review_statuses'] ) && is_array( $input['review_statuses'] ) ? $input['review_statuses'] : array();
+		$manual_marks    = isset( $input['manual_marks'] ) && is_array( $input['manual_marks'] ) ? $input['manual_marks'] : array();
+
+		if ( ! empty( $manual_marks ) ) {
+			$manual_review_types = QuizModel::get_manual_review_types();
+
+			foreach ( $manual_marks as $question_id => $mark ) {
+				if ( '' === $mark || null === $mark ) {
+					continue;
+				}
+
+				$question      = QuizModel::get_quiz_question_by_id( absint( $question_id ) );
+				$question_type = is_object( $question ) ? (string) ( $question->question_type ?? '' ) : '';
+
+				if ( '' !== $question_type && ! in_array( $question_type, $manual_review_types, true ) ) {
+					return new \WP_Error(
+						'tutor_mcp_invalid_question_type',
+						sprintf(
+							/* translators: 1: question ID, 2: question type */
+							__( 'manual_marks is not supported for question %1$d (type "%2$s"). Use review_statuses ("correct" or "incorrect") to override auto-graded questions.', 'tutor' ),
+							absint( $question_id ),
+							$question_type
+						)
+					);
+				}
+			}
+		}
+
+		$reviewed = ( new Quiz( false ) )->review_attempt(
 			$attempt_id,
-			isset( $input['review_statuses'] ) && is_array( $input['review_statuses'] ) ? $input['review_statuses'] : array(),
-			isset( $input['manual_marks'] ) && is_array( $input['manual_marks'] ) ? $input['manual_marks'] : array(),
+			$review_statuses,
+			$manual_marks,
 			array(),
 			array_key_exists( 'feedback', $input ) ? (string) $input['feedback'] : null
 		);
