@@ -457,6 +457,9 @@ class CourseAbilities {
 		if ( tutor()->course_post_type !== get_post_type( $course_id ) ) {
 			return new \WP_Error( 'tutor_mcp_not_found', __( 'Course not found.', 'tutor' ) );
 		}
+		if ( 'trash' === get_post_status( $course_id ) ) {
+			return new \WP_Error( 'tutor_mcp_invalid', __( 'Cannot update a trashed course.', 'tutor' ) );
+		}
 
 		$params = array();
 		if ( isset( $input['title'] ) ) {
@@ -475,7 +478,17 @@ class CourseAbilities {
 			$params['course_tags'] = array_map( 'absint', $input['course_tags'] );
 		}
 		if ( array_key_exists( 'thumbnail_id', $input ) ) {
-			$params['thumbnail_id'] = absint( $input['thumbnail_id'] );
+			$thumbnail_id = absint( $input['thumbnail_id'] );
+			if ( $thumbnail_id > 0 ) {
+				if ( 'attachment' !== get_post_type( $thumbnail_id ) || ! wp_attachment_is_image( $thumbnail_id ) ) {
+					return new \WP_Error( 'tutor_mcp_invalid', __( 'Invalid thumbnail attachment ID.', 'tutor' ) );
+				}
+				$is_owner = (int) get_post_field( 'post_author', $thumbnail_id ) === get_current_user_id();
+				if ( ! User::is_admin() && ! current_user_can( 'edit_post', $thumbnail_id ) && ! $is_owner ) {
+					return new \WP_Error( 'tutor_mcp_forbidden', __( 'You do not have permission to use this attachment.', 'tutor' ) );
+				}
+			}
+			$params['thumbnail_id'] = $thumbnail_id;
 		}
 
 		$updated = ( new Course( false ) )->update_course_data( $course_id, $params, false );
