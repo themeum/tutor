@@ -12,7 +12,6 @@ namespace Tutor\Mcp\Abilities;
 
 defined( 'ABSPATH' ) || exit;
 
-use Tutor\Helpers\QueryHelper;
 use Tutor\Models\CourseModel;
 use Tutor\Mcp\Support\AbilityFactory;
 use Tutor\Mcp\Support\Pagination;
@@ -277,11 +276,9 @@ class CourseAbilities {
 	}
 
 	/**
-	 * Search courses with status/search/author/taxonomy support.
+	 * Search courses with status/search/author/taxonomy support via REST_Course.
 	 *
-	 * Admins: all courses. Instructors: own/co-instructed courses only
-	 * (scoped via CourseModel::get_courses_by_instructor IDs), then filtered
-	 * with the same WP_Query args as admins so author/orderby/categories/tags apply.
+	 * Admins: all courses. Instructors: own/co-instructed courses only (scope=mine).
 	 *
 	 * @since 4.3.0
 	 *
@@ -289,180 +286,57 @@ class CourseAbilities {
 	 * @return array
 	 */
 	public function search_courses( array $input ): array {
-		$bounds   = Pagination::bounds( $input );
-		$status   = sanitize_text_field( (string) ( $input['status'] ?? 'any' ) );
-		$search   = sanitize_text_field( (string) ( $input['search'] ?? '' ) );
-		$order    = QueryHelper::get_valid_sort_order( (string) ( $input['order'] ?? 'DESC' ) );
-		$orderby  = $this->sanitize_search_orderby( $input['orderby'] ?? 'date' );
-		$statuses = 'any' === $status
-			? array( 'publish', 'draft', 'pending', 'private', 'trash' )
-			: array( $status );
+		$bounds  = Pagination::bounds( $input );
+		$request = new \WP_REST_Request( 'GET' );
+		$request->set_param( 'paged', $bounds['page'] );
+		$request->set_param( 'per_page', $bounds['per_page'] );
+		$request->set_param( 'status', sanitize_text_field( (string) ( $input['status'] ?? 'any' ) ) );
+		$request->set_param( 'order', sanitize_text_field( (string) ( $input['order'] ?? 'DESC' ) ) );
+		$request->set_param( 'orderby', sanitize_text_field( (string) ( $input['orderby'] ?? 'date' ) ) );
 
-		$args = array(
-			'post_type'      => tutor()->course_post_type,
-			'post_status'    => $statuses,
-			'posts_per_page' => $bounds['per_page'],
-			'paged'          => $bounds['page'],
-			'orderby'        => $orderby,
-			'order'          => $order,
-		);
-
-		if ( '' !== $search ) {
-			$args['s'] = $search;
+		if ( ! empty( $input['search'] ) ) {
+			$request->set_param( 'search', sanitize_text_field( (string) $input['search'] ) );
 		}
 		if ( ! empty( $input['author'] ) ) {
-			$args['author'] = absint( $input['author'] );
+			$request->set_param( 'author', absint( $input['author'] ) );
 		}
-
-		$tax_query = $this->build_search_tax_query( $input );
-		if ( ! empty( $tax_query ) ) {
-			$args['tax_query'] = $tax_query; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- Intentional taxonomy filter for course search.
+		if ( ! empty( $input['categories'] ) ) {
+			$request->set_param( 'categories', sanitize_text_field( (string) $input['categories'] ) );
 		}
-
+		if ( ! empty( $input['tags'] ) ) {
+			$request->set_param( 'tags', sanitize_text_field( (string) $input['tags'] ) );
+		}
 		if ( ! User::is_admin() ) {
-			$scoped_ids = $this->get_instructor_scoped_course_ids( get_current_user_id(), $statuses );
-			if ( empty( $scoped_ids ) ) {
-				return array(
-					'posts'        => array(),
-					'total_course' => 0,
-					'total_page'   => 0,
-				);
-			}
-			$args['post__in'] = $scoped_ids;
+			$request->set_param( 'scope', 'mine' );
 		}
 
-		$query = new \WP_Query( $args );
+		$data = RestBridge::unwrap_call(
+			static function () use ( $request ) {
+				return ( new REST_Course() )->course( $request );
+			}
+		);
+
 		$posts = array();
-		foreach ( $query->posts as $post ) {
+		foreach ( (array) ( $data['posts'] ?? array() ) as $post ) {
+			if ( ! is_array( $post ) ) {
+				continue;
+			}
+
+			$author  = $post['post_author'] ?? 0;
 			$posts[] = array(
-				'ID'          => (int) $post->ID,
-				'post_title'  => $post->post_title,
-				'post_status' => $post->post_status,
-				'post_date'   => $post->post_date,
-				'post_author' => (int) $post->post_author,
+				'ID'          => (int) ( $post['ID'] ?? 0 ),
+				'post_title'  => (string) ( $post['post_title'] ?? '' ),
+				'post_status' => (string) ( $post['post_status'] ?? '' ),
+				'post_date'   => (string) ( $post['post_date'] ?? '' ),
+				'post_author' => is_array( $author ) ? (int) ( $author['ID'] ?? 0 ) : (int) $author,
 			);
 		}
 
 		return array(
 			'posts'        => $posts,
-			'total_course' => (int) $query->found_posts,
-			'total_page'   => (int) $query->max_num_pages,
+			'total_course' => (int) ( $data['total_course'] ?? 0 ),
+			'total_page'   => (int) ( $data['total_page'] ?? 0 ),
 		);
-	}
-
-	/**
-	 * Whitelist WP_Query orderby for MCP course search.
-	 *
-	 * @since 4.3.0
-	 *
-	 * @param mixed $orderby Raw orderby value.
-	 * @return string
-	 */
-	private function sanitize_search_orderby( $orderby ): string {
-		$orderby = sanitize_text_field( (string) $orderby );
-		$allowed = array( 'title', 'date', 'modified', 'ID', 'name', 'author', 'menu_order' );
-
-		if ( in_array( $orderby, $allowed, true ) ) {
-			return $orderby;
-		}
-
-		return 'date';
-	}
-
-	/**
-	 * Build tax_query from comma-separated category/tag names.
-	 *
-	 * @since 4.3.0
-	 *
-	 * @param array $input Ability input.
-	 * @return array
-	 */
-	private function build_search_tax_query( array $input ): array {
-		$categories = $this->parse_term_names( $input['categories'] ?? '' );
-		$tags       = $this->parse_term_names( $input['tags'] ?? '' );
-		$tax_query  = array();
-
-		if ( ! empty( $categories ) ) {
-			$tax_query[] = array(
-				'taxonomy' => CourseModel::COURSE_CATEGORY,
-				'field'    => 'name',
-				'terms'    => $categories,
-			);
-		}
-
-		if ( ! empty( $tags ) ) {
-			$tax_query[] = array(
-				'taxonomy' => CourseModel::COURSE_TAG,
-				'field'    => 'name',
-				'terms'    => $tags,
-			);
-		}
-
-		if ( count( $tax_query ) > 1 ) {
-			$tax_query['relation'] = 'OR';
-		}
-
-		return $tax_query;
-	}
-
-	/**
-	 * Parse comma-separated taxonomy term names.
-	 *
-	 * @since 4.3.0
-	 *
-	 * @param mixed $raw Raw input value.
-	 * @return array<int, string>
-	 */
-	private function parse_term_names( $raw ): array {
-		if ( ! is_string( $raw ) || '' === trim( $raw ) ) {
-			return array();
-		}
-
-		$parts = array_map( 'trim', explode( ',', $raw ) );
-		$names = array();
-		foreach ( $parts as $part ) {
-			$name = sanitize_text_field( $part );
-			if ( '' !== $name ) {
-				$names[] = $name;
-			}
-		}
-
-		return array_values( array_unique( $names ) );
-	}
-
-	/**
-	 * Course IDs an instructor owns or co-instructs (My Courses scope).
-	 *
-	 * @since 4.3.0
-	 *
-	 * @param int          $instructor_id Instructor user ID.
-	 * @param array|string $statuses      Post statuses.
-	 * @return array<int, int>
-	 */
-	private function get_instructor_scoped_course_ids( int $instructor_id, $statuses ): array {
-		$courses = CourseModel::get_courses_by_instructor(
-			$instructor_id,
-			$statuses,
-			0,
-			PHP_INT_MAX,
-			false,
-			array(),
-			'',
-			'DESC'
-		);
-
-		if ( ! is_array( $courses ) || empty( $courses ) ) {
-			return array();
-		}
-
-		$ids = array();
-		foreach ( $courses as $course ) {
-			if ( isset( $course->ID ) ) {
-				$ids[] = (int) $course->ID;
-			}
-		}
-
-		return array_values( array_unique( array_filter( $ids ) ) );
 	}
 
 	/**
@@ -502,7 +376,7 @@ class CourseAbilities {
 	}
 
 	/**
-	 * Create draft/pending course (mirrors tutor_create_new_draft_course + architecture draft policy).
+	 * Create draft/pending course via Course::create_draft_course().
 	 *
 	 * @since 4.3.0
 	 *
@@ -515,39 +389,24 @@ class CourseAbilities {
 			return $deny;
 		}
 
-		$title   = sanitize_text_field( (string) ( $input['title'] ?? '' ) );
-		$content = wp_kses_post( (string) ( $input['content'] ?? '' ) );
-		$excerpt = sanitize_textarea_field( (string) ( $input['excerpt'] ?? '' ) );
-		if ( '' === $title ) {
-			return new \WP_Error( 'tutor_mcp_invalid', __( 'Course title is required!', 'tutor' ) );
-		}
-
 		// Match Course create flow: admins get draft; instructors pending unless they can publish.
 		$status = CourseModel::STATUS_DRAFT;
 		if ( ! User::is_admin() && ! tutor_utils()->get_option( 'instructor_can_publish_course', false ) ) {
 			$status = CourseModel::STATUS_PENDING;
 		}
 
-		$course_id = wp_insert_post(
+		$course_id = Course::create_draft_course(
 			array(
-				'post_title'   => $title,
-				'post_content' => $content,
-				'post_excerpt' => $excerpt,
-				'post_type'    => tutor()->course_post_type,
+				'post_title'   => (string) ( $input['title'] ?? '' ),
+				'post_content' => (string) ( $input['content'] ?? '' ),
+				'post_excerpt' => (string) ( $input['excerpt'] ?? '' ),
 				'post_status'  => $status,
 				'post_author'  => get_current_user_id(),
-			),
-			true
+			)
 		);
 		if ( is_wp_error( $course_id ) ) {
 			return $course_id;
 		}
-		if ( ! $course_id ) {
-			return new \WP_Error( 'tutor_mcp_create_failed', __( 'Could not create course.', 'tutor' ) );
-		}
-
-		update_post_meta( $course_id, Course::COURSE_PRICE_TYPE_META, Course::PRICE_TYPE_FREE );
-		do_action( 'tutor_draft_course_created', $course_id );
 
 		$status_label = CourseModel::STATUS_PENDING === $status
 			? __( 'pending review', 'tutor' )
@@ -565,7 +424,7 @@ class CourseAbilities {
 	}
 
 	/**
-	 * Update course fields (no status change).
+	 * Update course fields (no status change) via Course::update_course_data().
 	 *
 	 * @since 4.3.0
 	 *
@@ -583,40 +442,32 @@ class CourseAbilities {
 			return new \WP_Error( 'tutor_mcp_not_found', __( 'Course not found.', 'tutor' ) );
 		}
 
-		$post = array( 'ID' => $course_id );
+		$params = array();
 		if ( isset( $input['title'] ) ) {
-			$post['post_title'] = sanitize_text_field( (string) $input['title'] );
+			$params['post_title'] = sanitize_text_field( (string) $input['title'] );
 		}
 		if ( isset( $input['content'] ) ) {
-			$post['post_content'] = wp_kses_post( (string) $input['content'] );
+			$params['post_content'] = wp_kses_post( (string) $input['content'] );
 		}
 		if ( isset( $input['excerpt'] ) ) {
-			$post['post_excerpt'] = sanitize_textarea_field( (string) $input['excerpt'] );
+			$params['post_excerpt'] = sanitize_textarea_field( (string) $input['excerpt'] );
 		}
-
-		if ( count( $post ) > 1 ) {
-			$updated = wp_update_post( $post, true );
-			if ( is_wp_error( $updated ) ) {
-				return $updated;
-			}
-		}
-
 		if ( isset( $input['course_categories'] ) && is_array( $input['course_categories'] ) ) {
-			wp_set_object_terms( $course_id, array_map( 'absint', $input['course_categories'] ), CourseModel::COURSE_CATEGORY );
+			$params['course_categories'] = array_map( 'absint', $input['course_categories'] );
 		}
 		if ( isset( $input['course_tags'] ) && is_array( $input['course_tags'] ) ) {
-			wp_set_object_terms( $course_id, array_map( 'absint', $input['course_tags'] ), CourseModel::COURSE_TAG );
+			$params['course_tags'] = array_map( 'absint', $input['course_tags'] );
 		}
 		if ( array_key_exists( 'thumbnail_id', $input ) ) {
-			$thumbnail_id = absint( $input['thumbnail_id'] );
-			if ( $thumbnail_id ) {
-				set_post_thumbnail( $course_id, $thumbnail_id );
-			} else {
-				delete_post_meta( $course_id, '_thumbnail_id' );
-			}
+			$params['thumbnail_id'] = absint( $input['thumbnail_id'] );
 		}
 
-		return array( 'id' => $course_id );
+		$updated = ( new Course( false ) )->update_course_data( $course_id, $params, false );
+		if ( is_wp_error( $updated ) ) {
+			return $updated;
+		}
+
+		return array( 'id' => (int) $updated );
 	}
 
 	/**
