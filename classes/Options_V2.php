@@ -727,7 +727,6 @@ class Options_V2 {
 
 		$page_posts             = get_posts( $page_args );
 		$course_archive_page_id = ( is_array( $page_posts ) && count( $page_posts ) ) ? $page_posts[0] : null;
-		$default_visibility     = (bool) tutor_utils()->get_option( 'enable_spotlight_mode', true ) ? 'off' : 'on';
 
 		$attr = array(
 			'general'        => array(
@@ -1495,11 +1494,11 @@ class Options_V2 {
 										'label'  => __( 'Learning Area', 'tutor' ),
 										'header' => array(
 											'key'     => 'show_learning_site_header',
-											'default' => $default_visibility,
+											'default' => 'off',
 										),
 										'footer' => array(
 											'key'     => 'show_learning_site_footer',
-											'default' => $default_visibility,
+											'default' => 'off',
 										),
 									),
 								),
