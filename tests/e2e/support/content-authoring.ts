@@ -126,8 +126,10 @@ export const pickDate = async (page: Page, trigger: Locator, date: Date): Promis
   const targetMonth = MONTHS[date.getMonth()];
 
   // The portal rebuilds its contents while the open animation settles, which
-  // resets an early selection. Wait for the wrapper to finish fading in.
-  await expect(picker.locator('xpath=ancestor::div[contains(@class,"wrapper")][1]')).toHaveCSS('opacity', '1');
+  // resets an early selection. The animated wrapper is the parent of the
+  // focus-trap container; wait for it to finish fading in.
+  const wrapper = picker.locator('xpath=ancestor::div[@data-focus-trap="true"][1]/parent::*');
+  await expect(wrapper).toHaveCSS('opacity', '1');
 
   const yearSelect = picker.locator('.rdp-years_dropdown');
   if (await yearSelect.count()) {
