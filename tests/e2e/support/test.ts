@@ -27,7 +27,8 @@ function readLogSince(offset: number): string {
 }
 
 const IGNORED_5XX = [/\/wp-cron\.php/, /heartbeat/];
-const IGNORED_PAGE_ERRORS = [/A network error occurred/i];
+// Chrome aborts a page View Transition during navigation; it is browser noise, not an app error.
+const IGNORED_PAGE_ERRORS = [/A network error occurred/i, /Transition was aborted because of invalid state/i];
 
 function watch(page: Page): string[] {
   const problems: string[] = [];
