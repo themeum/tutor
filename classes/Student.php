@@ -325,7 +325,7 @@ class Student {
 	 * Handle social links
 	 *
 	 * @since 2.0.0
-	 * @since 4.3.0 Social links are validated as http(s) URLs before saving.
+	 * @since 4.2.5 Social links are validated as http(s) URLs before saving.
 	 *
 	 * @return void
 	 */
