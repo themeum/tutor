@@ -27,7 +27,7 @@ class Student {
 	 *
 	 * @since 1.0.0
 	 *
-	 * @var $error_msgs
+	 * @var string|string[]
 	 */
 	protected $error_msgs = '';
 
@@ -325,6 +325,7 @@ class Student {
 	 * Handle social links
 	 *
 	 * @since 2.0.0
+	 * @since 4.3.0 Social links are validated as http(s) URLs before saving.
 	 *
 	 * @return void
 	 */
@@ -333,11 +334,27 @@ class Student {
 
 		$user_id           = get_current_user_id();
 		$tutor_user_social = tutor_utils()->tutor_user_social_icons();
+		$social_links      = array();
 
 		foreach ( $tutor_user_social as $key => $social ) {
-			$user_social_value = sanitize_text_field( tutor_utils()->input_old( $key ) );
-			if ( '' !== $user_social_value ) {
-				update_user_meta( $user_id, $key, $user_social_value );
+			$raw_value = Input::post( $key, '', Input::TYPE_HTML_DECODE );
+			$url       = '' === $raw_value ? '' : esc_url_raw( $raw_value, array( 'http', 'https' ) );
+
+			if ( '' !== $raw_value && '' === $url ) {
+				wp_send_json_error(
+					array(
+						/* translators: %s: social network label */
+						'message' => sprintf( __( 'Please enter a valid %s URL.', 'tutor' ), $social['label'] ?? $key ),
+					)
+				);
+			}
+
+			$social_links[ $key ] = $url;
+		}
+
+		foreach ( $social_links as $key => $url ) {
+			if ( '' !== $url ) {
+				update_user_meta( $user_id, $key, $url );
 			} else {
 				delete_user_meta( $user_id, $key );
 			}
