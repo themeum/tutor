@@ -2196,7 +2196,8 @@ class OrderModel {
 				QueryHelper::update_where_in(
 					$this->order_item_table,
 					$item,
-					$order_id
+					$order_id,
+					'order_id'
 				);
 
 			} catch ( \Throwable $th ) {
