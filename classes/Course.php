@@ -1107,6 +1107,13 @@ class Course extends Tutor_Base {
 			$errors = $validation->errors;
 		}
 
+		/**
+		 * Strip any fields that could cause wp_insert_post() to update an existing post or write arbitrary meta.
+		 *
+		 * @since 4.3.0
+		 */
+		unset( $params['meta_input'], $params['import_id'] );
+
 		if ( User::is_instructor() ) {
 			$params['post_author'] = get_current_user_id();
 		}
@@ -1216,7 +1223,7 @@ class Course extends Tutor_Base {
 		 *
 		 * @since 4.3.0
 		 */
-		unset( $post['meta_input'], $post['import_id'] );
+		unset( $params['meta_input'], $params['import_id'] );
 
 		// Validate WC product.
 		$this->validate_price_for_update( $params, $errors, $course_id );
