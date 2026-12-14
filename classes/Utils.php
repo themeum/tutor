@@ -4307,7 +4307,7 @@ class Utils {
 		}
 
 		if ( ! empty( $args['comment_approved'] ) ) {
-			$extra_where_clause = ' AND ' . QueryHelper::prepare_where_clause( array( 'comment_approved' => $args['comment_approved'] ) );
+			$extra_where_clause .= ' AND ' . QueryHelper::prepare_where_clause( array( 'comment_approved' => $args['comment_approved'] ) );
 		}
 
 		if ( '' !== $course_id && absint( $course_id ) > 0 ) {
