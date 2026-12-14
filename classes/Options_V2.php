@@ -486,8 +486,8 @@ class Options_V2 {
 	 */
 	public function validate_options( $options ) {
 		$enable_sharing        = $options['enable_revenue_sharing'] ?? 'off';
-		$admin_commission      = (int) ( $options['earning_admin_commission'] ?? 0 );
-		$instructor_commission = (int) ( $options['earning_instructor_commission'] ?? 0 );
+		$admin_commission      = floatval( $options['earning_admin_commission'] ?? 0 );
+		$instructor_commission = floatval( $options['earning_instructor_commission'] ?? 0 );
 
 		if ( $admin_commission < 0 || $instructor_commission < 0 ) {
 			wp_send_json(
