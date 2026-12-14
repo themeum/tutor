@@ -16,6 +16,7 @@ use Tutor\Core\DB;
 use Tutor\Core\Input;
 use Tutor\Helpers\QueryHelper;
 use Tutor\Helpers\UrlHelper;
+use Tutor\Models\CourseModel;
 use Tutor\Models\EnrollmentModel;
 use Tutor\Traits\JsonResponse;
 /**
@@ -134,7 +135,11 @@ class Q_And_A {
 	/**
 	 * Check user has access to QnA.
 	 *
+	 * Public course access applies only to published courses, so a draft or
+	 * private course that still has the public flag does not expose its Q&A.
+	 *
 	 * @since 2.6.1
+	 * @since 4.2.5 Public access requires the course to be published.
 	 *
 	 * @param int $user_id user id.
 	 * @param int $course_id course id.
@@ -142,7 +147,8 @@ class Q_And_A {
 	 * @return boolean
 	 */
 	public static function has_qna_access( $user_id, $course_id ) {
-		$is_public_course = Course_List::is_public( $course_id );
+		$is_public_course = CourseModel::STATUS_PUBLISH === get_post_status( $course_id )
+							&& Course_List::is_public( (int) $course_id );
 
 		$has_access = $is_public_course
 						|| User::is_admin()
@@ -577,7 +583,9 @@ class Q_And_A {
 			$this->response_bad_request( __( 'Invalid comment ID', 'tutor' ) );
 		}
 
-		$allowed = 'learning-area' === $context ? self::has_qna_access( $user_id, $course_id ) : tutor_utils()->can_user_manage( 'qa_question', $comment_id );
+		$allowed = 'learning-area' === $context
+					? self::is_enabled_for_course( $course_id ) && self::has_qna_access( $user_id, $course_id )
+					: tutor_utils()->can_user_manage( 'qa_question', $comment_id );
 		if ( ! $allowed ) {
 			$this->response_bad_request( tutor_utils()->error_message( 'authorization' ) );
 		}
