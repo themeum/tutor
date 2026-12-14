@@ -330,7 +330,7 @@ class Shortcode {
 			'layout'            => $layout,
 			'limit'             => $limit,
 			'current_page'      => $current_page,
-			'filter'            => $atts,
+			'filter'            => is_array( $atts ) ? $atts : array(),
 		);
 
 		return $payload;
