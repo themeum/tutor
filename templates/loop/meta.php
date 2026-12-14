@@ -12,8 +12,16 @@
  */
 
 global $post, $authordata;
+
+$author_id = 0;
+if ( is_object( $authordata ) ) {
+	$author_id = $authordata->ID;
+} elseif ( is_object( $post ) ) {
+	$author_id = (int) $post->post_author;
+}
+
 $course_id         = $post->ID;
-$profile_url       = tutor_utils()->profile_url( $authordata->ID, true );
+$profile_url       = tutor_utils()->profile_url( $author_id, true );
 $course_categories = get_tutor_course_categories( $course_id );
 $course_duration   = get_tutor_course_duration_context( $course_id, true );
 $course_students   = apply_filters( 'tutor_course_students', tutor_utils()->count_enrolled_users_by_course( $course_id ), $course_id )

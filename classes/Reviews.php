@@ -15,6 +15,8 @@ defined( 'ABSPATH' ) || exit;
 use Tutor\Core\Input;
 use Tutor\Helpers\QueryHelper;
 use Tutor\Helpers\UrlHelper;
+use Tutor\Models\CourseModel;
+
 /**
  * Handle ratings related logics
  *
@@ -52,19 +54,22 @@ class Reviews {
 	public function delete_review() {
 		tutor_utils()->checking_nonce();
 
-		// Check if user is privileged.
-		if ( ! current_user_can( 'administrator' ) ) {
+		if ( ! User::is_admin() ) {
 			wp_send_json_error( array( 'message' => tutor_utils()->error_message() ) );
 		}
-		$review_id = Input::post( 'id', 0, Input::TYPE_INT );
-		$delete    = self::delete( $review_id );
 
-		if ( $delete ) {
-			wp_send_json_success();
-		} else {
-			wp_send_json_error( array( 'message' => __( 'Something went wrong!', 'tutor' ) ) );
+		$review_id = Input::post( 'id', 0, Input::TYPE_INT );
+		$comment   = get_comment( $review_id );
+		if ( ! $comment || $comment->comment_type !== self::COURSE_RATING ) {
+			wp_send_json_error( array( 'message' => __( 'Invalid review ID.', 'tutor' ) ) );
 		}
-		exit;
+
+		$delete = self::delete( $review_id );
+		if ( ! $delete ) {
+			wp_send_json_error( array( 'message' => __( 'Failed to delete review.', 'tutor' ) ) );
+		}
+
+		wp_send_json_success( array( 'message' => __( 'Review deleted successfully.', 'tutor' ) ) );
 	}
 
 	/**
@@ -99,6 +104,11 @@ class Reviews {
 	public function tutor_single_course_reviews_load_more() {
 		tutor_utils()->checking_nonce();
 
+		$course_id = Input::post( 'course_id', 0, Input::TYPE_INT );
+		if ( ! CourseModel::is_course_accessible( $course_id ) ) {
+			wp_send_json_error( array( 'message' => tutor_utils()->error_message( 'invalid_req' ) ) );
+		}
+
 		ob_start();
 		tutor_load_template( 'single.course.reviews' );
 		$html = ob_get_clean();
@@ -126,7 +136,10 @@ class Reviews {
 		$status    = Input::post( 'status' );
 
 		global $wpdb;
-		$wpdb->update( $wpdb->comments, array( 'comment_approved' => $status ), array( 'comment_ID' => $review_id ) );
+		$updated = $wpdb->update( $wpdb->comments, array( 'comment_approved' => $status ), array( 'comment_ID' => $review_id ) );
+		if ( ! $updated ) {
+			wp_send_json_error( array( 'message' => __( 'Failed to update review status', 'tutor' ) ) );
+		}
 
 		if ( 'approved' === $status ) {
 			do_action( 'tutor_course_review_approved', $review_id );

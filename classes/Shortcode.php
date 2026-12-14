@@ -300,9 +300,14 @@ class Shortcode {
 	private function prepare_instructor_list( $current_page, $atts, $cat_ids = array(), $keyword = '' ) {
 
 		$default_pagination = tutor_utils()->get_option( 'pagination_per_page', 9 );
-		$limit              = (int) sanitize_text_field( tutor_utils()->array_get( 'count', $atts, $default_pagination ) );
-		$page               = $current_page - 1;
-		$rating_filter      = Input::post( 'rating_filter', '' );
+		$limit              = absint( sanitize_text_field( tutor_utils()->array_get( 'count', $atts, $default_pagination ) ) );
+		$limit              = max( 1, $limit );
+
+		$current_page = max( 1, absint( $current_page ) );
+		$page         = $current_page - 1;
+
+		$rating_filter = Input::post( 'rating_filter', '' );
+		$start         = $limit * $page;
 
 		/**
 		 * Sort by Relevant | New | Popular
@@ -311,8 +316,8 @@ class Shortcode {
 		 */
 		$short_by = Input::post( 'short_by', 'ASC' );
 
-		$instructors       = tutor_utils()->get_instructors( $limit * $page, $limit, $keyword, '', '', $short_by, 'approved', $cat_ids, $rating_filter );
-		$instructors_count = tutor_utils()->get_instructors( $limit * $page, $limit, $keyword, '', '', $short_by, 'approved', $cat_ids, $rating_filter, true );
+		$instructors       = tutor_utils()->get_instructors( $start, $limit, $keyword, '', '', $short_by, 'approved', $cat_ids, $rating_filter );
+		$instructors_count = tutor_utils()->get_instructors( $start, $limit, $keyword, '', '', $short_by, 'approved', $cat_ids, $rating_filter, true );
 
 		$layout      = sanitize_text_field( tutor_utils()->array_get( 'layout', $atts, '' ) );
 		$layout      = in_array( $layout, $this->instructor_layout ) ? $layout : tutor_utils()->get_option( 'instructor_list_layout', $this->instructor_layout[0] );
@@ -459,18 +464,18 @@ class Shortcode {
 	public function load_filtered_instructor() {
 		tutor_utils()->checking_nonce();
 
-		// phpcs:disable WordPress.Security.NonceVerification.Missing --nonce already verified
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing --nonce already verified
 		$_post        = tutor_sanitize_data( $_POST );
-		$current_page = (int) sanitize_text_field( tutor_utils()->array_get( 'current_page', $_post, 1 ) );
-		$keyword      = (string) sanitize_text_field( tutor_utils()->array_get( 'keyword', $_post, '' ) );
+		$current_page = max( 1, Input::post( 'current_page', 1, Input::TYPE_INT ) );
+		$keyword      = Input::post( 'keyword', '' );
+
+		// Prevent search by email address from public instructor list.
+		if ( strpos( $keyword, '@' ) !== false ) {
+			$keyword = '';
+		}
 
 		$category = (array) tutor_utils()->array_get( 'category', $_post, array() );
-		$category = array_filter(
-			$category,
-			function ( $cat ) {
-				return is_numeric( $cat );
-			}
-		);
+		$category = array_filter( $category, fn( $cat ) => is_numeric( $cat ) );
 
 		$data = $this->prepare_instructor_list( $current_page, $_post, $category, $keyword );
 

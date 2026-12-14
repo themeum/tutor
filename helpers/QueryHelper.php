@@ -696,7 +696,10 @@ class QueryHelper {
 
 		// Handle SEARCH conditions.
 		if ( ! empty( $search ) && is_array( $search ) ) {
-			$clauses[] = self::prepare_like_clause( $search, $search_operator );
+			$like_clause = self::prepare_like_clause( $search, $search_operator );
+			if ( ! empty( $like_clause ) ) {
+				$clauses[] = '(' . $like_clause . ')';
+			}
 		}
 
 		if ( empty( $clauses ) ) {
