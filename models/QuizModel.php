@@ -982,7 +982,7 @@ class QuizModel {
 		$results = DB::table( 'tutor_quiz_attempt_answers' )
 			->as( 'answers' )
 			->select( 'answers.*', 'question.*' )
-			->join( 'tutor_quiz_questions as question', 'answers.question_id', '=', 'question.question_id' )
+			->left_join( 'tutor_quiz_questions as question', 'answers.question_id', '=', 'question.question_id' )
 			->where_in( 'answers.quiz_attempt_id', $ids )
 			->order_by( 'answers.attempt_answer_id' )
 			->get();

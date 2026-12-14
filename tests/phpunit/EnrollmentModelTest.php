@@ -92,6 +92,15 @@ class EnrollmentModelTest extends \WP_UnitTestCase {
 			)
 		);
 
+		$enroll_id_2 = self::factory()->post->create(
+			array(
+				'post_type'   => EnrollmentModel::POST_TYPE,
+				'post_status' => EnrollmentModel::STATUS_COMPLETED,
+				'post_author' => $user_id,
+				'post_parent' => $course_id,
+			)
+		);
+
 		self::factory()->post->create(
 			array(
 				'post_type'   => EnrollmentModel::POST_TYPE,
@@ -112,11 +121,11 @@ class EnrollmentModelTest extends \WP_UnitTestCase {
 
 		$enrollments = EnrollmentModel::get_enrolled_data( $user_id, $course_id );
 
-		$this->assertEquals( $enroll_id_1, $enrollments->ID );
+		$this->assertEquals( $enroll_id_2, $enrollments->ID );
 
 		$enrollments = EnrollmentModel::get_enrolled_data( $user_id );
 
-		$this->assertEquals( 1, count( $enrollments ) );
+		$this->assertEquals( 2, count( $enrollments ) );
 	}
 
 	/**

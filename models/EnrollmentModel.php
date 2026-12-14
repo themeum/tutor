@@ -298,12 +298,12 @@ class EnrollmentModel {
 			'post_status'    => array( self::STATUS_COMPLETED, self::STATUS_CANCEL, self::STATUS_PENDING ),
 		);
 
-		if ( $user_id > 0 ) {
-			$args['author'] = $user_id;
+		if ( $user_id <= 0 ) {
+			return $course_id > 0 ? null : array();
 		}
 
-		if ( $course_id > 0 && in_array( get_post_type( $course_id ), array( tutor()->course_post_type, tutor()->bundle_post_type ), true ) ) {
-			$args['post_parent'] = $course_id;
+		if ( $course_id > 0 && ! in_array( get_post_type( $course_id ), array( tutor()->course_post_type, tutor()->bundle_post_type ), true ) ) {
+			return null;
 		}
 
 		if ( ! empty( $status ) ) {
@@ -311,7 +311,8 @@ class EnrollmentModel {
 		}
 
 		if ( $course_id > 0 ) {
-			$posts = get_posts( $args );
+			$args['post_parent'] = $course_id;
+			$posts               = get_posts( $args );
 			return ! empty( $posts ) ? $posts[0] : null;
 		}
 

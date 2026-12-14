@@ -167,7 +167,7 @@ class CourseModel {
 	public static function get_courses( $excludes = array(), $post_status = array( 'publish' ) ) {
 
 		$excludes    = array_values( array_filter( array_map( 'intval', (array) $excludes ), fn( $id ) => $id > 0 ) );
-		$post_status = array_intersect( $post_status, self::get_status_list() );
+		$post_status = array_intersect( (array) $post_status, self::get_status_list() );
 
 		if ( empty( $post_status ) ) {
 			$post_status = array( 'publish' );
@@ -179,7 +179,6 @@ class CourseModel {
 				'post_status'    => $post_status,
 				'post_type'      => self::POST_TYPE,
 				'post__not_in'   => $excludes,
-				'fields'         => array( 'ID', 'post_author', 'post_title', 'post_name', 'post_status', 'menu_order' ),
 			)
 		);
 	}
