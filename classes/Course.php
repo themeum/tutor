@@ -1211,13 +1211,12 @@ class Course extends Tutor_Base {
 		// Validate video source if user set video.
 		$this->validate_video_source( $params, $errors );
 
-		// Check meta input to prevent arbitary wc product id insertion.
-		$meta_input = isset( $params['meta_input'] ) ? $params['meta_input'] : array();
-		$product_id = isset( $meta_input['_tutor_course_product_id'] ) ? (int) $meta_input['_tutor_course_product_id'] : 0;
-
-		if ( $product_id && ! $this->is_valid_wc_product_author( $product_id, $course_id ) ) {
-			unset( $params['meta_input']['_tutor_course_product_id'] );
-		}
+		/**
+		 * Strip any fields that could cause wp_insert_post() to update an existing post or write arbitrary meta.
+		 *
+		 * @since 4.3.0
+		 */
+		unset( $post['meta_input'], $post['import_id'] );
 
 		// Validate WC product.
 		$this->validate_price_for_update( $params, $errors, $course_id );
