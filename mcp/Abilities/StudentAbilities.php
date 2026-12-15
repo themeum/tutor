@@ -41,23 +41,15 @@ class StudentAbilities {
 			__( 'Paginated list of enrolled students. Optional course_id filter.', 'tutor' ),
 			array(
 				'type'       => 'object',
-				'properties' => array(
-					'course_id' => array(
-						'type'    => 'integer',
-						'minimum' => 1,
+				'properties' => array_merge(
+					array(
+						'course_id' => array(
+							'type'    => 'integer',
+							'minimum' => 1,
+						),
+						'search'    => array( 'type' => 'string' ),
 					),
-					'search'    => array( 'type' => 'string' ),
-					'page'      => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-						'default' => 1,
-					),
-					'per_page'  => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-						'maximum' => 50,
-						'default' => 20,
-					),
+					Pagination::schema_properties()
 				),
 			),
 			Permissions::course_list(),

@@ -41,22 +41,14 @@ class EngagementAbilities {
 			__( 'Paginated list of course announcements. Optional course_id filter.', 'tutor' ),
 			array(
 				'type'       => 'object',
-				'properties' => array(
-					'course_id' => array(
-						'type'    => 'integer',
-						'minimum' => 1,
+				'properties' => array_merge(
+					array(
+						'course_id' => array(
+							'type'    => 'integer',
+							'minimum' => 1,
+						),
 					),
-					'page'      => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-						'default' => 1,
-					),
-					'per_page'  => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-						'maximum' => 50,
-						'default' => 20,
-					),
+					Pagination::schema_properties()
 				),
 			),
 			Permissions::course_list(),
@@ -190,22 +182,14 @@ class EngagementAbilities {
 			__( 'Paginated Q&A questions. Optional course_id filter.', 'tutor' ),
 			array(
 				'type'       => 'object',
-				'properties' => array(
-					'course_id' => array(
-						'type'    => 'integer',
-						'minimum' => 1,
+				'properties' => array_merge(
+					array(
+						'course_id' => array(
+							'type'    => 'integer',
+							'minimum' => 1,
+						),
 					),
-					'page'      => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-						'default' => 1,
-					),
-					'per_page'  => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-						'maximum' => 50,
-						'default' => 20,
-					),
+					Pagination::schema_properties()
 				),
 			),
 			Permissions::course_list(),
@@ -273,22 +257,14 @@ class EngagementAbilities {
 			array(
 				'type'       => 'object',
 				'required'   => array( 'course_id' ),
-				'properties' => array(
-					'course_id' => array(
-						'type'    => 'integer',
-						'minimum' => 1,
+				'properties' => array_merge(
+					array(
+						'course_id' => array(
+							'type'    => 'integer',
+							'minimum' => 1,
+						),
 					),
-					'page'      => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-						'default' => 1,
-					),
-					'per_page'  => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-						'maximum' => 50,
-						'default' => 20,
-					),
+					Pagination::schema_properties()
 				),
 			),
 			Permissions::course_editor(),

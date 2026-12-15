@@ -38,6 +38,31 @@ class Pagination {
 	const MAX_PER_PAGE = 50;
 
 	/**
+	 * Shared page / per_page input-schema properties for list tools.
+	 *
+	 * Defaults and max match bounds(). Merge into a tool's `properties` array.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @return array{page: array, per_page: array}
+	 */
+	public static function schema_properties(): array {
+		return array(
+			'page'     => array(
+				'type'    => 'integer',
+				'minimum' => 1,
+				'default' => 1,
+			),
+			'per_page' => array(
+				'type'    => 'integer',
+				'minimum' => 1,
+				'maximum' => self::MAX_PER_PAGE,
+				'default' => self::DEFAULT_PER_PAGE,
+			),
+		);
+	}
+
+	/**
 	 * Extract page, per_page, offset from MCP input.
 	 *
 	 * @since 4.3.0

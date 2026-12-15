@@ -44,20 +44,12 @@ class CommerceAbilities {
 			__( 'List Tutor native ecommerce orders. Unsupported when monetize_by is WooCommerce/EDD.', 'tutor' ),
 			array(
 				'type'       => 'object',
-				'properties' => array(
-					'status'   => array( 'type' => 'string' ),
-					'search'   => array( 'type' => 'string' ),
-					'page'     => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-						'default' => 1,
+				'properties' => array_merge(
+					array(
+						'status' => array( 'type' => 'string' ),
+						'search' => array( 'type' => 'string' ),
 					),
-					'per_page' => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-						'maximum' => 50,
-						'default' => 20,
-					),
+					Pagination::schema_properties()
 				),
 			),
 			Permissions::admin(),
@@ -119,20 +111,12 @@ class CommerceAbilities {
 			__( 'List Tutor native ecommerce coupons.', 'tutor' ),
 			array(
 				'type'       => 'object',
-				'properties' => array(
-					'status'   => array( 'type' => 'string' ),
-					'search'   => array( 'type' => 'string' ),
-					'page'     => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-						'default' => 1,
+				'properties' => array_merge(
+					array(
+						'status' => array( 'type' => 'string' ),
+						'search' => array( 'type' => 'string' ),
 					),
-					'per_page' => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-						'maximum' => 50,
-						'default' => 20,
-					),
+					Pagination::schema_properties()
 				),
 			),
 			Permissions::admin(),

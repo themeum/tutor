@@ -76,27 +76,19 @@ class MediaAbilities {
 			__( 'Paginated list of WordPress Media Library attachments (defaults to images). Instructors see their own uploads.', 'tutor' ),
 			array(
 				'type'       => 'object',
-				'properties' => array(
-					'search'    => array(
-						'type'        => 'string',
-						'description' => 'Optional search keyword matching attachment title or filename.',
+				'properties' => array_merge(
+					array(
+						'search'    => array(
+							'type'        => 'string',
+							'description' => 'Optional search keyword matching attachment title or filename.',
+						),
+						'mime_type' => array(
+							'type'        => 'string',
+							'default'     => 'image',
+							'description' => 'MIME type or prefix filter (e.g. image, image/png).',
+						),
 					),
-					'mime_type' => array(
-						'type'        => 'string',
-						'default'     => 'image',
-						'description' => 'MIME type or prefix filter (e.g. image, image/png).',
-					),
-					'page'      => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-						'default' => 1,
-					),
-					'per_page'  => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-						'maximum' => 50,
-						'default' => 20,
-					),
+					Pagination::schema_properties()
 				),
 			),
 			Permissions::course_list(),

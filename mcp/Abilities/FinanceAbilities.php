@@ -58,26 +58,18 @@ class FinanceAbilities {
 			__( 'Paginated withdrawal history. Admin sees all; instructors see own.', 'tutor' ),
 			array(
 				'type'       => 'object',
-				'properties' => array(
-					'user_id'  => array(
-						'type'    => 'integer',
-						'minimum' => 1,
+				'properties' => array_merge(
+					array(
+						'user_id' => array(
+							'type'    => 'integer',
+							'minimum' => 1,
+						),
+						'status'  => array(
+							'type' => 'string',
+							'enum' => array( 'pending', 'approved', 'rejected' ),
+						),
 					),
-					'status'   => array(
-						'type' => 'string',
-						'enum' => array( 'pending', 'approved', 'rejected' ),
-					),
-					'page'     => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-						'default' => 1,
-					),
-					'per_page' => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-						'maximum' => 50,
-						'default' => 20,
-					),
+					Pagination::schema_properties()
 				),
 			),
 			Permissions::course_list(),

@@ -40,26 +40,18 @@ class QuizAttemptAbilities {
 			__( 'Paginated list of quiz attempts. Filter by course_id or quiz_id.', 'tutor' ),
 			array(
 				'type'       => 'object',
-				'properties' => array(
-					'course_id' => array(
-						'type'    => 'integer',
-						'minimum' => 1,
+				'properties' => array_merge(
+					array(
+						'course_id' => array(
+							'type'    => 'integer',
+							'minimum' => 1,
+						),
+						'quiz_id'   => array(
+							'type'    => 'integer',
+							'minimum' => 1,
+						),
 					),
-					'quiz_id'   => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
-					'page'      => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-						'default' => 1,
-					),
-					'per_page'  => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-						'maximum' => 50,
-						'default' => 20,
-					),
+					Pagination::schema_properties()
 				),
 			),
 			static function ( array $input ): bool {

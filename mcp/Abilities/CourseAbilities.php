@@ -62,43 +62,35 @@ class CourseAbilities {
 			__( 'Paginated course list. Supports status, search, author, orderby, and comma-separated category/tag names.', 'tutor' ),
 			array(
 				'type'       => 'object',
-				'properties' => array(
-					'page'       => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-						'default' => 1,
-					),
-					'per_page'   => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-						'maximum' => 50,
-						'default' => 20,
-					),
-					'status'     => array(
-						'type' => 'string',
-						'enum' => array( 'publish', 'draft', 'pending', 'private', 'trash', 'any' ),
-					),
-					'search'     => array( 'type' => 'string' ),
-					'author'     => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
-					'order'      => array(
-						'type' => 'string',
-						'enum' => array( 'ASC', 'DESC', 'asc', 'desc' ),
-					),
-					'orderby'    => array(
-						'type' => 'string',
-						'enum' => array( 'title', 'date', 'modified', 'ID', 'name', 'author', 'menu_order' ),
-					),
-					'categories' => array(
-						'type'        => 'string',
-						'description' => __( 'Comma-separated course category names.', 'tutor' ),
-					),
-					'tags'       => array(
-						'type'        => 'string',
-						'description' => __( 'Comma-separated course tag names.', 'tutor' ),
-					),
+				'properties' => array_merge(
+					Pagination::schema_properties(),
+					array(
+						'status'     => array(
+							'type' => 'string',
+							'enum' => array( 'publish', 'draft', 'pending', 'private', 'trash', 'any' ),
+						),
+						'search'     => array( 'type' => 'string' ),
+						'author'     => array(
+							'type'    => 'integer',
+							'minimum' => 1,
+						),
+						'order'      => array(
+							'type' => 'string',
+							'enum' => array( 'ASC', 'DESC', 'asc', 'desc' ),
+						),
+						'orderby'    => array(
+							'type' => 'string',
+							'enum' => array( 'title', 'date', 'modified', 'ID', 'name', 'author', 'menu_order' ),
+						),
+						'categories' => array(
+							'type'        => 'string',
+							'description' => __( 'Comma-separated course category names.', 'tutor' ),
+						),
+						'tags'       => array(
+							'type'        => 'string',
+							'description' => __( 'Comma-separated course tag names.', 'tutor' ),
+						),
+					)
 				),
 			),
 			Permissions::course_list(),
