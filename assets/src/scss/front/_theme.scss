@@ -24,6 +24,15 @@ body {
 	}
 }
 
+/**
+* Keep MathJax display formulas inline across Tutor LMS.
+* @since 4.2.4
+*/
+mjx-container, .MathJax_Display {
+	display: inline !important;
+}
+
+
 .tutor-custom-list-style{
 	list-style: none;
 	margin: 0;
