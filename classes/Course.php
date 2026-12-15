@@ -1297,8 +1297,10 @@ class Course extends Tutor_Base {
 	/**
 	 * Copy the course or bundle description before Elementor replaces post_content.
 	 *
-	 * The first save keeps the real description. Later saves must not replace
-	 * that copy with the widget text Elementor writes into post_content.
+	 * Elementor sets _elementor_edit_mode to "builder" when the editor opens.
+	 * Later saves in that session keep the existing copy, so widget text is not
+	 * stored. If the course is not in Elementor mode, replace any old copy with
+	 * the current description.
 	 *
 	 * @since 4.3.0
 	 *
@@ -1318,9 +1320,11 @@ class Course extends Tutor_Base {
 		}
 
 		$course_id = (int) $post->ID;
-		$backup    = get_post_meta( $course_id, self::ELEMENTOR_OLD_CONTENT_META, true );
-		if ( is_string( $backup ) && '' !== $backup ) {
-			return;
+		if ( 'builder' === get_post_meta( $course_id, '_elementor_edit_mode', true ) ) {
+			$backup = get_post_meta( $course_id, self::ELEMENTOR_OLD_CONTENT_META, true );
+			if ( is_string( $backup ) && '' !== $backup ) {
+				return;
+			}
 		}
 
 		$content = (string) get_post_field( 'post_content', $course_id, 'raw' );
@@ -1335,10 +1339,13 @@ class Course extends Tutor_Base {
 	 * Unlink page builder from editor.
 	 *
 	 * @since 3.0.0
+	 * @since 4.3.0 Restore builder content without firing save_course_meta.
 	 *
 	 * @return void
 	 */
 	public function ajax_unlink_page_builder() {
+		global $wpdb;
+
 		tutor_utils()->check_nonce();
 
 		$course_id = Input::post( 'course_id', 0, Input::TYPE_INT );
@@ -1353,11 +1360,15 @@ class Course extends Tutor_Base {
 		if ( 'elementor' === $builder ) {
 			$backed_up = get_post_meta( $course_id, self::ELEMENTOR_OLD_CONTENT_META, true );
 			if ( is_string( $backed_up ) && '' !== $backed_up ) {
-				$course               = get_post( $course_id );
-				$course->post_content = $backed_up;
-				$result               = wp_update_post( $course );
+				// Skip wp_update_post() so save_post_courses does not run save_course_meta().
+				$updated = $wpdb->update(
+					$wpdb->posts,
+					array( 'post_content' => $backed_up ),
+					array( 'ID' => $course_id )
+				);
 
-				if ( $result && ! is_wp_error( $result ) ) {
+				if ( false !== $updated ) {
+					clean_post_cache( $course_id );
 					$post_content = $backed_up;
 					delete_post_meta( $course_id, self::ELEMENTOR_OLD_CONTENT_META );
 				}
@@ -1367,12 +1378,16 @@ class Course extends Tutor_Base {
 		} elseif ( 'droip' === $builder ) {
 			delete_post_meta( $course_id, 'droip_editor_mode' );
 		} elseif ( 'divi' === $builder ) {
-			$post_content         = get_post_meta( $course_id, '_et_pb_old_content', true );
-			$course               = get_post( $course_id );
-			$course->post_content = $post_content;
-			$result               = wp_update_post( $course );
+			$post_content = get_post_meta( $course_id, '_et_pb_old_content', true );
+			// Skip wp_update_post() so save_post_courses does not run save_course_meta().
+			$updated = $wpdb->update(
+				$wpdb->posts,
+				array( 'post_content' => $post_content ),
+				array( 'ID' => $course_id )
+			);
 
-			if ( $result && ! is_wp_error( $result ) ) {
+			if ( false !== $updated ) {
+				clean_post_cache( $course_id );
 				update_post_meta( $course_id, '_et_pb_use_builder', 'off' );
 				update_post_meta( $course_id, '_et_pb_old_content', '' );
 				delete_post_meta( $course_id, '_et_dynamic_cached_shortcodes' );
