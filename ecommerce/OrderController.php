@@ -1064,20 +1064,40 @@ class OrderController {
 	/**
 	 * Get orders
 	 *
-	 * @since 3.0.0
+	 * Shared by the admin order list and the MCP list-orders ability.
+	 * When $filters is null, values are read from the current request
+	 * (admin list). Callers may pass an explicit filters array instead.
 	 *
-	 * @param integer $limit List limit.
-	 * @param integer $offset List offset.
+	 * @since 3.0.0
+	 * @since 4.3.0 Added optional $filters argument for non-request callers.
+	 *
+	 * @param integer    $limit   List limit.
+	 * @param integer    $offset  List offset.
+	 * @param array|null $filters Optional filters: data (order status tab),
+	 *                            date, search, payment-status, order.
 	 *
 	 * @return array
 	 */
-	public function get_orders( $limit = 10, $offset = 0 ) {
+	public function get_orders( $limit = 10, $offset = 0, ?array $filters = null ) {
+		if ( null === $filters ) {
+			$filters = array(
+				'data'            => Input::get( 'data', 'all' ),
+				'date'            => Input::get( 'date', '' ),
+				'search'          => Input::get( 'search', '' ),
+				'payment-status'  => Input::get( 'payment-status', '' ),
+				'order'           => Input::get( 'order', 'DESC' ),
+			);
+		}
 
-		$active_tab = Input::get( 'data', 'all' );
+		$active_tab     = $filters['data'] ?? 'all';
+		$date           = $filters['date'] ?? '';
+		$search_term    = $filters['search'] ?? '';
+		$payment_status = $filters['payment-status'] ?? '';
+		$list_order     = $filters['order'] ?? 'DESC';
 
-		$date           = Input::get( 'date', '' );
-		$search_term    = Input::get( 'search', '' );
-		$payment_status = Input::get( 'payment-status', '' );
+		if ( '' === $active_tab ) {
+			$active_tab = 'all';
+		}
 
 		$where_clause = array(
 			'order_type' => OrderModel::TYPE_SINGLE_ORDER,
@@ -1095,7 +1115,6 @@ class OrderController {
 			$where_clause['o.order_status'] = $active_tab;
 		}
 
-		$list_order    = Input::get( 'order', 'DESC' );
 		$list_order_by = 'id';
 
 		return $this->model->get_orders( $where_clause, $search_term, $limit, $offset, $list_order_by, $list_order );

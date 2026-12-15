@@ -301,17 +301,13 @@ class CommerceAbilities {
 		}
 
 		$bounds = Pagination::bounds( $input );
-		$where  = array();
-		if ( ! empty( $input['status'] ) ) {
-			$where['order_status'] = sanitize_text_field( (string) $input['status'] );
-		}
-
-		$model  = new OrderModel();
-		$result = $model->get_orders(
-			$where,
-			sanitize_text_field( (string) ( $input['search'] ?? '' ) ),
+		$result = ( new OrderController( false ) )->get_orders(
 			$bounds['per_page'],
-			$bounds['offset']
+			$bounds['offset'],
+			array(
+				'data'   => sanitize_text_field( (string) ( $input['status'] ?? '' ) ),
+				'search' => sanitize_text_field( (string) ( $input['search'] ?? '' ) ),
+			)
 		);
 
 		$items = isset( $result['results'] ) ? $result['results'] : array();
