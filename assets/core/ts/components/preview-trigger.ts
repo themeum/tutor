@@ -202,6 +202,12 @@ export const previewTrigger = (props: PreviewTriggerProps = {}) => {
           </div>
         </div>
       `;
+
+      // The card is built after page load, so the page's MathJax (e.g. MathJax-LaTeX plugin) never saw its title.
+      const { MathJax } = window as Window & { MathJax?: { typesetPromise?: (elements: Element[]) => Promise<void> } };
+      MathJax?.typesetPromise?.([content])
+        .then(() => this.updatePosition())
+        .catch(() => {});
     },
 
     destroy() {
