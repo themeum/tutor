@@ -315,10 +315,7 @@ class CurriculumAbilities {
 					),
 				),
 			),
-			static function ( array $input ): bool {
-				$topic_id = absint( $input['topic_id'] ?? 0 );
-				return $topic_id && tutor_utils()->can_user_manage( 'topic', $topic_id );
-			},
+			Permissions::content_editor( 'topic', 'topic_id' ),
 			array( $this, 'delete_topic' ),
 			AbilityFactory::DESTRUCTIVE_HINTS,
 			array(
@@ -346,10 +343,7 @@ class CurriculumAbilities {
 					),
 				),
 			),
-			static function ( array $input ): bool {
-				$lesson_id = absint( $input['lesson_id'] ?? 0 );
-				return $lesson_id && tutor_utils()->can_user_manage( 'lesson', $lesson_id );
-			},
+			Permissions::content_editor( 'lesson', 'lesson_id' ),
 			array( $this, 'delete_lesson' ),
 			AbilityFactory::DESTRUCTIVE_HINTS,
 			array(
@@ -406,10 +400,7 @@ class CurriculumAbilities {
 					'question_answers' => array( 'type' => 'array' ),
 				),
 			),
-			static function ( array $input ): bool {
-				$quiz_id = absint( $input['quiz_id'] ?? 0 );
-				return $quiz_id && tutor_utils()->can_user_manage( 'quiz', $quiz_id );
-			},
+			Permissions::content_editor( 'quiz', 'quiz_id' ),
 			array( $this, 'add_quiz_question' ),
 			AbilityFactory::WRITE_HINTS
 		);
@@ -439,13 +430,7 @@ class CurriculumAbilities {
 					'question_answers' => array( 'type' => 'array' ),
 				),
 			),
-			static function ( array $input ): bool {
-				$question = QuizModel::get_question( absint( $input['question_id'] ?? 0 ) );
-				if ( ! $question || empty( $question->quiz_id ) ) {
-					return false;
-				}
-				return (bool) tutor_utils()->can_user_manage( 'quiz', (int) $question->quiz_id );
-			},
+			Permissions::quiz_question_editor(),
 			array( $this, 'update_quiz_question' ),
 			AbilityFactory::WRITE_HINTS
 		);
@@ -469,13 +454,7 @@ class CurriculumAbilities {
 					),
 				),
 			),
-			static function ( array $input ): bool {
-				$question = QuizModel::get_question( absint( $input['question_id'] ?? 0 ) );
-				if ( ! $question || empty( $question->quiz_id ) ) {
-					return false;
-				}
-				return (bool) tutor_utils()->can_user_manage( 'quiz', (int) $question->quiz_id );
-			},
+			Permissions::quiz_question_editor(),
 			array( $this, 'delete_quiz_question' ),
 			AbilityFactory::DESTRUCTIVE_HINTS,
 			array(
@@ -503,10 +482,7 @@ class CurriculumAbilities {
 					),
 				),
 			),
-			static function ( array $input ): bool {
-				$quiz_id = absint( $input['quiz_id'] ?? 0 );
-				return $quiz_id && tutor_utils()->can_user_manage( 'quiz', $quiz_id );
-			},
+			Permissions::content_editor( 'quiz', 'quiz_id' ),
 			array( $this, 'delete_quiz' ),
 			AbilityFactory::DESTRUCTIVE_HINTS,
 			array(
