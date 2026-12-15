@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { __ } from '@wordpress/i18n';
 
+import Text from '@TutorShared/atoms/Text';
+
 import For from '@TutorShared/controls/For';
 import { type QuizQuestionOption } from '@TutorShared/utils/types';
 
@@ -17,7 +19,7 @@ const renderFillInBlankText = (
     const inputId = `${answer.answer_id || index}-${partIndex}`;
 
     if (part) {
-      nodes.push(<span key={`${answer.answer_id || index}-text-${partIndex}`}>{part}</span>);
+      nodes.push(<Text key={`${answer.answer_id || index}-text-${partIndex}`} text={part} />);
     }
 
     if (partIndex < parts.length - 1) {
