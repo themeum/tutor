@@ -253,7 +253,8 @@ class Q_And_A {
 		);
 
 		// Insert new question/answer.
-		$insert_id = wp_insert_comment( $data );
+		// wp_slash: Input::post() already unslashes; wp_insert_comment unslashes again.
+		$insert_id = wp_insert_comment( wp_slash( $data ) );
 		if ( ! $insert_id ) {
 			return 0;
 		}
