@@ -397,6 +397,8 @@ class CourseAbilities {
 	/**
 	 * Create draft/pending course via Course::create_draft_course().
 	 *
+	 * Status defaults (draft vs pending) are resolved inside create_draft_course().
+	 *
 	 * @since 4.3.0
 	 *
 	 * @param array $input Input.
@@ -408,18 +410,11 @@ class CourseAbilities {
 			return $deny;
 		}
 
-		// Match Course create flow: admins get draft; instructors pending unless they can publish.
-		$status = CourseModel::STATUS_DRAFT;
-		if ( ! User::is_admin() && ! tutor_utils()->get_option( 'instructor_can_publish_course', false ) ) {
-			$status = CourseModel::STATUS_PENDING;
-		}
-
 		$course_id = Course::create_draft_course(
 			array(
 				'post_title'   => (string) ( $input['title'] ?? '' ),
 				'post_content' => (string) ( $input['content'] ?? '' ),
 				'post_excerpt' => (string) ( $input['excerpt'] ?? '' ),
-				'post_status'  => $status,
 				'post_author'  => get_current_user_id(),
 			)
 		);
@@ -427,6 +422,7 @@ class CourseAbilities {
 			return $course_id;
 		}
 
+		$status       = (string) get_post_status( $course_id );
 		$status_label = CourseModel::STATUS_PENDING === $status
 			? __( 'pending review', 'tutor' )
 			: __( 'draft', 'tutor' );
@@ -518,17 +514,9 @@ class CourseAbilities {
 
 		$course_id = absint( $input['course_id'] ?? 0 );
 		$status    = sanitize_text_field( (string) ( $input['status'] ?? '' ) );
-		$allowed   = array(
-			CourseModel::STATUS_DRAFT,
-			CourseModel::STATUS_PENDING,
-			CourseModel::STATUS_PRIVATE,
-			CourseModel::STATUS_PUBLISH,
-		);
+
 		if ( tutor()->course_post_type !== get_post_type( $course_id ) ) {
 			return new \WP_Error( 'tutor_mcp_not_found', __( 'Course not found.', 'tutor' ) );
-		}
-		if ( ! in_array( $status, $allowed, true ) ) {
-			return new \WP_Error( 'tutor_mcp_invalid', __( 'Invalid course status.', 'tutor' ) );
 		}
 
 		if ( in_array( $status, array( CourseModel::STATUS_PUBLISH, CourseModel::STATUS_PRIVATE ), true ) && empty( $input['confirm'] ) ) {

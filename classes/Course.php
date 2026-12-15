@@ -984,6 +984,8 @@ class Course extends Tutor_Base {
 	 * Create a new draft or pending course.
 	 *
 	 * Never publishes a course; allowed statuses are draft and pending.
+	 * When post_status is omitted, resolves draft for admins / instructors who can
+	 * publish, otherwise pending review.
 	 *
 	 * @since 4.3.0
 	 *
@@ -1004,7 +1006,15 @@ class Course extends Tutor_Base {
 			);
 		}
 
-		$status = isset( $args['post_status'] ) ? sanitize_text_field( (string) $args['post_status'] ) : CourseModel::STATUS_DRAFT;
+		if ( isset( $args['post_status'] ) ) {
+			$status = sanitize_text_field( (string) $args['post_status'] );
+		} else {
+			$status = CourseModel::STATUS_DRAFT;
+			if ( ! User::is_admin() && ! tutor_utils()->get_option( 'instructor_can_publish_course', false ) ) {
+				$status = CourseModel::STATUS_PENDING;
+			}
+		}
+
 		if ( ! in_array( $status, array( CourseModel::STATUS_DRAFT, CourseModel::STATUS_PENDING ), true ) ) {
 			$status = CourseModel::STATUS_DRAFT;
 		}
