@@ -99,9 +99,7 @@ class MediaAbilities {
 					),
 				),
 			),
-			static function (): bool {
-				return Permissions::can_manage_courses();
-			},
+			Permissions::course_list(),
 			array( $this, 'list_media' )
 		);
 

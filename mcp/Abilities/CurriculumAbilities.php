@@ -98,9 +98,7 @@ class CurriculumAbilities {
 					'summary'   => array( 'type' => 'string' ),
 				),
 			),
-			static function ( array $input ): bool {
-				return Permissions::can_edit_course( absint( $input['course_id'] ?? 0 ) );
-			},
+			Permissions::course_editor(),
 			array( $this, 'create_topic' ),
 			AbilityFactory::WRITE_HINTS
 		);
@@ -122,10 +120,7 @@ class CurriculumAbilities {
 					'summary'  => array( 'type' => 'string' ),
 				),
 			),
-			static function ( array $input ): bool {
-				$course_id = (int) tutor_utils()->get_course_id_by( 'topic', absint( $input['topic_id'] ?? 0 ) );
-				return $course_id && Permissions::can_edit_course( $course_id );
-			},
+			Permissions::content_editor( 'topic', 'topic_id' ),
 			array( $this, 'update_topic' ),
 			AbilityFactory::WRITE_HINTS
 		);
@@ -145,11 +140,7 @@ class CurriculumAbilities {
 					),
 				),
 			),
-			static function ( array $input ): bool {
-				$lesson_id = absint( $input['lesson_id'] ?? 0 );
-				$course_id = (int) tutor_utils()->get_course_id_by( 'lesson', $lesson_id );
-				return $course_id && Permissions::can_edit_course( $course_id );
-			},
+			Permissions::content_editor( 'lesson', 'lesson_id' ),
 			array( $this, 'get_lesson' )
 		);
 
@@ -170,10 +161,7 @@ class CurriculumAbilities {
 					'content'  => array( 'type' => 'string' ),
 				),
 			),
-			static function ( array $input ): bool {
-				$course_id = (int) tutor_utils()->get_course_id_by( 'topic', absint( $input['topic_id'] ?? 0 ) );
-				return $course_id && Permissions::can_edit_course( $course_id );
-			},
+			Permissions::content_editor( 'topic', 'topic_id' ),
 			array( $this, 'create_lesson' ),
 			AbilityFactory::WRITE_HINTS
 		);
@@ -199,10 +187,7 @@ class CurriculumAbilities {
 					'content'   => array( 'type' => 'string' ),
 				),
 			),
-			static function ( array $input ): bool {
-				$course_id = (int) tutor_utils()->get_course_id_by( 'lesson', absint( $input['lesson_id'] ?? 0 ) );
-				return $course_id && Permissions::can_edit_course( $course_id );
-			},
+			Permissions::content_editor( 'lesson', 'lesson_id' ),
 			array( $this, 'update_lesson' ),
 			AbilityFactory::WRITE_HINTS
 		);
@@ -222,11 +207,7 @@ class CurriculumAbilities {
 					),
 				),
 			),
-			static function ( array $input ): bool {
-				$quiz_id   = absint( $input['quiz_id'] ?? 0 );
-				$course_id = (int) tutor_utils()->get_course_id_by( 'quiz', $quiz_id );
-				return $course_id && Permissions::can_edit_course( $course_id );
-			},
+			Permissions::content_editor( 'quiz', 'quiz_id' ),
 			array( $this, 'get_quiz' )
 		);
 
@@ -249,10 +230,7 @@ class CurriculumAbilities {
 					'questions'   => array( 'type' => 'array' ),
 				),
 			),
-			static function ( array $input ): bool {
-				$course_id = (int) tutor_utils()->get_course_id_by( 'topic', absint( $input['topic_id'] ?? 0 ) );
-				return $course_id && Permissions::can_edit_course( $course_id );
-			},
+			Permissions::content_editor( 'topic', 'topic_id' ),
 			array( $this, 'create_quiz' ),
 			AbilityFactory::WRITE_HINTS
 		);
@@ -280,10 +258,7 @@ class CurriculumAbilities {
 					'questions'   => array( 'type' => 'array' ),
 				),
 			),
-			static function ( array $input ): bool {
-				$course_id = (int) tutor_utils()->get_course_id_by( 'quiz', absint( $input['quiz_id'] ?? 0 ) );
-				return $course_id && Permissions::can_edit_course( $course_id );
-			},
+			Permissions::content_editor( 'quiz', 'quiz_id' ),
 			array( $this, 'update_quiz' ),
 			AbilityFactory::WRITE_HINTS
 		);
@@ -316,10 +291,7 @@ class CurriculumAbilities {
 					'source_shortcode'    => array( 'type' => 'string' ),
 				),
 			),
-			static function ( array $input ): bool {
-				$course_id = (int) tutor_utils()->get_course_id_by( 'lesson', absint( $input['lesson_id'] ?? 0 ) );
-				return $course_id && Permissions::can_edit_course( $course_id );
-			},
+			Permissions::content_editor( 'lesson', 'lesson_id' ),
 			array( $this, 'attach_lesson_video' ),
 			AbilityFactory::WRITE_HINTS
 		);
@@ -393,9 +365,7 @@ class CurriculumAbilities {
 					),
 				),
 			),
-			static function ( array $input ): bool {
-				return Permissions::can_edit_course( absint( $input['course_id'] ?? 0 ) );
-			},
+			Permissions::course_editor(),
 			array( $this, 'list_quizzes' )
 		);
 

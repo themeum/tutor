@@ -168,9 +168,7 @@ class AbilityFactory {
 						'properties' => self::empty_object_schema(),
 					)
 				),
-				'permission_callback' => $perm ? $perm : static function (): bool {
-					return Permissions::can_manage_courses();
-				},
+				'permission_callback' => $perm ? $perm : Permissions::course_list(),
 				'execute_callback'    => static function ( $input = array() ) use ( $exec ) {
 					$input = is_array( $input ) ? $input : array();
 					return call_user_func( $exec, $input );

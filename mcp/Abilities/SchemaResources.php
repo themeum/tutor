@@ -81,9 +81,7 @@ class SchemaResources {
 			'tutor://course/{id}',
 			__( 'Course Resource', 'tutor' ),
 			array( $this->courses, 'get_course' ),
-			static function ( array $input ): bool {
-				return Permissions::can_edit_course( absint( $input['course_id'] ?? 0 ) );
-			},
+			Permissions::course_editor(),
 			array(
 				'type'       => 'object',
 				'required'   => array( 'course_id' ),

@@ -59,16 +59,7 @@ class EngagementAbilities {
 					),
 				),
 			),
-			static function ( array $input ): bool {
-				if ( ! Permissions::can_manage_courses() ) {
-					return false;
-				}
-				$course_id = absint( $input['course_id'] ?? 0 );
-				if ( $course_id ) {
-					return Permissions::can_edit_course( $course_id );
-				}
-				return true;
-			},
+			Permissions::course_list(),
 			array( $this, 'list_announcements' )
 		);
 
@@ -213,16 +204,7 @@ class EngagementAbilities {
 					),
 				),
 			),
-			static function ( array $input ): bool {
-				if ( ! Permissions::can_manage_courses() ) {
-					return false;
-				}
-				$course_id = absint( $input['course_id'] ?? 0 );
-				if ( $course_id ) {
-					return Permissions::can_edit_course( $course_id );
-				}
-				return true;
-			},
+			Permissions::course_list(),
 			array( $this, 'list_questions' )
 		);
 
@@ -305,9 +287,7 @@ class EngagementAbilities {
 					),
 				),
 			),
-			static function ( array $input ): bool {
-				return Permissions::can_edit_course( absint( $input['course_id'] ?? 0 ) );
-			},
+			Permissions::course_editor(),
 			array( $this, 'list_reviews' )
 		);
 	}

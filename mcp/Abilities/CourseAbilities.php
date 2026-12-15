@@ -51,9 +51,7 @@ class CourseAbilities {
 					),
 				),
 			),
-			static function ( array $input ): bool {
-				return Permissions::can_edit_course( absint( $input['course_id'] ?? 0 ) );
-			},
+			Permissions::course_editor(),
 			array( $this, 'get_course' )
 		);
 
@@ -103,9 +101,7 @@ class CourseAbilities {
 					),
 				),
 			),
-			static function (): bool {
-				return Permissions::can_manage_courses();
-			},
+			Permissions::course_list(),
 			array( $this, 'search_courses' )
 		);
 
@@ -124,9 +120,7 @@ class CourseAbilities {
 					),
 				),
 			),
-			static function ( array $input ): bool {
-				return Permissions::can_edit_course( absint( $input['course_id'] ?? 0 ) );
-			},
+			Permissions::course_editor(),
 			array( $this, 'get_course_contents' )
 		);
 
@@ -144,9 +138,7 @@ class CourseAbilities {
 					'excerpt' => array( 'type' => 'string' ),
 				),
 			),
-			static function (): bool {
-				return Permissions::can_manage_courses();
-			},
+			Permissions::course_list(),
 			array( $this, 'create_course' ),
 			AbilityFactory::WRITE_HINTS
 		);
@@ -181,9 +173,7 @@ class CourseAbilities {
 					),
 				),
 			),
-			static function ( array $input ): bool {
-				return Permissions::can_edit_course( absint( $input['course_id'] ?? 0 ) );
-			},
+			Permissions::course_editor(),
 			array( $this, 'update_course' ),
 			AbilityFactory::WRITE_HINTS
 		);

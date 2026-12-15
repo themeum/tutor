@@ -1,10 +1,10 @@
 <?php
 /**
- * MCP permission helpers.
+ * MCP permission helpers and AbilityFactory permission gate factories.
  *
- * Prefer calling Tutor helpers directly (User::is_admin(), can_user_edit_course(),
- * current_user_can()). This class only holds MCP-specific gates and a few
- * Course::check_access / Course_List equivalents used repeatedly.
+ * Holds MCP-specific gates (allow_write, can_connect) plus Course::check_access
+ * equivalents and reusable permission callbacks (admin, course_editor,
+ * content_editor, course_list). Course trash uses CourseModel::can_user_delete().
  *
  * @package Tutor\Mcp
  * @author  Themeum <support@themeum.com>
@@ -162,13 +162,27 @@ class Permissions {
 	/**
 	 * Course-list / instructor entry gate for AbilityFactory::tool().
 	 *
+	 * Requires can_manage_courses(). When `$input[ $key ]` is a non-zero course
+	 * ID, also requires can_edit_course() for that course.
+	 *
 	 * @since 4.3.0
 	 *
+	 * @param string $key Optional input key for a course ID filter. Default 'course_id'.
 	 * @return callable
 	 */
-	public static function course_list(): callable {
-		return static function (): bool {
-			return self::can_manage_courses();
+	public static function course_list( string $key = 'course_id' ): callable {
+		return static function ( $input = null ) use ( $key ): bool {
+			if ( ! self::can_manage_courses() ) {
+				return false;
+			}
+
+			$input     = is_array( $input ) ? $input : array();
+			$course_id = absint( $input[ $key ] ?? 0 );
+			if ( $course_id ) {
+				return self::can_edit_course( $course_id );
+			}
+
+			return true;
 		};
 	}
 }

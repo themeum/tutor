@@ -60,16 +60,7 @@ class StudentAbilities {
 					),
 				),
 			),
-			static function ( array $input ): bool {
-				if ( ! Permissions::can_manage_courses() ) {
-					return false;
-				}
-				$course_id = absint( $input['course_id'] ?? 0 );
-				if ( $course_id ) {
-					return Permissions::can_edit_course( $course_id );
-				}
-				return true;
-			},
+			Permissions::course_list(),
 			array( $this, 'list_students' )
 		);
 
@@ -88,9 +79,7 @@ class StudentAbilities {
 					),
 				),
 			),
-			static function (): bool {
-				return Permissions::can_manage_courses();
-			},
+			Permissions::course_list(),
 			array( $this, 'get_student' )
 		);
 
@@ -113,9 +102,7 @@ class StudentAbilities {
 					),
 				),
 			),
-			static function ( array $input ): bool {
-				return Permissions::can_edit_course( absint( $input['course_id'] ?? 0 ) );
-			},
+			Permissions::course_editor(),
 			array( $this, 'get_course_progress' )
 		);
 
@@ -142,9 +129,7 @@ class StudentAbilities {
 					),
 				),
 			),
-			static function (): bool {
-				return User::is_admin();
-			},
+			Permissions::admin(),
 			array( $this, 'unenroll_student' ),
 			AbilityFactory::DESTRUCTIVE_HINTS
 		);

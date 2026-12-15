@@ -47,9 +47,7 @@ class FinanceAbilities {
 					),
 				),
 			),
-			static function (): bool {
-				return Permissions::can_manage_courses();
-			},
+			Permissions::course_list(),
 			array( $this, 'get_earnings' )
 		);
 
@@ -82,9 +80,7 @@ class FinanceAbilities {
 					),
 				),
 			),
-			static function (): bool {
-				return Permissions::can_manage_courses();
-			},
+			Permissions::course_list(),
 			array( $this, 'list_withdrawals' )
 		);
 	}
