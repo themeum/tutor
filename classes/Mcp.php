@@ -49,7 +49,7 @@ class Mcp {
 	 */
 	private static function protected_options(): array {
 		return array(
-			Registrar::OPTION,
+			Registrar::OPTION_ENABLED,
 			Registrar::OPTION_READ_ONLY,
 			Registrar::OPTION_ENABLED_TOOLS,
 			Registrar::OPTION_INSTRUCTOR_ACCESS,
@@ -170,7 +170,7 @@ class Mcp {
 
 		// MCP requires the external WordPress MCP Adapter plugin.
 		if ( $enabled && ! Registrar::has_adapter() ) {
-			update_option( Registrar::OPTION, 0, false );
+			update_option( Registrar::OPTION_ENABLED, 0, false );
 			update_option( Registrar::OPTION_READ_ONLY, $read_only ? 1 : 0, false );
 			update_option( Registrar::OPTION_INSTRUCTOR_ACCESS, $instructor_access ? 1 : 0, false );
 			update_option( Registrar::OPTION_ENABLED_TOOLS, $tools, false );
@@ -188,7 +188,7 @@ class Mcp {
 			);
 		}
 
-		update_option( Registrar::OPTION, $enabled ? 1 : 0, false );
+		update_option( Registrar::OPTION_ENABLED, $enabled ? 1 : 0, false );
 		update_option( Registrar::OPTION_READ_ONLY, $read_only ? 1 : 0, false );
 		update_option( Registrar::OPTION_INSTRUCTOR_ACCESS, $instructor_access ? 1 : 0, false );
 		update_option( Registrar::OPTION_ENABLED_TOOLS, $tools, false );

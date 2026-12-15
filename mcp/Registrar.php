@@ -38,7 +38,7 @@ use WP\MCP\Transport\HttpTransport;
  */
 class Registrar {
 
-	const OPTION                   = 'tutor_mcp_enabled';
+	const OPTION_ENABLED           = 'tutor_mcp_enabled';
 	const OPTION_READ_ONLY         = 'tutor_mcp_read_only';
 	const OPTION_ENABLED_TOOLS     = 'tutor_mcp_enabled_tools';
 	const OPTION_INSTRUCTOR_ACCESS = 'tutor_mcp_instructor_access';
@@ -219,7 +219,7 @@ class Registrar {
 	 * @return bool
 	 */
 	public static function is_enabled(): bool {
-		return (bool) get_option( self::OPTION, false );
+		return (bool) get_option( self::OPTION_ENABLED, false );
 	}
 
 	/**
