@@ -1,19 +1,17 @@
 import { type HTMLAttributes, useCallback } from 'react';
 
-import { tutorConfig } from '@TutorShared/config/config';
-
 /**
  * Renders LaTeX in read-only text with MathJax.
+ *
+ * Tutor ships no MathJax. It reuses the copy a MathJax plugin (e.g. MathJax-LaTeX)
+ * loads on the page, so sites without such a plugin download nothing.
  *
  * MathJax markup is injected into an element that React has no children for, so
  * typesetting cannot break React reconciliation. Use it only for display text,
  * never for an editable field.
- *
- * The SVG build is a single self-contained file: no webfonts, so nothing else to
- * host and nothing to fetch from a CDN.
  */
-const MATHJAX_URL = tutorConfig.tutor_url ? `${tutorConfig.tutor_url}assets/lib/mathjax/tex-svg.js` : '';
-const MATH_PATTERN = /\$[^$]+\$|\\\(|\\\[|\\begin\{/;
+// `$` pairs follow the TeX/pandoc rule (no inner edge spaces, no digit after) so prices like `$5 or $10` stay plain text.
+const MATH_PATTERN = /\$(?!\s)[^$]+(?<!\s)\$(?!\d)|\\\(|\\\[|\\begin\{/;
 const INLINE_STYLE_ID = 'tutor-mathjax-inline-style';
 const INLINE_STYLE = `
   mjx-container,
@@ -21,46 +19,18 @@ const INLINE_STYLE = `
     display: inline !important;
   }
 `;
-const MATHJAX_CONFIG_JSON = JSON.stringify({
-  tex: {
-    inlineMath: [
-      ['$', '$'],
-      ['\\(', '\\)'],
-    ],
-    displayMath: [
-      ['$$', '$$'],
-      ['\\[', '\\]'],
-    ],
-  },
-  options: {
-    // Disable enrichment/speech so MathJax 4 never tries to fetch SRE workers or mathmaps.
-    enableMenu: false,
-    menuOptions: {
-      settings: {
-        enrich: false,
-        speech: false,
-        braille: false,
-      },
-    },
-  },
-  startup: { typeset: false },
-  svg: { fontCache: 'global' },
-});
 
 type MathJaxInstance = {
   typesetPromise?: (elements: Element[]) => Promise<void>;
-  /** MathJax 2 API, used by older MathJax plugins. */
-  Hub?: {
-    Queue: (items: unknown[]) => void;
-  };
-  tex?: Record<string, unknown>;
-  options?: Record<string, unknown>;
-  svg?: Record<string, unknown>;
-  startup?: Record<string, unknown>;
+  typesetClear?: () => void;
+  /** The configuration the page set before loading MathJax. */
+  config?: Record<string, unknown>;
 };
 
+type MathJaxWindow = Window & { MathJax?: MathJaxInstance };
+
 function getWindowMathJax(doc: Document): MathJaxInstance | undefined {
-  return (doc.defaultView as (Window & { MathJax?: MathJaxInstance }) | null)?.MathJax;
+  return (doc.defaultView as MathJaxWindow | null)?.MathJax;
 }
 
 const mathJaxLoading = new WeakMap<Document, Promise<void>>();
@@ -69,10 +39,6 @@ const typesetQueue = new WeakMap<Document, Promise<void>>();
 let flushTimer: number | undefined;
 
 const pendingElements = new Set<HTMLElement>();
-
-function isMathJaxReady(mathJax?: MathJaxInstance): boolean {
-  return Boolean(mathJax?.typesetPromise || mathJax?.Hub);
-}
 
 /**
  * MathJax styles injected by one component cannot reach the preview iframe,
@@ -89,60 +55,68 @@ function ensureInlineStyle(doc: Document): void {
   doc.head.appendChild(style);
 }
 
-function loadMathJax(doc: Document): Promise<void> {
-  const win = doc.defaultView as (Window & { MathJax?: MathJaxInstance }) | null;
+/** Resolves once the page's MathJax is ready; the plugin's script may load slowly. */
+function waitForMathJax(doc: Document): Promise<void> {
+  return new Promise<void>((resolve) => {
+    const check = () => {
+      if (getWindowMathJax(doc)?.typesetPromise) {
+        resolve();
+        return;
+      }
 
-  if (!MATHJAX_URL || !win || isMathJaxReady(win.MathJax)) {
+      window.setTimeout(check, 100);
+    };
+
+    check();
+  });
+}
+
+/**
+ * Iframes (quiz preview, TinyMCE) need their own MathJax, because MathJax adds
+ * its styles and fonts to the document it runs in. Load the plugin's script
+ * there with the plugin's config.
+ */
+function loadIntoIframe(doc: Document, win: MathJaxWindow): Promise<void> {
+  const src = document.querySelector<HTMLScriptElement>('script#mathjax-js')?.src;
+  const config = getWindowMathJax(document)?.config;
+
+  if (!src || !config) {
     return Promise.resolve();
   }
 
-  const loading = mathJaxLoading.get(doc);
+  return new Promise<void>((resolve) => {
+    // Parse inside the iframe so MathJax's `instanceof Object/Array` config checks pass there.
+    const iframeConfig = (win as unknown as { JSON: typeof JSON }).JSON.parse(JSON.stringify(config));
+    // `startup` holds the parent's runtime state (e.g. its `document`), so start clean.
+    iframeConfig.startup = { typeset: false };
+    win.MathJax = iframeConfig;
 
-  if (loading) {
-    return loading;
+    const script = doc.createElement('script');
+    script.src = src;
+    script.async = true;
+    script.addEventListener('load', () => resolve());
+    script.addEventListener('error', () => resolve());
+    doc.head.appendChild(script);
+  }).then(() => waitForMathJax(doc));
+}
+
+function loadMathJax(doc: Document): Promise<void> {
+  const win = doc.defaultView as MathJaxWindow | null;
+
+  // No MathJax plugin on the page: leave the text as it is.
+  if (!win || !getWindowMathJax(document) || win.MathJax?.typesetPromise) {
+    return Promise.resolve();
   }
 
-  let promise: Promise<void>;
+  let loading = mathJaxLoading.get(doc);
 
-  if (win.MathJax) {
-    /**
-     * The site (e.g. a MathJax plugin) already configured MathJax. Do not touch
-     * its config, just wait for its API instead of loading a second copy.
-     */
-    promise = new Promise<void>((resolve) => {
-      let attempts = 0;
-
-      const waitForMathJax = () => {
-        attempts += 1;
-
-        if (isMathJaxReady(getWindowMathJax(doc)) || attempts > 50) {
-          resolve();
-          return;
-        }
-
-        window.setTimeout(waitForMathJax, 100);
-      };
-
-      waitForMathJax();
-    });
-  } else {
-    promise = new Promise<void>((resolve) => {
-      // Parse inside the target window so MathJax's `instanceof Object/Array` checks pass in iframes.
-      const targetJson = (win as unknown as { JSON?: typeof JSON }).JSON ?? JSON;
-      win.MathJax = targetJson.parse(MATHJAX_CONFIG_JSON) as MathJaxInstance;
-
-      const script = doc.createElement('script');
-      script.src = MATHJAX_URL;
-      script.async = true;
-      script.addEventListener('load', () => resolve());
-      script.addEventListener('error', () => resolve());
-      doc.head.appendChild(script);
-    });
+  if (!loading) {
+    // The plugin loads its script async, so the main page may still be waiting for it.
+    loading = win === window ? waitForMathJax(doc) : loadIntoIframe(doc, win);
+    mathJaxLoading.set(doc, loading);
   }
 
-  mathJaxLoading.set(doc, promise);
-
-  return promise;
+  return loading;
 }
 
 function flushTypeset(): void {
@@ -168,8 +142,6 @@ function flushTypeset(): void {
 }
 
 function typesetElements(doc: Document, elements: Element[], onDone?: () => void): void {
-  ensureInlineStyle(doc);
-
   const prev = typesetQueue.get(doc) ?? Promise.resolve();
   const next = prev
     .then(() => loadMathJax(doc))
@@ -181,13 +153,14 @@ function typesetElements(doc: Document, elements: Element[], onDone?: () => void
 
       const mathJax = getWindowMathJax(doc);
 
-      if (mathJax?.typesetPromise) {
-        return mathJax.typesetPromise(activeElements);
+      if (!mathJax?.typesetPromise) {
+        return;
       }
 
-      if (mathJax?.Hub) {
-        mathJax.Hub.Queue(['Typeset', mathJax.Hub, activeElements]);
-      }
+      ensureInlineStyle(doc);
+      // Forget earlier math: React has already replaced those nodes, and MathJax would keep them alive.
+      mathJax.typesetClear?.();
+      return mathJax.typesetPromise(activeElements);
     })
     .catch(() => {})
     .finally(() => {
