@@ -3776,16 +3776,19 @@ class Course extends Tutor_Base {
 	}
 
 	/**
-	 * Map Tutor's course prices to WooCommerce.
+	 * Set course regular and sale price meta.
+	 *
+	 * Shared by WooCommerce sync and Tutor-native ecommerce pricing.
 	 *
 	 * @since 3.8.2
+	 * @since 4.3.0 Visibility changed to public for Ecommerce::set_course_price().
 	 *
 	 * @param int              $post_ID       The WordPress post ID of the course.
 	 * @param string|int|float $regular_price The regular price.
 	 * @param string|int|float $sale_price    The sale price.
 	 * @return void
 	 */
-	private static function set_course_regular_and_sale_price( $post_ID, $regular_price, $sale_price ) {
+	public static function set_course_regular_and_sale_price( $post_ID, $regular_price, $sale_price ) {
 
 		// Set course regular & sale price.
 		update_post_meta( $post_ID, self::COURSE_PRICE_META, $regular_price );

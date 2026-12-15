@@ -104,4 +104,71 @@ class Permissions {
 	public static function can_manage_courses(): bool {
 		return User::is_admin() || User::is_instructor();
 	}
+
+	/**
+	 * Admin-only permission callback for AbilityFactory::tool().
+	 *
+	 * @since 4.3.0
+	 *
+	 * @return callable
+	 */
+	public static function admin(): callable {
+		return static function (): bool {
+			return User::is_admin();
+		};
+	}
+
+	/**
+	 * Course-editor permission callback for AbilityFactory::tool().
+	 *
+	 * Reads `$input[ $key ]` and delegates to can_edit_course().
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param string $key Input key for the course ID. Default 'course_id'.
+	 * @return callable
+	 */
+	public static function course_editor( string $key = 'course_id' ): callable {
+		return static function ( $input = null ) use ( $key ): bool {
+			$input = is_array( $input ) ? $input : array();
+			return self::can_edit_course( absint( $input[ $key ] ?? 0 ) );
+		};
+	}
+
+	/**
+	 * Content-editor permission callback for AbilityFactory::tool().
+	 *
+	 * Resolves the parent course from a content post ID, then checks edit access.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param string $type Content type passed to tutor_utils()->get_course_id_by().
+	 * @param string $key  Input key for the content ID.
+	 * @return callable
+	 */
+	public static function content_editor( string $type, string $key ): callable {
+		return static function ( $input = null ) use ( $type, $key ): bool {
+			$input      = is_array( $input ) ? $input : array();
+			$content_id = absint( $input[ $key ] ?? 0 );
+			if ( ! $content_id ) {
+				return false;
+			}
+
+			$course_id = (int) tutor_utils()->get_course_id_by( $type, $content_id );
+			return self::can_edit_course( $course_id );
+		};
+	}
+
+	/**
+	 * Course-list / instructor entry gate for AbilityFactory::tool().
+	 *
+	 * @since 4.3.0
+	 *
+	 * @return callable
+	 */
+	public static function course_list(): callable {
+		return static function (): bool {
+			return self::can_manage_courses();
+		};
+	}
 }

@@ -60,6 +60,10 @@ class AbilityFactory {
 	/**
 	 * Register a tool ability.
 	 *
+	 * Write tools (readOnlyHint === false) automatically enforce
+	 * Permissions::allow_write(). Pass 'require_confirm' => true in $options
+	 * to reject execute calls without confirm=true.
+	 *
 	 * @since 4.3.0
 	 *
 	 * @param string                   $id          Ability ID.
@@ -70,15 +74,21 @@ class AbilityFactory {
 	 * @param callable|null            $perm        Permission callback, or null to default to Permissions::can_connect().
 	 * @param callable                 $exec        Execute callback.
 	 * @param array<string, bool>|null $annotations Optional MCP annotation overrides.
+	 * @param array                    $options     Optional gates: require_confirm (bool), confirm_message (string).
 	 * @return void
 	 */
-	public static function tool( string $id, string $category, string $label, string $desc, array $schema, $perm, $exec, $annotations = null ): void {
+	public static function tool( string $id, string $category, string $label, string $desc, array $schema, $perm, $exec, $annotations = null, array $options = array() ): void {
 		$default_annotations = self::READ_HINTS;
 		if ( is_array( $annotations ) ) {
 			$default_annotations = array_merge( $default_annotations, $annotations );
 		}
 
-		$tool_enabled = Registrar::is_tool_enabled( $id );
+		$is_write        = empty( $default_annotations['readOnlyHint'] );
+		$require_confirm = ! empty( $options['require_confirm'] );
+		$confirm_message = isset( $options['confirm_message'] ) && is_string( $options['confirm_message'] )
+			? $options['confirm_message']
+			: __( 'This action requires confirm=true.', 'tutor' );
+		$tool_enabled    = Registrar::is_tool_enabled( $id );
 
 		wp_register_ability(
 			$id,
@@ -98,7 +108,7 @@ class AbilityFactory {
 
 					return call_user_func( $perm, $input );
 				},
-				'execute_callback'    => static function ( $input = array() ) use ( $id, $exec ) {
+				'execute_callback'    => static function ( $input = array() ) use ( $id, $exec, $is_write, $require_confirm, $confirm_message ) {
 					if ( ! Registrar::is_tool_enabled( $id ) ) {
 						return new \WP_Error(
 							'tutor_mcp_tool_disabled',
@@ -107,6 +117,18 @@ class AbilityFactory {
 					}
 
 					$input = is_array( $input ) ? $input : array();
+
+					if ( $is_write ) {
+						$deny = Permissions::allow_write();
+						if ( is_wp_error( $deny ) ) {
+							return $deny;
+						}
+					}
+
+					if ( $require_confirm && empty( $input['confirm'] ) ) {
+						return new \WP_Error( 'tutor_mcp_confirm_required', $confirm_message );
+					}
+
 					return call_user_func( $exec, $input );
 				},
 				'meta'                => array(

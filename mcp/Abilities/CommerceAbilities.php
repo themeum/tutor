@@ -13,6 +13,7 @@ namespace Tutor\Mcp\Abilities;
 defined( 'ABSPATH' ) || exit;
 
 use Tutor\Ecommerce\CouponController;
+use Tutor\Ecommerce\Ecommerce;
 use Tutor\Models\CouponModel;
 use Tutor\Models\OrderModel;
 use Tutor\Mcp\Support\AbilityFactory;
@@ -58,9 +59,7 @@ class CommerceAbilities {
 					),
 				),
 			),
-			static function (): bool {
-				return current_user_can( 'manage_options' );
-			},
+			Permissions::admin(),
 			array( $this, 'list_orders' )
 		);
 
@@ -79,9 +78,7 @@ class CommerceAbilities {
 					),
 				),
 			),
-			static function (): bool {
-				return current_user_can( 'manage_options' );
-			},
+			Permissions::admin(),
 			array( $this, 'get_order' )
 		);
 
@@ -105,11 +102,13 @@ class CommerceAbilities {
 					),
 				),
 			),
-			static function (): bool {
-				return current_user_can( 'manage_options' );
-			},
+			Permissions::admin(),
 			array( $this, 'mark_order_paid' ),
-			AbilityFactory::WRITE_HINTS
+			AbilityFactory::WRITE_HINTS,
+			array(
+				'require_confirm' => true,
+				'confirm_message' => __( 'Marking paid requires confirm=true.', 'tutor' ),
+			)
 		);
 
 		AbilityFactory::tool(
@@ -135,9 +134,7 @@ class CommerceAbilities {
 					),
 				),
 			),
-			static function (): bool {
-				return current_user_can( 'manage_options' );
-			},
+			Permissions::admin(),
 			array( $this, 'list_coupons' )
 		);
 
@@ -162,9 +159,7 @@ class CommerceAbilities {
 					'expire_date_gmt' => array( 'type' => 'string' ),
 				),
 			),
-			static function (): bool {
-				return current_user_can( 'manage_options' );
-			},
+			Permissions::admin(),
 			array( $this, 'create_coupon' ),
 			AbilityFactory::WRITE_HINTS
 		);
@@ -195,9 +190,7 @@ class CommerceAbilities {
 					'expire_date_gmt' => array( 'type' => 'string' ),
 				),
 			),
-			static function (): bool {
-				return current_user_can( 'manage_options' );
-			},
+			Permissions::admin(),
 			array( $this, 'update_coupon' ),
 			AbilityFactory::WRITE_HINTS
 		);
@@ -217,9 +210,7 @@ class CommerceAbilities {
 					),
 				),
 			),
-			static function (): bool {
-				return current_user_can( 'manage_options' );
-			},
+			Permissions::admin(),
 			array( $this, 'expire_coupon' ),
 			AbilityFactory::DESTRUCTIVE_HINTS
 		);
@@ -239,9 +230,7 @@ class CommerceAbilities {
 					),
 				),
 			),
-			static function ( array $input ): bool {
-				return Permissions::can_edit_course( absint( $input['course_id'] ?? 0 ) );
-			},
+			Permissions::course_editor(),
 			array( $this, 'get_course_price' )
 		);
 
@@ -269,9 +258,7 @@ class CommerceAbilities {
 					),
 				),
 			),
-			static function ( array $input ): bool {
-				return Permissions::can_edit_course( absint( $input['course_id'] ?? 0 ) );
-			},
+			Permissions::course_editor(),
 			array( $this, 'set_course_price' ),
 			AbilityFactory::WRITE_HINTS
 		);
@@ -378,18 +365,9 @@ class CommerceAbilities {
 	 * @return array|\WP_Error
 	 */
 	public function mark_order_paid( array $input ) {
-		$deny = Permissions::allow_write();
-		if ( is_wp_error( $deny ) ) {
-			return $deny;
-		}
-
 		$gate = $this->require_native_ecommerce();
 		if ( is_wp_error( $gate ) ) {
 			return $gate;
-		}
-
-		if ( empty( $input['confirm'] ) ) {
-			return new \WP_Error( 'tutor_mcp_confirm_required', __( 'Marking paid requires confirm=true.', 'tutor' ) );
 		}
 
 		$order_id = absint( $input['order_id'] ?? 0 );
@@ -458,11 +436,6 @@ class CommerceAbilities {
 	 * @return array|\WP_Error
 	 */
 	public function create_coupon( array $input ) {
-		$deny = Permissions::allow_write();
-		if ( is_wp_error( $deny ) ) {
-			return $deny;
-		}
-
 		$gate = $this->require_native_ecommerce();
 		if ( is_wp_error( $gate ) ) {
 			return $gate;
@@ -502,11 +475,6 @@ class CommerceAbilities {
 	 * @return array|\WP_Error
 	 */
 	public function update_coupon( array $input ) {
-		$deny = Permissions::allow_write();
-		if ( is_wp_error( $deny ) ) {
-			return $deny;
-		}
-
 		$gate = $this->require_native_ecommerce();
 		if ( is_wp_error( $gate ) ) {
 			return $gate;
@@ -534,35 +502,28 @@ class CommerceAbilities {
 	 * @return array|\WP_Error
 	 */
 	public function expire_coupon( array $input ) {
-		$deny = Permissions::allow_write();
-		if ( is_wp_error( $deny ) ) {
-			return $deny;
-		}
-
 		$gate = $this->require_native_ecommerce();
 		if ( is_wp_error( $gate ) ) {
 			return $gate;
 		}
 
 		$coupon_id = absint( $input['coupon_id'] ?? 0 );
-		$model     = new CouponModel();
-		if ( ! $coupon_id || ! $model->get_coupon( array( 'id' => $coupon_id ) ) ) {
+		if ( ! $coupon_id || ! ( new CouponModel() )->get_coupon( array( 'id' => $coupon_id ) ) ) {
 			return new \WP_Error( 'tutor_mcp_not_found', __( 'Coupon not found.', 'tutor' ) );
 		}
 
-		$ok = $model->update_coupon(
+		$result = ( new CouponController( false ) )->update_coupon_record(
 			$coupon_id,
 			array(
-				'coupon_status'  => CouponModel::STATUS_EXPIRED,
-				'updated_at_gmt' => current_time( 'mysql', true ),
+				'coupon_status' => CouponModel::STATUS_EXPIRED,
 			)
 		);
-		if ( ! $ok ) {
-			return new \WP_Error( 'tutor_mcp_failed', __( 'Failed to expire coupon.', 'tutor' ) );
+		if ( is_wp_error( $result ) ) {
+			return $result;
 		}
 
 		return array(
-			'coupon_id' => $coupon_id,
+			'coupon_id' => $result,
 			'expired'   => true,
 		);
 	}
@@ -601,48 +562,14 @@ class CommerceAbilities {
 	 * @return array|\WP_Error
 	 */
 	public function set_course_price( array $input ) {
-		$deny = Permissions::allow_write();
-		if ( is_wp_error( $deny ) ) {
-			return $deny;
-		}
-
-		$gate = $this->require_native_ecommerce();
-		if ( is_wp_error( $gate ) ) {
-			return $gate;
-		}
-
 		$course_id  = absint( $input['course_id'] ?? 0 );
 		$price_type = sanitize_text_field( (string) ( $input['price_type'] ?? '' ) );
-		if ( tutor()->course_post_type !== get_post_type( $course_id ) ) {
-			return new \WP_Error( 'tutor_mcp_not_found', __( 'Course not found.', 'tutor' ) );
-		}
-		if ( ! in_array( $price_type, array( Course::PRICE_TYPE_FREE, Course::PRICE_TYPE_PAID ), true ) ) {
-			return new \WP_Error( 'tutor_mcp_invalid', __( 'Invalid price_type.', 'tutor' ) );
-		}
+		$regular    = isset( $input['regular_price'] ) ? (float) $input['regular_price'] : 0;
+		$sale       = isset( $input['sale_price'] ) ? (float) $input['sale_price'] : 0;
 
-		$regular = isset( $input['regular_price'] ) ? (float) $input['regular_price'] : 0;
-		$sale    = isset( $input['sale_price'] ) ? (float) $input['sale_price'] : 0;
-
-		if ( $sale < 0 ) {
-			return new \WP_Error( 'tutor_mcp_invalid', __( 'Sale price cannot be negative.', 'tutor' ) );
-		}
-
-		if ( Course::PRICE_TYPE_PAID === $price_type ) {
-			if ( $regular <= 0 ) {
-				return new \WP_Error( 'tutor_mcp_invalid', __( 'Paid courses require a positive regular_price.', 'tutor' ) );
-			}
-			if ( $sale > 0 && $sale >= $regular ) {
-				return new \WP_Error( 'tutor_mcp_invalid', __( 'Sale price must be less than regular price.', 'tutor' ) );
-			}
-		}
-
-		update_post_meta( $course_id, Course::COURSE_PRICE_TYPE_META, $price_type );
-		if ( Course::PRICE_TYPE_PAID === $price_type ) {
-			update_post_meta( $course_id, Course::COURSE_PRICE_META, $regular );
-			update_post_meta( $course_id, Course::COURSE_SALE_PRICE_META, $sale > 0 ? $sale : '' );
-		} else {
-			update_post_meta( $course_id, Course::COURSE_PRICE_META, 0 );
-			delete_post_meta( $course_id, Course::COURSE_SALE_PRICE_META );
+		$result = Ecommerce::set_course_price( $course_id, $price_type, $regular, $sale );
+		if ( is_wp_error( $result ) ) {
+			return $result;
 		}
 
 		return $this->get_course_price( array( 'course_id' => $course_id ) );
