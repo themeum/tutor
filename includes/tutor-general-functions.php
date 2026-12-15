@@ -125,6 +125,20 @@ if ( ! function_exists( 'tutor_sanitize_data' ) ) {
 	}
 }
 
+if ( ! function_exists( 'tutor_esc_attr_no_shortcodes' ) ) {
+	/**
+	 * Escape an HTML attribute value and prevent later shortcode parsing.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param string $text Attribute value.
+	 * @return string
+	 */
+	function tutor_esc_attr_no_shortcodes( $text ) {
+		return str_replace( array( '[', ']' ), array( '&#91;', '&#93;' ), esc_attr( $text ) );
+	}
+}
+
 if ( ! function_exists( 'tutor_placeholder_img_src' ) ) {
 	/**
 	 * Get placeholder image src.
