@@ -194,7 +194,9 @@ class SocialProfileSecurityTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Attribute breakout values are stored without spaces.
+	 * Attribute breakout values never reach usermeta with spaces or quotes.
+	 *
+	 * Site specific fields reject them; the website field stores them encoded.
 	 *
 	 * @return void
 	 */
@@ -202,17 +204,110 @@ class SocialProfileSecurityTest extends WP_UnitTestCase {
 		$response = $this->save_social_profile(
 			array(
 				'_tutor_profile_facebook' => 'https://facebook.com/x onmouseover=alert(1)',
-				'_tutor_profile_twitter'  => 'https://x.com/x&quot; onfocus=&quot;alert(1)',
 			)
 		);
+		$this->assertFalse( $response['success'] );
+		$this->assertSame( '', get_user_meta( $this->user_id, '_tutor_profile_facebook', true ) );
+
+		$response = $this->save_social_profile(
+			array(
+				'_tutor_profile_website' => 'https://example.com/x&quot; onfocus=&quot;alert(1)',
+			)
+		);
+		$this->assertTrue( $response['success'] );
+		$stored = get_user_meta( $this->user_id, '_tutor_profile_website', true );
+		$this->assertNotSame( '', $stored, 'Website link must be stored' );
+		$this->assertStringNotContainsString( ' ', $stored );
+		$this->assertStringNotContainsString( '"', $stored );
+	}
+
+	/**
+	 * A site specific field only accepts links to that site.
+	 *
+	 * @return void
+	 */
+	public function test_link_must_match_field_site() {
+		update_user_meta( $this->user_id, '_tutor_profile_github', 'https://github.com/me' );
+
+		$response = $this->save_social_profile(
+			array(
+				'_tutor_profile_facebook' => 'https://evil.example',
+				'_tutor_profile_github'   => '',
+			)
+		);
+		$this->assertFalse( $response['success'] );
+		$this->assertStringContainsString( 'Facebook', $response['data']['message'] );
+		$this->assertSame( '', get_user_meta( $this->user_id, '_tutor_profile_facebook', true ) );
+		$this->assertSame( 'https://github.com/me', get_user_meta( $this->user_id, '_tutor_profile_github', true ), 'Nothing is saved when one link is invalid' );
+
+		$response = $this->save_social_profile(
+			array(
+				'_tutor_profile_website' => 'https://evil.example',
+				'_tutor_profile_github'  => 'https://www.github.com/me/',
+			)
+		);
+		$this->assertTrue( $response['success'] );
+		$this->assertSame( 'https://evil.example', get_user_meta( $this->user_id, '_tutor_profile_website', true ) );
+		$this->assertSame( 'https://www.github.com/me/', get_user_meta( $this->user_id, '_tutor_profile_github', true ) );
+	}
+
+	/**
+	 * The pattern check is skipped when a filter removes the pattern.
+	 *
+	 * @return void
+	 */
+	public function test_pattern_removed_by_filter_allows_any_http_url() {
+		$filter = function ( $icons ) {
+			unset( $icons['_tutor_profile_facebook']['pattern'] );
+			return $icons;
+		};
+		add_filter( 'tutor_user_social_icons', $filter );
+
+		$response = $this->save_social_profile( array( '_tutor_profile_facebook' => 'https://example.org/me' ) );
+
+		remove_filter( 'tutor_user_social_icons', $filter );
 
 		$this->assertTrue( $response['success'] );
-		foreach ( array( '_tutor_profile_facebook', '_tutor_profile_twitter' ) as $key ) {
-			$stored = get_user_meta( $this->user_id, $key, true );
-			$this->assertNotSame( '', $stored, "{$key} must be stored" );
-			$this->assertStringNotContainsString( ' ', $stored );
-			$this->assertStringNotContainsString( '"', $stored );
+		$this->assertSame( 'https://example.org/me', get_user_meta( $this->user_id, '_tutor_profile_facebook', true ) );
+
+		add_filter( 'tutor_user_social_icons', $filter );
+		$response = $this->save_social_profile( array( '_tutor_profile_facebook' => 'javascript:alert(1)' ) );
+		remove_filter( 'tutor_user_social_icons', $filter );
+
+		$this->assertFalse( $response['success'], 'Scheme check still applies without a pattern' );
+	}
+
+	/**
+	 * An invalid filtered pattern does not block saving or raise a PHP warning.
+	 *
+	 * @return void
+	 */
+	public function test_invalid_filtered_pattern_does_not_block_save() {
+		$filter = function ( $icons ) {
+			$icons['_tutor_profile_facebook']['pattern'] = '([unclosed';
+			return $icons;
+		};
+		add_filter( 'tutor_user_social_icons', $filter );
+
+		$warnings = array();
+		set_error_handler( // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler -- records warnings raised by the handler under test.
+			static function ( $errno, $errstr ) use ( &$warnings ) {
+				$warnings[] = $errstr;
+				return true;
+			},
+			E_WARNING
+		);
+
+		try {
+			$response = $this->save_social_profile( array( '_tutor_profile_facebook' => 'https://facebook.com/tutor' ) );
+		} finally {
+			restore_error_handler();
+			remove_filter( 'tutor_user_social_icons', $filter );
 		}
+
+		$this->assertSame( array(), $warnings, 'An invalid pattern must not raise a PHP warning' );
+		$this->assertTrue( $response['success'] );
+		$this->assertSame( 'https://facebook.com/tutor', get_user_meta( $this->user_id, '_tutor_profile_facebook', true ) );
 	}
 
 	/**

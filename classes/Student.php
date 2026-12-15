@@ -325,7 +325,7 @@ class Student {
 	 * Handle social links
 	 *
 	 * @since 2.0.0
-	 * @since 4.2.5 Social links are validated as http(s) URLs before saving.
+	 * @since 4.2.5 Social links are validated as http(s) URLs matching the field pattern before saving.
 	 *
 	 * @return void
 	 */
@@ -339,6 +339,10 @@ class Student {
 		foreach ( $tutor_user_social as $key => $social ) {
 			$raw_value = Input::post( $key, '', Input::TYPE_HTML_DECODE );
 			$url       = '' === $raw_value ? '' : esc_url_raw( $raw_value, array( 'http', 'https' ) );
+
+			if ( '' !== $url && ! self::matches_social_pattern( $url, (string) ( $social['pattern'] ?? '' ), $key ) ) {
+				$url = '';
+			}
 
 			if ( '' !== $raw_value && '' === $url ) {
 				wp_send_json_error(
@@ -362,6 +366,52 @@ class Student {
 
 		wp_send_json_success( array( 'message' => __( 'Social Profile Updated', 'tutor' ) ) );
 		die();
+	}
+
+	/**
+	 * Check a social link against its field pattern.
+	 *
+	 * The patterns come from tutor_user_social_icons() and are written for the
+	 * HTML/JS form, with slashes already escaped, so a `~` delimiter is used.
+	 * The check is skipped when a filter removes the pattern or supplies an
+	 * invalid one, so a broken filter does not block every save. An invalid
+	 * pattern is logged instead of raising a PHP warning.
+	 *
+	 * @since 4.2.5
+	 *
+	 * @param string $url     Sanitized URL.
+	 * @param string $pattern Field pattern without delimiters.
+	 * @param string $key     Social meta key, used for logging.
+	 *
+	 * @return bool
+	 */
+	private static function matches_social_pattern( string $url, string $pattern, string $key ): bool {
+		if ( '' === $pattern ) {
+			return true;
+		}
+
+		// Catch the compile warning of an invalid pattern only for this call.
+		$has_regex_error = false;
+		set_error_handler( // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler -- scoped to one preg_match call and restored below.
+			static function () use ( &$has_regex_error ) {
+				$has_regex_error = true;
+				return true;
+			},
+			E_WARNING
+		);
+
+		try {
+			$matched = preg_match( '~' . str_replace( '~', '\~', $pattern ) . '~i', $url );
+		} finally {
+			restore_error_handler();
+		}
+
+		if ( false === $matched || $has_regex_error ) {
+			tutor_log( "Invalid social link pattern for {$key}, pattern check skipped." );
+			return true;
+		}
+
+		return 1 === $matched;
 	}
 
 	/**
