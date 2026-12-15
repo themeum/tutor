@@ -8,6 +8,7 @@ import Button from '@TutorShared/atoms/Button';
 import ImageInput from '@TutorShared/atoms/ImageInput';
 import ProBadge from '@TutorShared/atoms/ProBadge';
 import SVGIcon from '@TutorShared/atoms/SVGIcon';
+import Text from '@TutorShared/atoms/Text';
 import Tooltip from '@TutorShared/atoms/Tooltip';
 
 import { tutorConfig } from '@TutorShared/config/config';
@@ -220,7 +221,7 @@ const FormMatching = ({
                   when={isImageMatching}
                   fallback={
                     <div css={styles.optionPlaceholder}>
-                      {inputValue.answer_title || __('Answer title...', __TUTOR_TEXT_DOMAIN__)}
+                      <Text text={inputValue.answer_title || __('Answer title...', __TUTOR_TEXT_DOMAIN__)} />
                     </div>
                   }
                 >
@@ -240,7 +241,7 @@ const FormMatching = ({
                   </Show>
                 </Show>
                 <div css={styles.optionPlaceholder}>
-                  {!isImageMatching ? inputValue.answer_two_gap_match : inputValue.answer_title}
+                  <Text text={(!isImageMatching ? inputValue.answer_two_gap_match : inputValue.answer_title) || ''} />
                 </div>
               </div>
             }
