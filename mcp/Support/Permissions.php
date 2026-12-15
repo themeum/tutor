@@ -3,8 +3,9 @@
  * MCP permission helpers and AbilityFactory permission gate factories.
  *
  * Holds MCP-specific gates (allow_write, can_connect) plus Course::check_access
- * equivalents and reusable permission callbacks (admin, course_editor,
- * content_editor, course_list). Course trash uses CourseModel::can_user_delete().
+ * equivalents, attachment reuse (can_use_attachment), and reusable permission
+ * callbacks (admin, course_editor, content_editor, course_list). Course trash
+ * uses CourseModel::can_user_delete().
  *
  * @package Tutor\Mcp
  * @author  Themeum <support@themeum.com>
@@ -90,6 +91,33 @@ class Permissions {
 		}
 
 		return (bool) tutor_utils()->can_user_edit_course( get_current_user_id(), $course_id );
+	}
+
+	/**
+	 * Whether the current user may use an existing Media Library attachment.
+	 *
+	 * Uses User::is_admin() (same as other MCP gates), edit_post on the
+	 * attachment, or attachment authorship — not manage_options alone.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param int $attachment_id Attachment post ID.
+	 * @return bool
+	 */
+	public static function can_use_attachment( int $attachment_id ): bool {
+		if ( ! $attachment_id ) {
+			return false;
+		}
+
+		if ( User::is_admin() ) {
+			return true;
+		}
+
+		if ( current_user_can( 'edit_post', $attachment_id ) ) {
+			return true;
+		}
+
+		return (int) get_post_field( 'post_author', $attachment_id ) === get_current_user_id();
 	}
 
 	/**

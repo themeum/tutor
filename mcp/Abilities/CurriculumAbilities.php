@@ -889,8 +889,7 @@ class CurriculumAbilities {
 			if ( 0 !== strpos( $mime_type, 'video/' ) ) {
 				return new \WP_Error( 'tutor_mcp_invalid', __( 'Attachment must be a video file.', 'tutor' ) );
 			}
-			$is_owner = (int) get_post_field( 'post_author', $attachment_id ) === get_current_user_id();
-			if ( ! current_user_can( 'manage_options' ) && ! current_user_can( 'edit_post', $attachment_id ) && ! $is_owner ) {
+			if ( ! Permissions::can_use_attachment( $attachment_id ) ) {
 				return new \WP_Error( 'tutor_mcp_forbidden', __( 'You do not have permission to use this attachment.', 'tutor' ) );
 			}
 			$video_data['source_html5'] = $attachment_id;

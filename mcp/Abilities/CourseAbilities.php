@@ -466,8 +466,7 @@ class CourseAbilities {
 				if ( 'attachment' !== get_post_type( $thumbnail_id ) || ! wp_attachment_is_image( $thumbnail_id ) ) {
 					return new \WP_Error( 'tutor_mcp_invalid', __( 'Invalid thumbnail attachment ID.', 'tutor' ) );
 				}
-				$is_owner = (int) get_post_field( 'post_author', $thumbnail_id ) === get_current_user_id();
-				if ( ! User::is_admin() && ! current_user_can( 'edit_post', $thumbnail_id ) && ! $is_owner ) {
+				if ( ! Permissions::can_use_attachment( $thumbnail_id ) ) {
 					return new \WP_Error( 'tutor_mcp_forbidden', __( 'You do not have permission to use this attachment.', 'tutor' ) );
 				}
 			}
