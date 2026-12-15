@@ -14,16 +14,18 @@ namespace Tutor\Mcp;
 
 defined( 'ABSPATH' ) || exit;
 
-use Tutor\Mcp\Abilities\CommerceAbilities;
-use Tutor\Mcp\Abilities\CourseAbilities;
-use Tutor\Mcp\Abilities\CurriculumAbilities;
-use Tutor\Mcp\Abilities\EngagementAbilities;
-use Tutor\Mcp\Abilities\FinanceAbilities;
-use Tutor\Mcp\Abilities\HealthAbility;
-use Tutor\Mcp\Abilities\MediaAbilities;
-use Tutor\Mcp\Abilities\QuizAttemptAbilities;
-use Tutor\Mcp\Abilities\SchemaResources;
-use Tutor\Mcp\Abilities\StudentAbilities;
+use Tutor\Mcp\Abilities\{
+	CommerceAbilities,
+	CourseAbilities,
+	CurriculumAbilities,
+	EngagementAbilities,
+	FinanceAbilities,
+	HealthAbility,
+	MediaAbilities,
+	QuizAttemptAbilities,
+	SchemaResources,
+	StudentAbilities,
+};
 use Tutor\Mcp\Support\Permissions;
 use WP\MCP\Core\McpAdapter;
 use WP\MCP\Infrastructure\ErrorHandling\ErrorLogMcpErrorHandler;
