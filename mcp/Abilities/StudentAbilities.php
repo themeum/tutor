@@ -322,8 +322,7 @@ class StudentAbilities {
 			return new \WP_Error( 'tutor_mcp_not_found', __( 'Student not found.', 'tutor' ) );
 		}
 
-		EnrollmentModel::delete_enrollment_record( $student_id, $course_id );
-		tutor_utils()->delete_course_progress( $course_id, $student_id );
+		EnrollmentModel::unenroll_student( $student_id, $course_id );
 
 		return array(
 			'course_id'  => $course_id,
