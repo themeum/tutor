@@ -948,29 +948,18 @@ class CurriculumAbilities {
 			return new \WP_Error( 'tutor_mcp_not_found', __( 'Course not found.', 'tutor' ) );
 		}
 
-		$topics  = tutor_utils()->get_topics( $course_id );
-		$quizzes = array();
+		$contents = tutor_utils()->get_course_contents_by_id( $course_id );
+		$quizzes  = array();
 
-		if ( $topics && $topics->have_posts() ) {
-			foreach ( $topics->posts as $topic ) {
-				$contents = get_posts(
-					array(
-						'post_type'      => tutor()->quiz_post_type,
-						'post_parent'    => $topic->ID,
-						'post_status'    => 'publish',
-						'posts_per_page' => -1,
-						'orderby'        => 'menu_order',
-						'order'          => 'ASC',
-					)
-				);
-				foreach ( $contents as $quiz ) {
-					$quizzes[] = array(
-						'id'       => (int) $quiz->ID,
-						'title'    => $quiz->post_title,
-						'topic_id' => (int) $topic->ID,
-					);
-				}
+		foreach ( $contents as $item ) {
+			if ( tutor()->quiz_post_type !== $item->post_type ) {
+				continue;
 			}
+			$quizzes[] = array(
+				'id'       => (int) $item->ID,
+				'title'    => $item->post_title,
+				'topic_id' => (int) $item->post_parent,
+			);
 		}
 
 		return array(
