@@ -1593,6 +1593,30 @@ class Course extends Tutor_Base {
 		wp_enqueue_editor();
 
 		wp_enqueue_media();
+
+		/**
+		 * Let the MathJax-LaTeX plugin print its script on the builder, so titles
+		 * and descriptions render LaTeX. Tutor ships no MathJax of its own.
+		 *
+		 * @since 4.3.0
+		 */
+		if ( class_exists( 'MathJax_Latex' ) ) {
+			\MathJax_Latex::$add_script = true;
+
+			// Text typesets the builder; a whole-page scan would rewrite text nodes React owns.
+			add_filter(
+				'mathjax_config',
+				function ( $config ) {
+					return array_replace_recursive( (array) $config, array( 'startup' => array( 'typeset' => false ) ) );
+				}
+			);
+
+			// The plugin prints on wp_footer, which the admin builder page never fires.
+			if ( is_admin() ) {
+				add_action( 'admin_footer', array( 'MathJax_Latex', 'add_script' ) );
+			}
+		}
+
 		wp_enqueue_script( 'tutor-course-builder', tutor()->url . 'assets/js/tutor-course-builder.js', array( 'wp-date', 'wp-i18n', 'wp-element', 'wp-api' ), TUTOR_VERSION, true );
 		wp_set_script_translations( 'tutor-course-builder', 'tutor', tutor()->path . 'languages/' );
 
