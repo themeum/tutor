@@ -31,7 +31,7 @@ class Permalink {
 	public function __construct() {
 		add_action( 'init', array( $this, 'update_permalink' ) );
 
-		add_action( 'tutor_setup_finished', array( $this, 'set_permalink_flag' ) );
+		add_action( 'tutor_setup_finished', array( $this, 'setup_finished' ) );
 
 		add_action( 'tutor_option_course_permalink_base_changed', array( $this, 'listen_tutor_setting_changes' ), 10, 2 );
 		add_action( 'tutor_option_lesson_permalink_base_changed', array( $this, 'listen_tutor_setting_changes' ), 10, 2 );
@@ -62,6 +62,18 @@ class Permalink {
 	}
 
 	/**
+	 * Set the default permalink structure after initial setup.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @return void
+	 */
+	public function setup_finished() {
+		update_option( 'permalink_structure', '/%postname%/' );
+		self::set_permalink_flag();
+	}
+
+	/**
 	 * Listen tutor settings changes to update permalink.
 	 *
 	 * @since 2.6.0
@@ -89,7 +101,6 @@ class Permalink {
 			return;
 		}
 
-		update_option( 'permalink_structure', '/%postname%/' );
 		flush_rewrite_rules();
 
 		delete_transient( self::TRANS_KEY );
