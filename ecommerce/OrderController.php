@@ -296,9 +296,9 @@ class OrderController {
 	/**
 	 * Mark an order as paid.
 	 *
-	 * This function verifies a nonce for security, constructs a payload object with
-	 * the order ID, note, and payment status, and updates the payment status of the order
-	 * to 'paid'. It sends a JSON response indicating the success or failure of the operation.
+	 * This function verifies a nonce for security, then delegates to
+	 * mark_order_as_paid_record() for validation and the payment-status update.
+	 * It sends a JSON response indicating the success or failure of the operation.
 	 *
 	 * @since 3.0.0
 	 *
@@ -307,19 +307,49 @@ class OrderController {
 	public function order_mark_as_paid() {
 		tutor_utils()->check_nonce();
 
+		$result = $this->mark_order_as_paid_record(
+			array(
+				'order_id' => Input::post( 'order_id' ),
+				'note'     => Input::post( 'note' ),
+			)
+		);
+
+		if ( is_wp_error( $result ) ) {
+			$this->send_error_response( $result );
+		}
+
+		$this->json_response( __( 'Order payment status successfully updated', 'tutor' ) );
+	}
+
+	/**
+	 * Validate and mark an order as paid.
+	 *
+	 * Shared by the admin AJAX handler and the MCP mark-order-paid ability.
+	 * Does not send a response, so it is safe to call from non-AJAX code.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param array $data Raw or sanitized data. Expects order_id; note is optional.
+	 *
+	 * @return int|\WP_Error Order id on success, or WP_Error carrying the response status and data.
+	 */
+	public function mark_order_as_paid_record( array $data ) {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			$this->json_response( tutor_utils()->error_message( HttpHelper::STATUS_UNAUTHORIZED ), null, HttpHelper::STATUS_UNAUTHORIZED );
+			return $this->error_response(
+				tutor_utils()->error_message( HttpHelper::STATUS_UNAUTHORIZED ),
+				null,
+				HttpHelper::STATUS_UNAUTHORIZED
+			);
 		}
 
 		$params = array(
-			'order_id' => Input::post( 'order_id' ),
-			'note'     => Input::post( 'note' ),
+			'order_id' => $data['order_id'] ?? null,
+			'note'     => sanitize_textarea_field( (string) ( $data['note'] ?? '' ) ),
 		);
 
-		// Validate request.
 		$validation = $this->validate( $params );
 		if ( ! $validation->success ) {
-			$this->json_response(
+			return $this->error_response(
 				tutor_utils()->error_message( HttpHelper::STATUS_BAD_REQUEST ),
 				$validation->errors,
 				HttpHelper::STATUS_BAD_REQUEST
@@ -327,18 +357,58 @@ class OrderController {
 		}
 
 		$order_id = (int) $params['order_id'];
-
-		$updated = $this->model->mark_as_paid( $order_id, $params['note'] );
+		$updated  = $this->model->mark_as_paid( $order_id, $params['note'] );
 
 		if ( ! $updated ) {
-			$this->json_response(
+			return $this->error_response(
 				__( 'Failed to update order payment status', 'tutor' ),
 				null,
 				HttpHelper::STATUS_INTERNAL_SERVER_ERROR
 			);
 		}
 
-		$this->json_response( __( 'Order payment status successfully updated', 'tutor' ) );
+		return $order_id;
+	}
+
+	/**
+	 * Build a WP_Error for shared order methods.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param string $message     Response message.
+	 * @param mixed  $data        Response data.
+	 * @param int    $status_code HTTP status code.
+	 *
+	 * @return \WP_Error
+	 */
+	private function error_response( string $message, $data = null, int $status_code = HttpHelper::STATUS_UNPROCESSABLE_ENTITY ): \WP_Error {
+		return new \WP_Error(
+			'tutor_order_error',
+			$message,
+			array(
+				'status_code' => $status_code,
+				'data'        => $data,
+			)
+		);
+	}
+
+	/**
+	 * Send a WP_Error from the shared order methods as a JSON response.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param \WP_Error $error Error built by error_response().
+	 *
+	 * @return void send wp_json response
+	 */
+	private function send_error_response( \WP_Error $error ) {
+		$error_data = $error->get_error_data();
+
+		$this->json_response(
+			$error->get_error_message(),
+			$error_data['data'] ?? null,
+			$error_data['status_code'] ?? HttpHelper::STATUS_UNPROCESSABLE_ENTITY
+		);
 	}
 
 	/**

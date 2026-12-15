@@ -14,6 +14,7 @@ defined( 'ABSPATH' ) || exit;
 
 use Tutor\Ecommerce\CouponController;
 use Tutor\Ecommerce\Ecommerce;
+use Tutor\Ecommerce\OrderController;
 use Tutor\Models\CouponModel;
 use Tutor\Models\OrderModel;
 use Tutor\Mcp\Support\AbilityFactory;
@@ -370,20 +371,12 @@ class CommerceAbilities {
 			return $gate;
 		}
 
-		$order_id = absint( $input['order_id'] ?? 0 );
-		$note     = sanitize_textarea_field( (string) ( $input['note'] ?? '' ) );
-		$model    = new OrderModel();
-		$order    = $model->get_order_by_id( $order_id );
-		if ( ! $order ) {
-			return new \WP_Error( 'tutor_mcp_not_found', __( 'Order not found.', 'tutor' ) );
+		$order_id = ( new OrderController( false ) )->mark_order_as_paid_record( $input );
+		if ( is_wp_error( $order_id ) ) {
+			return $order_id;
 		}
 
-		$ok = $model->mark_as_paid( $order_id, $note, true );
-		if ( ! $ok ) {
-			return new \WP_Error( 'tutor_mcp_failed', __( 'Could not mark order as paid.', 'tutor' ) );
-		}
-
-		$updated = $model->get_order_by_id( $order_id );
+		$updated = ( new OrderModel() )->get_order_by_id( $order_id );
 
 		return array(
 			'order_id'       => $order_id,
