@@ -239,7 +239,11 @@ class CourseAbilities {
 				return CourseModel::can_user_delete( absint( $input['course_id'] ?? 0 ), false );
 			},
 			array( $this, 'trash_course' ),
-			AbilityFactory::DESTRUCTIVE_HINTS
+			AbilityFactory::DESTRUCTIVE_HINTS,
+			array(
+				'require_confirm' => true,
+				'confirm_message' => __( 'Trashing requires confirm=true.', 'tutor' ),
+			)
 		);
 	}
 
@@ -395,11 +399,6 @@ class CourseAbilities {
 	 * @return array|\WP_Error
 	 */
 	public function create_course( array $input ) {
-		$deny = Permissions::allow_write();
-		if ( is_wp_error( $deny ) ) {
-			return $deny;
-		}
-
 		$course_id = Course::create_draft_course(
 			array(
 				'post_title'   => (string) ( $input['title'] ?? '' ),
@@ -437,11 +436,6 @@ class CourseAbilities {
 	 * @return array|\WP_Error
 	 */
 	public function update_course( array $input ) {
-		$deny = Permissions::allow_write();
-		if ( is_wp_error( $deny ) ) {
-			return $deny;
-		}
-
 		$course_id = absint( $input['course_id'] ?? 0 );
 		if ( tutor()->course_post_type !== get_post_type( $course_id ) ) {
 			return new \WP_Error( 'tutor_mcp_not_found', __( 'Course not found.', 'tutor' ) );
@@ -497,11 +491,6 @@ class CourseAbilities {
 	 * @return array|\WP_Error
 	 */
 	public function set_course_status( array $input ) {
-		$deny = Permissions::allow_write();
-		if ( is_wp_error( $deny ) ) {
-			return $deny;
-		}
-
 		$course_id = absint( $input['course_id'] ?? 0 );
 		$status    = sanitize_text_field( (string) ( $input['status'] ?? '' ) );
 
@@ -537,15 +526,6 @@ class CourseAbilities {
 	 * @return array|\WP_Error
 	 */
 	public function trash_course( array $input ) {
-		$deny = Permissions::allow_write();
-		if ( is_wp_error( $deny ) ) {
-			return $deny;
-		}
-
-		if ( empty( $input['confirm'] ) ) {
-			return new \WP_Error( 'tutor_mcp_confirm_required', __( 'Trashing requires confirm=true.', 'tutor' ) );
-		}
-
 		$course_id = absint( $input['course_id'] ?? 0 );
 		if ( tutor()->course_post_type !== get_post_type( $course_id ) ) {
 			return new \WP_Error( 'tutor_mcp_not_found', __( 'Course not found.', 'tutor' ) );

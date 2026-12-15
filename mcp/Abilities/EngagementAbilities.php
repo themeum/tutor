@@ -176,7 +176,11 @@ class EngagementAbilities {
 				return Announcements::can_manage_announcement( absint( $input['announcement_id'] ?? 0 ) );
 			},
 			array( $this, 'delete_announcement' ),
-			AbilityFactory::DESTRUCTIVE_HINTS
+			AbilityFactory::DESTRUCTIVE_HINTS,
+			array(
+				'require_confirm' => true,
+				'confirm_message' => __( 'Deleting requires confirm=true.', 'tutor' ),
+			)
 		);
 
 		AbilityFactory::tool(
@@ -386,15 +390,6 @@ class EngagementAbilities {
 	 * @return array|\WP_Error
 	 */
 	public function delete_announcement( array $input ) {
-		$deny = Permissions::allow_write();
-		if ( is_wp_error( $deny ) ) {
-			return $deny;
-		}
-
-		if ( empty( $input['confirm'] ) ) {
-			return new \WP_Error( 'tutor_mcp_confirm_required', __( 'Deleting requires confirm=true.', 'tutor' ) );
-		}
-
 		$id = absint( $input['announcement_id'] ?? 0 );
 		Announcements::delete_announcements( 'delete', (string) $id );
 
@@ -450,11 +445,6 @@ class EngagementAbilities {
 	 * @return array|\WP_Error
 	 */
 	private function save_announcement( array $input, int $announcement_id ) {
-		$deny = Permissions::allow_write();
-		if ( is_wp_error( $deny ) ) {
-			return $deny;
-		}
-
 		$post_id = Announcements::save_announcement(
 			absint( $input['course_id'] ?? 0 ),
 			array_key_exists( 'title', $input ) ? (string) $input['title'] : null,
@@ -518,11 +508,6 @@ class EngagementAbilities {
 	 * @return array|\WP_Error
 	 */
 	public function reply_to_question( array $input ) {
-		$deny = Permissions::allow_write();
-		if ( is_wp_error( $deny ) ) {
-			return $deny;
-		}
-
 		$question_id = absint( $input['question_id'] ?? 0 );
 		$content     = wp_kses_post( (string) ( $input['content'] ?? '' ) );
 		if ( '' === $content ) {
@@ -565,11 +550,6 @@ class EngagementAbilities {
 	 * @return array|\WP_Error
 	 */
 	public function set_question_flags( array $input ) {
-		$deny = Permissions::allow_write();
-		if ( is_wp_error( $deny ) ) {
-			return $deny;
-		}
-
 		$question_id = absint( $input['question_id'] ?? 0 );
 		$action      = sanitize_text_field( (string) ( $input['action'] ?? '' ) );
 		$allowed     = array( 'read', 'important', 'archived' );

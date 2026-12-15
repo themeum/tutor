@@ -131,7 +131,11 @@ class StudentAbilities {
 			),
 			Permissions::admin(),
 			array( $this, 'unenroll_student' ),
-			AbilityFactory::DESTRUCTIVE_HINTS
+			AbilityFactory::DESTRUCTIVE_HINTS,
+			array(
+				'require_confirm' => true,
+				'confirm_message' => __( 'Unenrolling requires confirm=true.', 'tutor' ),
+			)
 		);
 	}
 
@@ -308,15 +312,6 @@ class StudentAbilities {
 	 * @return array|\WP_Error
 	 */
 	public function unenroll_student( array $input ) {
-		$deny = Permissions::allow_write();
-		if ( is_wp_error( $deny ) ) {
-			return $deny;
-		}
-
-		if ( empty( $input['confirm'] ) ) {
-			return new \WP_Error( 'tutor_mcp_confirm_required', __( 'Unenrolling requires confirm=true.', 'tutor' ) );
-		}
-
 		$course_id  = absint( $input['course_id'] ?? 0 );
 		$student_id = absint( $input['student_id'] ?? 0 );
 

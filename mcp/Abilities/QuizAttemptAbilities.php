@@ -165,7 +165,11 @@ class QuizAttemptAbilities {
 				return $attempt_id && tutor_utils()->can_user_manage( 'attempt', $attempt_id );
 			},
 			array( $this, 'delete_quiz_attempt' ),
-			AbilityFactory::DESTRUCTIVE_HINTS
+			AbilityFactory::DESTRUCTIVE_HINTS,
+			array(
+				'require_confirm' => true,
+				'confirm_message' => __( 'Deleting requires confirm=true.', 'tutor' ),
+			)
 		);
 	}
 
@@ -291,11 +295,6 @@ class QuizAttemptAbilities {
 	 * @return array|\WP_Error
 	 */
 	public function review_quiz_attempt( array $input ) {
-		$deny = Permissions::allow_write();
-		if ( is_wp_error( $deny ) ) {
-			return $deny;
-		}
-
 		$attempt_id            = absint( $input['attempt_id'] ?? 0 );
 		$review_statuses       = isset( $input['review_statuses'] ) && is_array( $input['review_statuses'] ) ? $input['review_statuses'] : array();
 		$manual_marks          = isset( $input['manual_marks'] ) && is_array( $input['manual_marks'] ) ? $input['manual_marks'] : array();
@@ -358,15 +357,6 @@ class QuizAttemptAbilities {
 	 * @return array|\WP_Error
 	 */
 	public function delete_quiz_attempt( array $input ) {
-		$deny = Permissions::allow_write();
-		if ( is_wp_error( $deny ) ) {
-			return $deny;
-		}
-
-		if ( empty( $input['confirm'] ) ) {
-			return new \WP_Error( 'tutor_mcp_confirm_required', __( 'Deleting requires confirm=true.', 'tutor' ) );
-		}
-
 		$attempt_id = absint( $input['attempt_id'] ?? 0 );
 		$attempt    = tutor_utils()->get_attempt( $attempt_id );
 		if ( ! is_object( $attempt ) ) {

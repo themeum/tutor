@@ -320,7 +320,11 @@ class CurriculumAbilities {
 				return $topic_id && tutor_utils()->can_user_manage( 'topic', $topic_id );
 			},
 			array( $this, 'delete_topic' ),
-			AbilityFactory::DESTRUCTIVE_HINTS
+			AbilityFactory::DESTRUCTIVE_HINTS,
+			array(
+				'require_confirm' => true,
+				'confirm_message' => __( 'Deleting requires confirm=true.', 'tutor' ),
+			)
 		);
 
 		AbilityFactory::tool(
@@ -347,7 +351,11 @@ class CurriculumAbilities {
 				return $lesson_id && tutor_utils()->can_user_manage( 'lesson', $lesson_id );
 			},
 			array( $this, 'delete_lesson' ),
-			AbilityFactory::DESTRUCTIVE_HINTS
+			AbilityFactory::DESTRUCTIVE_HINTS,
+			array(
+				'require_confirm' => true,
+				'confirm_message' => __( 'Deleting requires confirm=true.', 'tutor' ),
+			)
 		);
 
 		AbilityFactory::tool(
@@ -469,7 +477,11 @@ class CurriculumAbilities {
 				return (bool) tutor_utils()->can_user_manage( 'quiz', (int) $question->quiz_id );
 			},
 			array( $this, 'delete_quiz_question' ),
-			AbilityFactory::DESTRUCTIVE_HINTS
+			AbilityFactory::DESTRUCTIVE_HINTS,
+			array(
+				'require_confirm' => true,
+				'confirm_message' => __( 'Deleting requires confirm=true.', 'tutor' ),
+			)
 		);
 
 		AbilityFactory::tool(
@@ -496,7 +508,11 @@ class CurriculumAbilities {
 				return $quiz_id && tutor_utils()->can_user_manage( 'quiz', $quiz_id );
 			},
 			array( $this, 'delete_quiz' ),
-			AbilityFactory::DESTRUCTIVE_HINTS
+			AbilityFactory::DESTRUCTIVE_HINTS,
+			array(
+				'require_confirm' => true,
+				'confirm_message' => __( 'Deleting requires confirm=true.', 'tutor' ),
+			)
 		);
 	}
 
@@ -533,11 +549,6 @@ class CurriculumAbilities {
 	 * @return array|\WP_Error
 	 */
 	private function save_topic( array $input ) {
-		$deny = Permissions::allow_write();
-		if ( is_wp_error( $deny ) ) {
-			return $deny;
-		}
-
 		$saved_id = Course::save_topic(
 			absint( $input['course_id'] ?? 0 ),
 			array_key_exists( 'title', $input ) ? (string) $input['title'] : null,
@@ -587,11 +598,6 @@ class CurriculumAbilities {
 	 * @return array|\WP_Error
 	 */
 	private function save_lesson( array $input ) {
-		$deny = Permissions::allow_write();
-		if ( is_wp_error( $deny ) ) {
-			return $deny;
-		}
-
 		$saved_id = Lesson::save_lesson(
 			absint( $input['topic_id'] ?? 0 ),
 			array_key_exists( 'title', $input ) ? (string) $input['title'] : null,
@@ -644,11 +650,6 @@ class CurriculumAbilities {
 	 * @return array|\WP_Error
 	 */
 	private function save_quiz( array $input ) {
-		$deny = Permissions::allow_write();
-		if ( is_wp_error( $deny ) ) {
-			return $deny;
-		}
-
 		$quiz_id  = absint( $input['quiz_id'] ?? 0 );
 		$topic_id = absint( $input['topic_id'] ?? 0 );
 		if ( $quiz_id && ! $topic_id ) {
@@ -870,11 +871,6 @@ class CurriculumAbilities {
 	 * @return array|\WP_Error
 	 */
 	public function attach_lesson_video( array $input ) {
-		$deny = Permissions::allow_write();
-		if ( is_wp_error( $deny ) ) {
-			return $deny;
-		}
-
 		$lesson_id = absint( $input['lesson_id'] ?? 0 );
 		if ( tutor()->lesson_post_type !== get_post_type( $lesson_id ) ) {
 			return new \WP_Error( 'tutor_mcp_not_found', __( 'Lesson not found.', 'tutor' ) );
@@ -926,15 +922,6 @@ class CurriculumAbilities {
 	 * @return array|\WP_Error
 	 */
 	public function delete_topic( array $input ) {
-		$deny = Permissions::allow_write();
-		if ( is_wp_error( $deny ) ) {
-			return $deny;
-		}
-
-		if ( empty( $input['confirm'] ) ) {
-			return new \WP_Error( 'tutor_mcp_confirm_required', __( 'Deleting requires confirm=true.', 'tutor' ) );
-		}
-
 		$topic_id = absint( $input['topic_id'] ?? 0 );
 		$result   = Course::delete_topic( $topic_id );
 		if ( is_wp_error( $result ) ) {
@@ -956,15 +943,6 @@ class CurriculumAbilities {
 	 * @return array|\WP_Error
 	 */
 	public function delete_lesson( array $input ) {
-		$deny = Permissions::allow_write();
-		if ( is_wp_error( $deny ) ) {
-			return $deny;
-		}
-
-		if ( empty( $input['confirm'] ) ) {
-			return new \WP_Error( 'tutor_mcp_confirm_required', __( 'Deleting requires confirm=true.', 'tutor' ) );
-		}
-
 		$lesson_id = absint( $input['lesson_id'] ?? 0 );
 		if ( ! $lesson_id || tutor()->lesson_post_type !== get_post_type( $lesson_id ) ) {
 			return new \WP_Error( 'tutor_mcp_not_found', __( 'Lesson not found.', 'tutor' ) );
@@ -1035,11 +1013,6 @@ class CurriculumAbilities {
 	 * @return array|\WP_Error
 	 */
 	public function add_quiz_question( array $input ) {
-		$deny = Permissions::allow_write();
-		if ( is_wp_error( $deny ) ) {
-			return $deny;
-		}
-
 		$quiz_id = absint( $input['quiz_id'] ?? 0 );
 		if ( ! $quiz_id || tutor()->quiz_post_type !== get_post_type( $quiz_id ) ) {
 			return new \WP_Error( 'tutor_mcp_not_found', __( 'Quiz not found.', 'tutor' ) );
@@ -1110,11 +1083,6 @@ class CurriculumAbilities {
 	 * @return array|\WP_Error
 	 */
 	public function update_quiz_question( array $input ) {
-		$deny = Permissions::allow_write();
-		if ( is_wp_error( $deny ) ) {
-			return $deny;
-		}
-
 		$question_id = absint( $input['question_id'] ?? 0 );
 		$existing    = QuizModel::get_question( $question_id );
 		if ( ! $existing || empty( $existing->quiz_id ) ) {
@@ -1202,15 +1170,6 @@ class CurriculumAbilities {
 	 * @return array|\WP_Error
 	 */
 	public function delete_quiz_question( array $input ) {
-		$deny = Permissions::allow_write();
-		if ( is_wp_error( $deny ) ) {
-			return $deny;
-		}
-
-		if ( empty( $input['confirm'] ) ) {
-			return new \WP_Error( 'tutor_mcp_confirm_required', __( 'Deleting requires confirm=true.', 'tutor' ) );
-		}
-
 		$question_id = absint( $input['question_id'] ?? 0 );
 		$existing    = QuizModel::get_question( $question_id );
 		if ( ! $existing || empty( $existing->quiz_id ) ) {
@@ -1269,15 +1228,6 @@ class CurriculumAbilities {
 	 * @return array|\WP_Error
 	 */
 	public function delete_quiz( array $input ) {
-		$deny = Permissions::allow_write();
-		if ( is_wp_error( $deny ) ) {
-			return $deny;
-		}
-
-		if ( empty( $input['confirm'] ) ) {
-			return new \WP_Error( 'tutor_mcp_confirm_required', __( 'Deleting requires confirm=true.', 'tutor' ) );
-		}
-
 		$quiz_id = absint( $input['quiz_id'] ?? 0 );
 		$result  = Quiz::delete_quiz( $quiz_id );
 		if ( is_wp_error( $result ) ) {

@@ -218,11 +218,6 @@ class MediaAbilities {
 	 * @return array|\WP_Error
 	 */
 	public function import_media( array $input ) {
-		$write = Permissions::allow_write();
-		if ( is_wp_error( $write ) ) {
-			return $write;
-		}
-
 		$url      = isset( $input['url'] ) ? trim( (string) $input['url'] ) : '';
 		$base64   = isset( $input['base64'] ) ? trim( (string) $input['base64'] ) : '';
 		$filename = isset( $input['filename'] ) ? sanitize_file_name( (string) $input['filename'] ) : '';
