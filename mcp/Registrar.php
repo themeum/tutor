@@ -55,8 +55,6 @@ class Registrar {
 		'tutor-mcp/resource-post-types',
 		'tutor-mcp/resource-taxonomies',
 		'tutor-mcp/resource-caps',
-		'tutor-mcp/resource-addons',
-		'tutor-mcp/resource-course',
 	);
 
 	/**
@@ -144,7 +142,7 @@ class Registrar {
 		$this->engagement    = new EngagementAbilities();
 		$this->commerce      = new CommerceAbilities();
 		$this->media         = new MediaAbilities();
-		$this->schema        = new SchemaResources( $this->courses );
+		$this->schema        = new SchemaResources();
 	}
 
 	/**
@@ -391,7 +389,7 @@ class Registrar {
 	 * @param string $group_id Group id.
 	 * @return int|null
 	 */
-	public static function catalog_group_index( array $catalog, string $group_id ): ?int {
+	private static function catalog_group_index( array $catalog, string $group_id ): ?int {
 		foreach ( $catalog as $index => $group ) {
 			if ( isset( $group['id'] ) && $group_id === $group['id'] ) {
 				return (int) $index;
@@ -718,12 +716,11 @@ class Registrar {
 					array(
 						'id'    => 'coupons',
 						'name'  => __( 'Coupons', 'tutor' ),
-						'desc'  => __( 'Create, update and expire discount coupons.', 'tutor' ),
+						'desc'  => __( 'Create and update discount coupons (set coupon_status to expired via update).', 'tutor' ),
 						'tools' => array(
 							$t( 'tutor-mcp/list-coupons', __( 'List coupons', 'tutor' ), 'read' ),
 							$t( 'tutor-mcp/create-coupon', __( 'Create coupon', 'tutor' ), 'write' ),
 							$t( 'tutor-mcp/update-coupon', __( 'Update coupon', 'tutor' ), 'write' ),
-							$t( 'tutor-mcp/expire-coupon', __( 'Expire coupon', 'tutor' ), 'destructive' ),
 						),
 					),
 					array(

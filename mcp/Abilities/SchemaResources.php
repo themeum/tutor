@@ -14,7 +14,6 @@ defined( 'ABSPATH' ) || exit;
 
 use Tutor\Models\CourseModel;
 use Tutor\Mcp\Support\AbilityFactory;
-use Tutor\Mcp\Support\Permissions;
 
 /**
  * Schema resource registration and execute handlers.
@@ -22,24 +21,6 @@ use Tutor\Mcp\Support\Permissions;
  * @since 4.3.0
  */
 class SchemaResources {
-
-	/**
-	 * Course abilities (for course resource reuse).
-	 *
-	 * @var CourseAbilities
-	 */
-	private CourseAbilities $courses;
-
-	/**
-	 * Constructor.
-	 *
-	 * @since 4.3.0
-	 *
-	 * @param CourseAbilities $courses Course abilities.
-	 */
-	public function __construct( CourseAbilities $courses ) {
-		$this->courses = $courses;
-	}
 
 	/**
 	 * Register schema resources.
@@ -69,29 +50,6 @@ class SchemaResources {
 			static function (): bool {
 				return is_user_logged_in();
 			}
-		);
-		AbilityFactory::resource(
-			'tutor-mcp/resource-addons',
-			'tutor://schema/addons',
-			__( 'Tutor Addons', 'tutor' ),
-			array( $this, 'addons' )
-		);
-		AbilityFactory::resource(
-			'tutor-mcp/resource-course',
-			'tutor://course/{id}',
-			__( 'Course Resource', 'tutor' ),
-			array( $this->courses, 'get_course' ),
-			Permissions::course_editor(),
-			array(
-				'type'       => 'object',
-				'required'   => array( 'course_id' ),
-				'properties' => array(
-					'course_id' => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
-				),
-			)
 		);
 	}
 
@@ -144,20 +102,6 @@ class SchemaResources {
 			'user_id' => get_current_user_id(),
 			'roles'   => wp_get_current_user()->roles,
 			'caps'    => $caps,
-		);
-	}
-
-	/**
-	 * Addons resource.
-	 *
-	 * @since 4.3.0
-	 *
-	 * @return array
-	 */
-	public function addons(): array {
-		return array(
-			'has_pro'        => (bool) tutor()->has_pro,
-			'enabled_addons' => HealthAbility::enabled_addons(),
 		);
 	}
 }

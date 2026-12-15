@@ -153,7 +153,7 @@ class CommerceAbilities {
 			'tutor-mcp/update-coupon',
 			'tutor-mcp-commerce',
 			__( 'Update Coupon', 'tutor' ),
-			__( 'Update fields on a Tutor native coupon.', 'tutor' ),
+			__( 'Update fields on a Tutor native coupon. Set coupon_status to expired to expire a coupon.', 'tutor' ),
 			array(
 				'type'       => 'object',
 				'required'   => array( 'coupon_id' ),
@@ -178,26 +178,6 @@ class CommerceAbilities {
 			Permissions::admin(),
 			array( $this, 'update_coupon' ),
 			AbilityFactory::WRITE_HINTS
-		);
-
-		AbilityFactory::tool(
-			'tutor-mcp/expire-coupon',
-			'tutor-mcp-commerce',
-			__( 'Expire Coupon', 'tutor' ),
-			__( 'Set a coupon status to expired.', 'tutor' ),
-			array(
-				'type'       => 'object',
-				'required'   => array( 'coupon_id' ),
-				'properties' => array(
-					'coupon_id' => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
-				),
-			),
-			Permissions::admin(),
-			array( $this, 'expire_coupon' ),
-			AbilityFactory::DESTRUCTIVE_HINTS
 		);
 
 		AbilityFactory::tool(
@@ -464,41 +444,6 @@ class CommerceAbilities {
 		}
 
 		return array( 'coupon_id' => $result );
-	}
-
-	/**
-	 * Expire coupon.
-	 *
-	 * @since 4.3.0
-	 *
-	 * @param array $input Input.
-	 * @return array|\WP_Error
-	 */
-	public function expire_coupon( array $input ) {
-		$gate = $this->require_native_ecommerce();
-		if ( is_wp_error( $gate ) ) {
-			return $gate;
-		}
-
-		$coupon_id = absint( $input['coupon_id'] ?? 0 );
-		if ( ! $coupon_id || ! ( new CouponModel() )->get_coupon( array( 'id' => $coupon_id ) ) ) {
-			return new \WP_Error( 'tutor_mcp_not_found', __( 'Coupon not found.', 'tutor' ) );
-		}
-
-		$result = ( new CouponController( false ) )->update_coupon_record(
-			$coupon_id,
-			array(
-				'coupon_status' => CouponModel::STATUS_EXPIRED,
-			)
-		);
-		if ( is_wp_error( $result ) ) {
-			return $result;
-		}
-
-		return array(
-			'coupon_id' => $result,
-			'expired'   => true,
-		);
 	}
 
 	/**

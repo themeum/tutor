@@ -32,7 +32,7 @@ class RestBridge {
 	 * @param callable $callback Callback that returns a REST response or value.
 	 * @return mixed
 	 */
-	public static function call( callable $callback ) {
+	private static function call( callable $callback ) {
 		RestAuth::enter_mcp_context();
 		try {
 			return call_user_func( $callback );
@@ -61,7 +61,7 @@ class RestBridge {
 	 * @param \WP_REST_Response|\WP_Error $response REST response.
 	 * @return array|\WP_Error
 	 */
-	public static function unwrap( $response ) {
+	private static function unwrap( $response ) {
 		if ( is_wp_error( $response ) ) {
 			return $response;
 		}

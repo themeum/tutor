@@ -77,7 +77,7 @@ class HealthAbility {
 	 *
 	 * @return string[]
 	 */
-	public static function enabled_addons(): array {
+	private static function enabled_addons(): array {
 		$addons = array();
 		$option = maybe_unserialize( get_option( 'tutor_addons_config', array() ) );
 		if ( ! is_array( $option ) ) {
