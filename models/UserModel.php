@@ -70,14 +70,13 @@ class UserModel {
 			),
 		);
 
-		$where_clause = array();
 		if ( is_multisite() ) {
-			$blog_user_ids = Multisite::get_current_blog_user_ids();
-			if ( ! empty( $blog_user_ids ) ) {
-				$where_clause = array(
-					'u.ID' => $blog_user_ids,
-				);
-			}
+			$capability_key   = $wpdb->get_blog_prefix( get_current_blog_id() ) . 'capabilities';
+			$joining_tables[] = array(
+				'type'  => 'INNER',
+				'table' => "{$wpdb->usermeta} um",
+				'on'    => $wpdb->prepare( 'u.ID = um.user_id AND um.meta_key = %s', $capability_key ),
+			);
 		}
 
 		$response = QueryHelper::get_joined_data(
@@ -91,7 +90,7 @@ class UserModel {
 				'CASE WHEN p.ID IS NOT NULL THEN 1 ELSE 0 END AS is_enrolled',
 				'p.post_status',
 			),
-			$where_clause,
+			array(),
 			$search_clause,
 			'ID',
 			$limit,
