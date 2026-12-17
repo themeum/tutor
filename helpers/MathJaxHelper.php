@@ -11,6 +11,8 @@
 namespace Tutor\Helpers;
 
 use Tutor\Core\Input;
+use TUTOR\Announcements;
+use TUTOR\Course_List;
 use TUTOR\Question_Answers_List;
 use TUTOR\Quiz_Attempts_List;
 
@@ -40,8 +42,8 @@ class MathJaxHelper {
 		$pages = (array) apply_filters(
 			'tutor_mathjax_admin_pages',
 			array(
-				'tutor', // Courses.
-				'tutor_announcements',
+				Course_List::COURSE_LIST_PAGE,
+				Announcements::ANNOUNCEMENT_PAGE,
 				Quiz_Attempts_List::QUIZ_ATTEMPT_PAGE,
 				Question_Answers_List::QUESTION_ANSWER_PAGE,
 			)
