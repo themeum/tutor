@@ -296,6 +296,7 @@ const createConfig = (env, options) => {
 const jsEntries = {
   tutor: './assets/src/js/v2/common.js',
   'tutor-core': './assets/core/ts/index.ts',
+  'tutor-mathjax': './assets/core/ts/mathjax.ts',
   'tutor-front': './assets/src/js/front/tutor-front.js',
   'tutor-admin': './assets/src/js/admin-dashboard/tutor-admin.js',
   'tutor-setup': './assets/src/js/admin-dashboard/tutor-setup.js',
