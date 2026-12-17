@@ -10,12 +10,47 @@
 
 namespace Tutor\Helpers;
 
+use Tutor\Core\Input;
+use TUTOR\Question_Answers_List;
+use TUTOR\Quiz_Attempts_List;
+
 /**
  * Lets the MathJax-LaTeX plugin render LaTeX on Tutor pages. Tutor ships no MathJax of its own.
  *
  * @since 4.3.0
  */
 class MathJaxHelper {
+
+	/**
+	 * Load MathJax on Tutor admin pages that show course content.
+	 * Add a page with the `tutor_mathjax_admin_pages` filter; pages without math download nothing.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @return void
+	 */
+	public static function load_on_admin_pages(): void {
+		/**
+		 * Admin page slugs (`?page=`) where LaTeX renders.
+		 *
+		 * @since 4.3.0
+		 *
+		 * @param string[] $pages Page slugs.
+		 */
+		$pages = (array) apply_filters(
+			'tutor_mathjax_admin_pages',
+			array(
+				'tutor', // Courses.
+				'tutor_announcements',
+				Quiz_Attempts_List::QUIZ_ATTEMPT_PAGE,
+				Question_Answers_List::QUESTION_ANSWER_PAGE,
+			)
+		);
+
+		if ( in_array( Input::get( 'page', '' ), $pages, true ) ) {
+			self::load();
+		}
+	}
 
 	/**
 	 * Ask the MathJax-LaTeX plugin to print its script on the current page.

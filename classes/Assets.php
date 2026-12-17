@@ -17,6 +17,7 @@ use Tutor\Ecommerce\CouponController;
 use Tutor\Ecommerce\OptionKeys;
 use Tutor\Ecommerce\OrderController;
 use Tutor\Ecommerce\Settings;
+use Tutor\Helpers\MathJaxHelper;
 use Tutor\Models\CourseModel;
 use Tutor\Options_V2;
 
@@ -60,6 +61,7 @@ class Assets {
 		add_action( 'wp_enqueue_scripts', array( $this, 'frontend_scripts' ) );
 
 		add_action( 'admin_enqueue_scripts', array( $this, 'load_meta_data' ) );
+		add_action( 'admin_enqueue_scripts', array( MathJaxHelper::class, 'load_on_admin_pages' ) );
 		add_action( 'wp_enqueue_scripts', array( $this, 'load_meta_data' ) );
 
 		/**
