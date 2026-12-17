@@ -13,7 +13,8 @@ import { type HTMLAttributes, useCallback } from 'react';
  * never for an editable field.
  */
 // `$` pairs follow the TeX/pandoc rule (no inner edge spaces, no digit after) so prices like `$5 or $10` stay plain text.
-const MATH_PATTERN = /\$(?!\s)[^$]+(?<!\s)\$(?!\d)|\\\(|\\\[|\\begin\{/;
+// No lookbehind: Safari before 16.4 rejects it, which would fail the whole chunk.
+const MATH_PATTERN = /\$[^$\s](?:[^$]*[^$\s])?\$(?!\d)|\\\(|\\\[|\\begin\{/;
 const INLINE_STYLE_ID = 'tutor-mathjax-inline-style';
 const INLINE_STYLE = `
   mjx-container,

@@ -99,7 +99,7 @@ class MathJaxHelper {
 	public static function print_loader(): void {
 		wp_print_inline_script_tag(
 			'(function(){var u=window.tutorMathJaxSrc;'
-			. "if(typeof u!=='string'||!/\\$(?!\\s)[^$]+(?<!\\s)\\$(?!\\d)|\\\\\\(|\\\\\\[|\\\\begin\\{/.test(document.body.innerText))return;"
+			. "if(typeof u!=='string'||!/\\$[^$\\s](?:[^$]*[^$\\s])?\\$(?!\\d)|\\\\\\(|\\\\\\[|\\\\begin\\{/.test(document.body.innerText))return;"
 			. "var m=document.createElement('script');m.src=u;m.async=true;document.head.appendChild(m);})();"
 		);
 	}
