@@ -6,6 +6,7 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 import Checkbox from '@TutorShared/atoms/CheckBox';
 import { LoadingSection } from '@TutorShared/atoms/LoadingSpinner';
 import SVGIcon from '@TutorShared/atoms/SVGIcon';
+import Text from '@TutorShared/atoms/Text';
 
 import { tutorConfig } from '@TutorShared/config/config';
 import { colorTokens, spacing } from '@TutorShared/config/styles';
@@ -142,7 +143,7 @@ const QuestionListTable = () => {
                   width={24}
                 />
               </Show>
-              <span>{item.post_title}</span>
+              <Text text={item.post_title} />
             </div>
           </div>
         );

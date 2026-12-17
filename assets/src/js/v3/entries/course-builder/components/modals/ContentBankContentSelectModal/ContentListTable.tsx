@@ -7,6 +7,7 @@ import Checkbox from '@TutorShared/atoms/CheckBox';
 import { LoadingSection } from '@TutorShared/atoms/LoadingSpinner';
 import Select from '@TutorShared/atoms/Select';
 import SVGIcon from '@TutorShared/atoms/SVGIcon';
+import Text from '@TutorShared/atoms/Text';
 
 import { Addons } from '@TutorShared/config/constants';
 import { borderRadius, colorTokens, spacing } from '@TutorShared/config/styles';
@@ -141,7 +142,9 @@ const ContentListTable = () => {
                   : selectedContentIds.includes(String(item.ID))
               }
             />
-            <div css={styles.checkboxLabel}>{item.post_title}</div>
+            <div css={styles.checkboxLabel}>
+              <Text text={item.post_title} />
+            </div>
           </div>
         );
       },

@@ -3,6 +3,7 @@ import { css } from '@emotion/react';
 import { __ } from '@wordpress/i18n';
 
 import SVGIcon from '@TutorShared/atoms/SVGIcon';
+import Text from '@TutorShared/atoms/Text';
 
 import { borderRadius, colorTokens, fontWeight, spacing } from '@TutorShared/config/styles';
 import { typography } from '@TutorShared/config/typography';
@@ -24,7 +25,9 @@ export const OrderItem = React.forwardRef<HTMLDivElement, OrderItemProps>(({ cla
       <div css={styles.left}>
         <img src={item.image || coursePlaceholder} css={styles.image} alt="course item" />
         <div>
-          <p css={styles.title}>{item.title}</p>
+          <p css={styles.title}>
+            <Text text={item.title} />
+          </p>
 
           <div css={styles.badgeWrapper}>
             {item.type === 'course_plan' && (
