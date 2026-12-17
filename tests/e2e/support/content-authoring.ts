@@ -121,16 +121,31 @@ export const pickDate = async (page: Page, trigger: Locator, date: Date): Promis
   const picker = page.locator('.rdp-root:visible').last();
   await expect(picker).toBeVisible();
 
+  const targetDay = isoDay(date);
+  const targetYear = String(date.getFullYear());
+  const targetMonth = MONTHS[date.getMonth()];
+
+  // The portal rebuilds its contents while the open animation settles, which
+  // resets an early selection. The animated wrapper is the parent of the
+  // focus-trap container; wait for it to finish fading in.
+  const wrapper = picker.locator('xpath=ancestor::div[@data-focus-trap="true"][1]/parent::*');
+  await expect(wrapper).toHaveCSS('opacity', '1');
+
   const yearSelect = picker.locator('.rdp-years_dropdown');
   if (await yearSelect.count()) {
-    await yearSelect.selectOption({ value: String(date.getFullYear()) });
-  }
-  const monthSelect = picker.locator('.rdp-months_dropdown');
-  if (await monthSelect.count()) {
-    await monthSelect.selectOption({ label: MONTHS[date.getMonth()] });
+    await yearSelect.selectOption({ value: targetYear });
   }
 
-  const dayButton = picker.locator(`[data-day="${isoDay(date)}"] button`);
+  const monthSelect = picker.locator('.rdp-months_dropdown');
+  if (await monthSelect.count()) {
+    // The month dropdown re-renders after the year change; wait for the option
+    // instead of selecting a stale, still-disabled month.
+    const monthOption = monthSelect.locator('option', { hasText: targetMonth }).first();
+    await expect(monthOption).toBeEnabled();
+    await monthSelect.selectOption({ label: targetMonth });
+  }
+
+  const dayButton = picker.locator(`[data-day="${targetDay}"]:not(.rdp-outside) button`);
   await expect(dayButton).toBeVisible();
   await dayButton.click();
   await expect(picker).toBeHidden();

@@ -19,6 +19,7 @@ import {
   field,
   fillField,
   fillRichText,
+  pickDate,
   selectField,
   setVideoUrl,
   toggleSwitch,
@@ -287,6 +288,21 @@ test.describe('Course Creation Journey: Core Authoring & Enrollment @journey', (
       setTutorOption('enable_q_and_a_on_course', previousQna.previous_value);
       setTutorOption('enable_course_duration', previousDuration.previous_value);
     }
+  });
+
+  test('enrollment date picker selects a January date in the next year', async ({ instructorPage: page }) => {
+    test.setTimeout(120_000);
+    const courseBuilder = new CourseBuilderPage(page);
+    await courseBuilder.createNew();
+
+    await openSettingsTab(page, 'Enrollment');
+    await toggleSwitch(page, 'Course Enrollment Period', true);
+
+    const start = page.locator('#enrollment_starts_at input[data-input]').first();
+    const target = new Date(new Date().getFullYear() + 1, 0, 5);
+    await pickDate(page, start, target);
+
+    await expect(start).toHaveValue(`January 5, ${target.getFullYear()}`);
   });
 
   test('password protected and private visibility options block access as configured', async ({
