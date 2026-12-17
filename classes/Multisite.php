@@ -253,4 +253,28 @@ class Multisite {
 			restore_current_blog();
 		}
 	}
+
+	/**
+	 * Get all users of the current blog in multisite.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @return array Array of user IDs.
+	 */
+	public static function get_current_blog_user_ids(): array {
+		if ( ! is_multisite() ) {
+			return array();
+		}
+
+		global $wpdb;
+		$capability_key = $wpdb->get_blog_prefix( get_current_blog_id() ) . 'capabilities';
+		$user_ids       = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT user_id FROM {$wpdb->usermeta} WHERE meta_key = %s",
+				$capability_key
+			)
+		);
+
+		return array_map( 'intval', $user_ids );
+	}
 }

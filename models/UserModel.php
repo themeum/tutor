@@ -12,6 +12,7 @@ namespace Tutor\Models;
 
 use TUTOR\Course;
 use Tutor\Helpers\QueryHelper;
+use TUTOR\Multisite;
 
 /**
  * UserModel class
@@ -69,6 +70,16 @@ class UserModel {
 			),
 		);
 
+		$where_clause = array();
+		if ( is_multisite() ) {
+			$blog_user_ids = Multisite::get_current_blog_user_ids();
+			if ( ! empty( $blog_user_ids ) ) {
+				$where_clause = array(
+					'u.ID' => $blog_user_ids,
+				);
+			}
+		}
+
 		$response = QueryHelper::get_joined_data(
 			$primary_table,
 			$joining_tables,
@@ -80,7 +91,7 @@ class UserModel {
 				'CASE WHEN p.ID IS NOT NULL THEN 1 ELSE 0 END AS is_enrolled',
 				'p.post_status',
 			),
-			array(),
+			$where_clause,
 			$search_clause,
 			'ID',
 			$limit,
