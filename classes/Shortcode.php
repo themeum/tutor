@@ -162,7 +162,7 @@ class Shortcode {
 				'exclude_ids' => '',
 				'category'    => '',
 
-				'orderby'     => 'ID',
+				'orderby'     => 'date',
 				'order'       => 'DESC',
 				'count'       => tutils()->get_option( 'courses_per_page', 12 ),
 				'paged'       => get_query_var( 'paged' ) ? get_query_var( 'paged' ) : 1,
@@ -171,6 +171,7 @@ class Shortcode {
 		);
 
 		$a = apply_filters( 'tutor_get_course_list_filter_args', $a );
+		$a['orderby'] = Course_Filter::sanitize_course_orderby( $a['orderby'] ?? '' ) ?? 'date';
 
 		$supported_filters         = tutor_utils()->get_option( 'supported_course_filters', array() );
 		$course_filter_category    = array();
@@ -279,6 +280,8 @@ class Shortcode {
 					'loop_content_only'         => false,
 					'column_per_row'            => isset( $atts['column_per_row'] ) ? $atts['column_per_row'] : null,
 					'course_per_page'           => $a['posts_per_page'],
+					'orderby'                   => $a['orderby'],
+					'order'                     => $a['order'],
 					'show_pagination'           => isset( $atts['show_pagination'] ) && 'on' === $atts['show_pagination'],
 					'the_query'                 => $the_query,
 					'current_page'              => isset( $get['current_page'] ) ? (int) $get['current_page'] : 1,
