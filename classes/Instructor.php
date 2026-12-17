@@ -292,9 +292,9 @@ class Instructor {
 			if ( tutor_utils()->is_instructor() ) {
 				die( esc_html__( 'Already applied for instructor', 'tutor' ) );
 			} else {
-				UserMetaHelper::update( $user_id, '_is_tutor_instructor', tutor_time() );
-				UserMetaHelper::update( $user_id, '_tutor_instructor_status', apply_filters( 'tutor_initial_instructor_status', 'pending' ) );
-				UserMetaHelper::update( $user_id, User::APPLICATION_SOURCE_META, User::SOURCE_STUDENT_DASHBOARD );
+				update_user_meta( $user_id, '_is_tutor_instructor', tutor_time() );
+				update_user_meta( $user_id, '_tutor_instructor_status', apply_filters( 'tutor_initial_instructor_status', 'pending' ) );
+				update_user_meta( $user_id, User::APPLICATION_SOURCE_META, User::SOURCE_STUDENT_DASHBOARD );
 
 				do_action( 'tutor_new_instructor_after', $user_id );
 			}
@@ -381,12 +381,12 @@ class Instructor {
 
 		$user_id = wp_insert_user( $userdata );
 		if ( ! is_wp_error( $user_id ) ) {
-			UserMetaHelper::update( $user_id, 'phone_number', $phone_number );
-			UserMetaHelper::update( $user_id, 'description', $tutor_profile_bio );
-			UserMetaHelper::update( $user_id, '_tutor_profile_bio', $tutor_profile_bio );
-			UserMetaHelper::update( $user_id, '_tutor_profile_job_title', $tutor_profile_job_title );
-			UserMetaHelper::update( $user_id, '_is_tutor_instructor', tutor_time() );
-			UserMetaHelper::update( $user_id, '_tutor_instructor_status', apply_filters( 'tutor_initial_instructor_status', 'approved' ) );
+			update_user_meta( $user_id, 'phone_number', $phone_number );
+			update_user_meta( $user_id, 'description', $tutor_profile_bio );
+			update_user_meta( $user_id, '_tutor_profile_bio', $tutor_profile_bio );
+			update_user_meta( $user_id, '_tutor_profile_job_title', $tutor_profile_job_title );
+			update_user_meta( $user_id, '_is_tutor_instructor', tutor_time() );
+			update_user_meta( $user_id, '_tutor_instructor_status', apply_filters( 'tutor_initial_instructor_status', 'approved' ) );
 
 			do_action( 'tutor_add_new_instructor_after', $user_id );
 
@@ -416,9 +416,9 @@ class Instructor {
 		if ( 'approve' === $action ) {
 			do_action( 'tutor_before_approved_instructor', $instructor_id );
 
-			UserMetaHelper::update( $instructor_id, '_tutor_instructor_status', 'approved' );
-			UserMetaHelper::update( $instructor_id, '_tutor_instructor_approved', tutor_time() );
-			UserMetaHelper::update( $instructor_id, User::INSTRUCTOR_APPROVAL_NOTICE_META, true );
+			update_user_meta( $instructor_id, '_tutor_instructor_status', 'approved' );
+			update_user_meta( $instructor_id, '_tutor_instructor_approved', tutor_time() );
+			update_user_meta( $instructor_id, User::INSTRUCTOR_APPROVAL_NOTICE_META, true );
 
 			$instructor = new \WP_User( $instructor_id );
 			$instructor->add_role( tutor()->instructor_role );
@@ -429,7 +429,7 @@ class Instructor {
 
 		if ( 'blocked' === $action ) {
 			do_action( 'tutor_before_blocked_instructor', $instructor_id );
-			UserMetaHelper::update( $instructor_id, '_tutor_instructor_status', 'blocked' );
+			update_user_meta( $instructor_id, '_tutor_instructor_status', 'blocked' );
 
 			$instructor = new \WP_User( $instructor_id );
 			$instructor->remove_role( tutor()->instructor_role );
@@ -445,8 +445,8 @@ class Instructor {
 			$user->remove_role( tutor()->instructor_role );
 
 			tutor_utils()->remove_instructor_role( $instructor_id );
-			UserMetaHelper::update( $instructor_id, '_is_tutor_instructor_rejected', tutor_time() );
-			UserMetaHelper::update( $instructor_id, 'tutor_instructor_show_rejection_message', true );
+			update_user_meta( $instructor_id, '_is_tutor_instructor_rejected', tutor_time() );
+			update_user_meta( $instructor_id, 'tutor_instructor_show_rejection_message', true );
 
 			// Send E-Mail to this user about instructor rejection via hook.
 			do_action( 'tutor_after_rejected_instructor', $instructor_id );
@@ -463,9 +463,9 @@ class Instructor {
 	 */
 	public function hide_instructor_notice() {
 		if ( 'hide_instructor_notice' === Input::get( 'tutor_action' ) ) {
-			UserMetaHelper::delete( get_current_user_id(), 'tutor_instructor_show_rejection_message' );
+			delete_user_meta( get_current_user_id(), 'tutor_instructor_show_rejection_message' );
 		} elseif ( 'hide_instructor_approval_notice' === Input::get( 'tutor_action' ) ) {
-			UserMetaHelper::delete( get_current_user_id(), User::INSTRUCTOR_APPROVAL_NOTICE_META );
+			delete_user_meta( get_current_user_id(), User::INSTRUCTOR_APPROVAL_NOTICE_META );
 		}
 	}
 
@@ -499,9 +499,9 @@ class Instructor {
 	 * @return void
 	 */
 	public function update_instructor_meta( int $user_id ) {
-		UserMetaHelper::update( $user_id, '_is_tutor_instructor', tutor_time() );
-		UserMetaHelper::update( $user_id, '_tutor_instructor_status', apply_filters( 'tutor_initial_instructor_status', 'pending' ) );
-		UserMetaHelper::update( $user_id, User::APPLICATION_SOURCE_META, User::SOURCE_INSTRUCTOR_REGISTRATION );
+		update_user_meta( $user_id, '_is_tutor_instructor', tutor_time() );
+		update_user_meta( $user_id, '_tutor_instructor_status', apply_filters( 'tutor_initial_instructor_status', 'pending' ) );
+		update_user_meta( $user_id, User::APPLICATION_SOURCE_META, User::SOURCE_INSTRUCTOR_REGISTRATION );
 
 		do_action( 'tutor_new_instructor_after', $user_id );
 	}
@@ -1146,7 +1146,7 @@ class Instructor {
 		$order = Input::post( 'order', array(), Input::TYPE_ARRAY );
 		$order = array_values( array_map( 'sanitize_key', $order ) );
 
-		UserMetaHelper::update( get_current_user_id(), '_tutor_instructor_home_sections_order', array_flip( $order ) );
+		update_user_meta( get_current_user_id(), '_tutor_instructor_home_sections_order', array_flip( $order ) );
 
 		$this->response_success( __( 'Settings saved successfully', 'tutor' ) );
 	}
@@ -1168,7 +1168,7 @@ class Instructor {
 		$items = Input::post( 'items', '', Input::TYPE_STRING );
 		$items = array_map( 'rest_sanitize_boolean', (array) json_decode( $items ) );
 
-		UserMetaHelper::update( get_current_user_id(), '_tutor_instructor_home_sections_visibility', $items );
+		update_user_meta( get_current_user_id(), '_tutor_instructor_home_sections_visibility', $items );
 
 		$this->response_success( __( 'Settings saved successfully', 'tutor' ) );
 	}
