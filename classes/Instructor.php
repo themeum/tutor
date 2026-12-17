@@ -18,7 +18,6 @@ use Tutor\Core\Input;
 use Tutor\GDPR\Controllers\LegalConsent;
 use Tutor\Helpers\DateTimeHelper;
 use Tutor\Helpers\QueryHelper;
-use Tutor\Helpers\UserMetaHelper;
 use Tutor\Models\CourseModel;
 use Tutor\Traits\JsonResponse;
 
