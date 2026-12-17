@@ -30,6 +30,7 @@ const QUESTION_MATCHING_CONSTANTS = {
     TEXT_SUBDUED: 'tutor-text-subdued',
     DROPPED: 'dropped',
     REPLACE_TARGET: 'is-replace-target',
+    DROP_TARGET: 'is-drop-target',
   },
   ATTRS: {
     OPTION: 'data-option',
@@ -164,7 +165,10 @@ const questionMatching = (
       }
 
       if (state.hoverTargetEl) {
-        state.hoverTargetEl.classList.remove(QUESTION_MATCHING_CONSTANTS.CLASSES.REPLACE_TARGET);
+        state.hoverTargetEl.classList.remove(
+          QUESTION_MATCHING_CONSTANTS.CLASSES.REPLACE_TARGET,
+          QUESTION_MATCHING_CONSTANTS.CLASSES.DROP_TARGET,
+        );
         state.hoverTargetEl.style.minHeight = '';
       }
       state.hoverTargetEl = zoneEl;
@@ -173,9 +177,11 @@ const questionMatching = (
         return;
       }
 
-      if (zoneEl.querySelector(DROPPED_SELECTOR)) {
-        zoneEl.classList.add(QUESTION_MATCHING_CONSTANTS.CLASSES.REPLACE_TARGET);
-      }
+      zoneEl.classList.add(
+        zoneEl.querySelector(DROPPED_SELECTOR)
+          ? QUESTION_MATCHING_CONSTANTS.CLASSES.REPLACE_TARGET
+          : QUESTION_MATCHING_CONSTANTS.CLASSES.DROP_TARGET,
+      );
 
       if (sourceEl && sourceEl.getBoundingClientRect().height > zoneEl.getBoundingClientRect().height) {
         zoneEl.style.minHeight = `${Math.ceil(sourceEl.getBoundingClientRect().height)}px`;

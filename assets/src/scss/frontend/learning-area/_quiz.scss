@@ -1147,12 +1147,19 @@ $tutor-quiz-draw-pin-chrome: '#{$tutor-spacing-5} + 2.5rem + #{$tutor-spacing-8}
           width: 100%;
           transition:
             min-height 0.2s ease,
-            border-color 0.15s ease;
+            border-color 0.15s ease,
+            background-color 0.15s ease;
 
           &:focus,
           &:focus-within {
             border-color: $tutor-border-brand;
             outline: none;
+          }
+
+          // Empty zone under the dragged item.
+          &.is-drop-target {
+            border-color: $tutor-border-brand;
+            background-color: $tutor-surface-brand-secondary;
           }
 
           [data-option='dropped'] {
@@ -1296,7 +1303,9 @@ $tutor-quiz-draw-pin-chrome: '#{$tutor-spacing-5} + 2.5rem + #{$tutor-spacing-8}
             // Vacated home slot, both after a move and while the placeholder clone is dragging.
             &[data-option='home-empty'],
             &[data-dnd-placeholder] {
-              border: 1px dashed $tutor-border-idle;
+              outline: 1px dashed $tutor-border-idle;
+              outline-offset: -1px;
+              border-color: transparent;
               box-shadow: -1px -1px 6px 0 #0000000f inset;
               cursor: default;
               pointer-events: none;
