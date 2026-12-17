@@ -578,6 +578,7 @@ final class Tutor extends Singleton {
 		 */
 		if ( is_multisite() ) {
 			new Multisite();
+			new UserMeta();
 		}
 
 		/**

@@ -8,7 +8,11 @@
  * IDs, lesson progress ...) must therefore be stored under a blog-prefixed key,
  * the same way WordPress stores `wp_2_capabilities`.
  *
- * Single-site installs are never touched: every method returns the legacy,
+ * This class only adds the prefix; it does NOT decide which keys are per-site.
+ * Pass it per-site keys only. When unsure, use TUTOR\UserMeta::key(), which
+ * checks the key against TUTOR_USER_METAS first and then calls this helper.
+ *
+ * Single-site installs are never touched: every method uses the legacy,
  * un-prefixed key, so no migration is needed there.
  *
  * @package Tutor\Helper
@@ -29,15 +33,14 @@ class UserMetaHelper {
 	/**
 	 * Resolve the real user meta key to store or query.
 	 *
-	 * Use this anywhere a meta key is needed as a string: SQL joins (pass it as
-	 * a `%s` placeholder), `WP_User_Query` `meta_query`, `delete_metadata()` etc.
+	 * Use this anywhere a per-site meta key is needed as a string: SQL joins
+	 * (pass it as a `%s` placeholder), `delete_metadata()` etc.
 	 *
-	 * - Single site, or a global key: returned unchanged.
-	 * - Multisite + site-scoped key: `{blog_prefix}{meta_key}`,
-	 *   e.g. `wp_2__tutor_instructor_status`.
+	 * - Single site: returned unchanged.
+	 * - Multisite: `{blog_prefix}{meta_key}`, e.g. `wp_2__tutor_instructor_status`.
 	 *
-	 * Passing an already-resolved key returns it unchanged, so it is safe to
-	 * call twice.
+	 * Not idempotent: do not pass an already-prefixed key, and do not pass a
+	 * network-global key (e.g. `description`).
 	 *
 	 * @since 4.3.0
 	 *
@@ -61,7 +64,7 @@ class UserMetaHelper {
 	 * @since 4.3.0
 	 *
 	 * @param int    $user_id  User ID.
-	 * @param string $meta_key Un-prefixed meta key.
+	 * @param string $meta_key Un-prefixed per-site meta key.
 	 * @param bool   $single   Return a single value.
 	 *
 	 * @return mixed
@@ -76,7 +79,7 @@ class UserMetaHelper {
 	 * @since 4.3.0
 	 *
 	 * @param int    $user_id    User ID.
-	 * @param string $meta_key   Un-prefixed meta key.
+	 * @param string $meta_key   Un-prefixed per-site meta key.
 	 * @param mixed  $meta_value Value to store.
 	 * @param mixed  $prev_value Optional previous value to replace.
 	 *
@@ -92,7 +95,7 @@ class UserMetaHelper {
 	 * @since 4.3.0
 	 *
 	 * @param int    $user_id    User ID.
-	 * @param string $meta_key   Un-prefixed meta key.
+	 * @param string $meta_key   Un-prefixed per-site meta key.
 	 * @param mixed  $meta_value Value to store.
 	 * @param bool   $unique     Whether the key must be unique for the user.
 	 *
@@ -108,7 +111,7 @@ class UserMetaHelper {
 	 * @since 4.3.0
 	 *
 	 * @param int    $user_id    User ID.
-	 * @param string $meta_key   Un-prefixed meta key.
+	 * @param string $meta_key   Un-prefixed per-site meta key.
 	 * @param mixed  $meta_value Optional value to match.
 	 *
 	 * @return bool
