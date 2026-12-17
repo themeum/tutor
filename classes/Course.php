@@ -1363,7 +1363,11 @@ class Course extends Tutor_Base {
 				// Skip wp_update_post() so save_post_courses does not run save_course_meta().
 				$updated = $wpdb->update(
 					$wpdb->posts,
-					array( 'post_content' => $backed_up ),
+					array(
+						'post_content'      => $backed_up,
+						'post_modified'     => current_time( 'mysql' ),
+						'post_modified_gmt' => current_time( 'mysql', true ),
+					),
 					array( 'ID' => $course_id )
 				);
 
@@ -1382,7 +1386,11 @@ class Course extends Tutor_Base {
 			// Skip wp_update_post() so save_post_courses does not run save_course_meta().
 			$updated = $wpdb->update(
 				$wpdb->posts,
-				array( 'post_content' => $post_content ),
+				array(
+					'post_content'      => $post_content,
+					'post_modified'     => current_time( 'mysql' ),
+					'post_modified_gmt' => current_time( 'mysql', true ),
+				),
 				array( 'ID' => $course_id )
 			);
 
