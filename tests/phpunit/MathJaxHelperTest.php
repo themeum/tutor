@@ -67,6 +67,22 @@ class MathJaxHelperTest extends \WP_UnitTestCase {
 	}
 
 	/**
+	 * The plugin's whole-page scan is off, and dropdowns are skipped unless the site set its own list.
+	 *
+	 * @return void
+	 */
+	public function test_filter_config_turns_off_page_scan_and_skips_dropdowns() {
+		$config = MathJaxHelper::filter_config( array( 'loader' => array( 'load' => array( 'ui/safe' ) ) ) );
+
+		$this->assertFalse( $config['startup']['typeset'] );
+		$this->assertSame( array( '[+]' => array( 'select', 'option' ) ), $config['options']['skipHtmlTags'] );
+		$this->assertSame( array( 'ui/safe' ), $config['loader']['load'] );
+
+		$own = MathJaxHelper::filter_config( array( 'options' => array( 'skipHtmlTags' => array( 'pre' ) ) ) );
+		$this->assertSame( array( 'pre' ), $own['options']['skipHtmlTags'] );
+	}
+
+	/**
 	 * Other scripts are left alone.
 	 *
 	 * @return void

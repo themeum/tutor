@@ -253,7 +253,7 @@ class Admin {
 						'page_title'  => __( 'Courses', 'tutor' ),
 						'menu_title'  => __( 'Courses', 'tutor' ),
 						'capability'  => 'manage_tutor_instructor',
-						'menu_slug'   => Course_List::COURSE_LIST_PAGE,
+						'menu_slug'   => 'tutor',
 						'callback'    => array( $this, 'tutor_course_list' ),
 					),
 					'content_bank'   => null,
@@ -298,7 +298,7 @@ class Admin {
 						'page_title'  => __( 'Announcements', 'tutor' ),
 						'menu_title'  => __( 'Announcements', 'tutor' ),
 						'capability'  => 'manage_tutor_instructor',
-						'menu_slug'   => Announcements::ANNOUNCEMENT_PAGE,
+						'menu_slug'   => 'tutor_announcements',
 						'callback'    => array( $this, 'tutor_announcements' ),
 
 					),

@@ -22,16 +22,6 @@ use Tutor\Helpers\UrlHelper;
  * @since 2.0.0
  */
 class Announcements {
-
-	/**
-	 * Admin page slug.
-	 *
-	 * @since 4.3.0
-	 *
-	 * @var string
-	 */
-	const ANNOUNCEMENT_PAGE = 'tutor_announcements';
-
 	/**
 	 * Trait for utilities
 	 *

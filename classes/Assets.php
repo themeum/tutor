@@ -61,7 +61,8 @@ class Assets {
 		add_action( 'wp_enqueue_scripts', array( $this, 'frontend_scripts' ) );
 
 		add_action( 'admin_enqueue_scripts', array( $this, 'load_meta_data' ) );
-		add_action( 'admin_enqueue_scripts', array( MathJaxHelper::class, 'load_on_admin_pages' ) );
+		add_action( 'admin_enqueue_scripts', array( MathJaxHelper::class, 'load_on_tutor_pages' ) );
+		add_action( 'wp_enqueue_scripts', array( MathJaxHelper::class, 'load_on_tutor_pages' ) );
 		add_action( 'wp_enqueue_scripts', array( $this, 'load_meta_data' ) );
 
 		/**

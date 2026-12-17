@@ -22,16 +22,6 @@ use Tutor\Models\CourseModel;
  * @since 2.0.0
  */
 class Course_List {
-
-	/**
-	 * Admin page slug.
-	 *
-	 * @since 4.3.0
-	 *
-	 * @var string
-	 */
-	const COURSE_LIST_PAGE = 'tutor';
-
 	/**
 	 * Trait for utilities
 	 */

@@ -10,89 +10,121 @@
 
 namespace Tutor\Helpers;
 
-use Tutor\Core\Input;
-use TUTOR\Announcements;
-use TUTOR\Course_List;
-use TUTOR\Question_Answers_List;
-use TUTOR\Quiz_Attempts_List;
+use Tutor\Ecommerce\CartController;
+use Tutor\Ecommerce\CheckoutController;
+use Tutor\Models\CourseModel;
 
 /**
  * Lets the MathJax-LaTeX plugin render LaTeX on Tutor pages. Tutor ships no MathJax of its own.
+ *
+ * The plugin's script is held back and only downloads once a page shows math. The
+ * runtime (`assets/js/tutor-mathjax.js`) renders server-rendered and AJAX content;
+ * React screens render their own text with the `Text` atom.
  *
  * @since 4.3.0
  */
 class MathJaxHelper {
 
 	/**
-	 * Load MathJax on Tutor admin pages that show course content.
-	 * Add a page with the `tutor_mathjax_admin_pages` filter; pages without math download nothing.
+	 * Ask the MathJax-LaTeX plugin to print its script on every Tutor page: admin
+	 * screens under a Tutor menu (`tutor`, or add-on parents like `tutor-pro`), and Tutor's frontend pages. Does nothing when the
+	 * plugin is not active. Hooked on admin_enqueue_scripts and wp_enqueue_scripts.
 	 *
 	 * @since 4.3.0
 	 *
 	 * @return void
 	 */
-	public static function load_on_admin_pages(): void {
+	public static function load_on_tutor_pages(): void {
+		$is_tutor_page = is_admin() ? 0 === strpos( get_admin_page_parent(), 'tutor' ) : self::is_tutor_frontend_page();
+
 		/**
-		 * Admin page slugs (`?page=`) where LaTeX renders.
+		 * Whether Tutor renders LaTeX on the current page. Pages without math still download nothing.
 		 *
 		 * @since 4.3.0
 		 *
-		 * @param string[] $pages Page slugs.
+		 * @param bool $is_tutor_page True on Tutor admin screens and Tutor frontend pages.
 		 */
-		$pages = (array) apply_filters(
-			'tutor_mathjax_admin_pages',
-			array(
-				Course_List::COURSE_LIST_PAGE,
-				Announcements::ANNOUNCEMENT_PAGE,
-				Quiz_Attempts_List::QUIZ_ATTEMPT_PAGE,
-				Question_Answers_List::QUESTION_ANSWER_PAGE,
-			)
-		);
-
-		if ( in_array( Input::get( 'page', '' ), $pages, true ) ) {
-			self::load();
-		}
-	}
-
-	/**
-	 * Ask the MathJax-LaTeX plugin to print its script on the current page.
-	 * Call it before the footer runs. Does nothing when the plugin is not active.
-	 *
-	 * @since 4.3.0
-	 *
-	 * @param bool $typeset false skips the plugin's whole-page scan, for pages where
-	 *                      React owns the text and typesets it itself.
-	 *
-	 * @return void
-	 */
-	public static function load( bool $typeset = true ): void {
-		if ( ! class_exists( 'MathJax_Latex' ) ) {
+		if ( ! class_exists( 'MathJax_Latex' ) || ! apply_filters( 'tutor_mathjax_enabled', $is_tutor_page ) ) {
 			return;
 		}
 
 		\MathJax_Latex::$add_script = true;
 
-		if ( ! $typeset ) {
-			add_filter(
-				'mathjax_config',
-				function ( $config ) {
-					return array_replace_recursive( (array) $config, array( 'startup' => array( 'typeset' => false ) ) );
-				}
-			);
-		}
-
-		// The plugin prints on wp_footer, which admin pages never fire.
-		if ( is_admin() && ! has_action( 'admin_footer', array( 'MathJax_Latex', 'add_script' ) ) ) {
-			add_action( 'admin_footer', array( 'MathJax_Latex', 'add_script' ) );
-		}
+		add_filter( 'mathjax_config', array( __CLASS__, 'filter_config' ) );
 
 		// Hold the script back: most pages show no math, and MathJax is several hundred KB to download and run.
 		add_filter( 'script_loader_tag', array( __CLASS__, 'hold_back_script' ), 10, 2 );
 
-		if ( $typeset ) {
-			add_action( 'admin_print_footer_scripts', array( __CLASS__, 'print_loader' ), 20 );
-			add_action( 'wp_print_footer_scripts', array( __CLASS__, 'print_loader' ), 20 );
+		// The plugin prints on wp_footer, which admin pages never fire. Priority 11 runs after it registers `mathjax`.
+		if ( is_admin() ) {
+			add_action( 'admin_footer', array( 'MathJax_Latex', 'add_script' ) );
 		}
+		add_action( is_admin() ? 'admin_footer' : 'wp_footer', array( __CLASS__, 'enqueue_runtime' ), 11 );
+	}
+
+	/**
+	 * Enqueue the runtime after the plugin's script. Without the `mathjax` handle
+	 * (e.g. the plugin blocked its script), WordPress prints neither.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @return void
+	 */
+	public static function enqueue_runtime(): void {
+		wp_enqueue_script( 'tutor-mathjax', tutor()->url . 'assets/js/tutor-mathjax.js', array( 'mathjax' ), TUTOR_VERSION, true );
+	}
+
+	/**
+	 * Tutor typesets itself (the runtime or Text), so turn off the plugin's whole-page
+	 * scan, which would rewrite DOM that React owns. Also skip dropdowns: MathJax
+	 * markup inside an <option> breaks it.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param mixed $config The plugin's MathJax config.
+	 *
+	 * @return array
+	 */
+	public static function filter_config( $config ): array {
+		$config = array_replace_recursive( (array) $config, array( 'startup' => array( 'typeset' => false ) ) );
+
+		if ( ! isset( $config['options']['skipHtmlTags'] ) ) {
+			$config['options']['skipHtmlTags'] = array( '[+]' => array( 'select', 'option' ) );
+		}
+
+		return $config;
+	}
+
+	/**
+	 * Tutor's own frontend pages: courses, bundles and their content, the course archive, dashboard,
+	 * learning area, cart, checkout and profiles.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @return bool
+	 */
+	private static function is_tutor_frontend_page(): bool {
+		$post_types = array_merge(
+			array( tutor()->course_post_type, tutor()->bundle_post_type, tutor()->lesson_post_type, tutor()->quiz_post_type, tutor()->assignment_post_type ),
+			(array) apply_filters( 'tutor_course_contents_post_types', array() )
+		);
+
+		$page_ids = array_filter(
+			array(
+				(int) tutor_utils()->get_option( 'course_archive_page' ),
+				CartController::get_page_id(),
+				CheckoutController::get_page_id(),
+			),
+			fn( $id ) => $id > 0
+		);
+
+		return is_singular( $post_types )
+			|| is_post_type_archive( tutor()->course_post_type )
+			|| is_tax( array( CourseModel::COURSE_CATEGORY, CourseModel::COURSE_TAG ) )
+			|| ( $page_ids && is_page( $page_ids ) )
+			|| tutor_utils()->is_dashboard_page()
+			|| tutor_utils()->is_learning_area()
+			|| (bool) get_query_var( 'tutor_profile_username' );
 	}
 
 	/**
@@ -122,22 +154,6 @@ class MathJaxHelper {
 				return wp_get_inline_script_tag( 'Object.defineProperty(window,"tutorMathJaxSrc",{value:' . wp_json_encode( $src ) . '});' );
 			},
 			$tag
-		);
-	}
-
-	/**
-	 * Load the held-back script on a server-rendered page only when its text has math.
-	 * Same pattern as the Text atom; innerText skips script text, which holds the pattern itself.
-	 *
-	 * @since 4.3.0
-	 *
-	 * @return void
-	 */
-	public static function print_loader(): void {
-		wp_print_inline_script_tag(
-			'(function(){var u=window.tutorMathJaxSrc;'
-			. "if(typeof u!=='string'||!/\\$[^$\\s](?:[^$]*[^$\\s])?\\$(?!\\d)|\\\\\\(|\\\\\\[|\\\\begin\\{/.test(document.body.innerText))return;"
-			. "var m=document.createElement('script');m.src=u;m.async=true;document.head.appendChild(m);})();"
 		);
 	}
 }
