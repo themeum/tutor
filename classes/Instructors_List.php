@@ -528,8 +528,6 @@ class Instructors_List {
 			$in_clause = "''";
 		}
 
-		$user_in_clause = '';
-
 		$offset   = absint( $offset );
 		$per_page = absint( $per_page );
 		$params[] = $offset;
@@ -554,7 +552,7 @@ class Instructors_List {
 					LEFT JOIN {$wpdb->usermeta} AS umeta
 						ON umeta.user_id = user.ID
 						AND umeta.meta_key = %s
-					WHERE {$user_in_clause} ins_status.meta_value IN ($in_clause)
+					WHERE ins_status.meta_value IN ($in_clause)
 						AND (user.user_email LIKE %s OR user.display_name LIKE %s)
 						{$course_clause}
 						{$date_clause}
