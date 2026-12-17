@@ -14,8 +14,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 use Tutor\Core\Input;
+use Tutor\Helpers\MathJaxHelper;
 use Tutor\Models\CourseModel;
 use Tutor\Models\QuizModel;
+
+// Render LaTeX in quiz and course titles, and in attempt details, when the MathJax-LaTeX plugin is active.
+MathJaxHelper::load();
 
 if ( is_numeric( Input::get( 'attempt_id' ) ) ) {
 	include tutor()->path . 'views/pages/view_attempt.php';
