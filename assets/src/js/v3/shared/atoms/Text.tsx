@@ -4,7 +4,9 @@ import { type HTMLAttributes, useCallback } from 'react';
  * Renders LaTeX in read-only text with MathJax.
  *
  * Tutor ships no MathJax. It reuses the copy a MathJax plugin (e.g. MathJax-LaTeX)
- * loads on the page, so sites without such a plugin download nothing.
+ * loads on the page, so sites without such a plugin download nothing. On Tutor
+ * pages the plugin's script is held back (`window.tutorMathJaxSrc`, see
+ * MathJaxHelper) until math is first shown.
  *
  * MathJax markup is injected into an element that React has no children for, so
  * typesetting cannot break React reconciliation. Use it only for display text,
@@ -27,7 +29,13 @@ type MathJaxInstance = {
   config?: Record<string, unknown>;
 };
 
-type MathJaxWindow = Window & { MathJax?: MathJaxInstance };
+type MathJaxWindow = Window & { MathJax?: MathJaxInstance; tutorMathJaxSrc?: unknown };
+
+/** The plugin's script URL. Read from a read-only property PHP defines, never the DOM, which content could forge. */
+function getMathJaxSrc(): string | undefined {
+  const src = (window as MathJaxWindow).tutorMathJaxSrc;
+  return typeof src === 'string' ? src : undefined;
+}
 
 function getWindowMathJax(doc: Document): MathJaxInstance | undefined {
   return (doc.defaultView as MathJaxWindow | null)?.MathJax;
@@ -55,11 +63,12 @@ function ensureInlineStyle(doc: Document): void {
   doc.head.appendChild(style);
 }
 
-/** Resolves once the page's MathJax is ready; the plugin's script may load slowly. */
+/** Resolves once the page's MathJax is ready, or after 30s if its script never loads (e.g. CDN blocked). */
 function waitForMathJax(doc: Document): Promise<void> {
   return new Promise<void>((resolve) => {
+    let attempts = 0;
     const check = () => {
-      if (getWindowMathJax(doc)?.typesetPromise) {
+      if (getWindowMathJax(doc)?.typesetPromise || ++attempts > 300) {
         resolve();
         return;
       }
@@ -77,8 +86,10 @@ function waitForMathJax(doc: Document): Promise<void> {
  * there with the plugin's config.
  */
 function loadIntoIframe(doc: Document, win: MathJaxWindow): Promise<void> {
-  const src = document.querySelector<HTMLScriptElement>('script#mathjax-js')?.src;
-  const config = getWindowMathJax(document)?.config;
+  const src = getMathJaxSrc();
+  const mathJax = getWindowMathJax(document);
+  // Before MathJax loads, `window.MathJax` is still the plugin's plain config object.
+  const config = mathJax?.typesetPromise ? mathJax.config : (mathJax as Record<string, unknown> | undefined);
 
   if (!src || !config) {
     return Promise.resolve();
@@ -100,6 +111,20 @@ function loadIntoIframe(doc: Document, win: MathJaxWindow): Promise<void> {
   }).then(() => waitForMathJax(doc));
 }
 
+/** Adds the plugin's held-back script to the page. loadMathJax caches the result, so this runs once. */
+function loadIntoPage(): Promise<void> {
+  const src = getMathJaxSrc();
+
+  if (src) {
+    const script = document.createElement('script');
+    script.src = src;
+    script.async = true;
+    document.head.appendChild(script);
+  }
+
+  return waitForMathJax(document);
+}
+
 function loadMathJax(doc: Document): Promise<void> {
   const win = doc.defaultView as MathJaxWindow | null;
 
@@ -111,8 +136,7 @@ function loadMathJax(doc: Document): Promise<void> {
   let loading = mathJaxLoading.get(doc);
 
   if (!loading) {
-    // The plugin loads its script async, so the main page may still be waiting for it.
-    loading = win === window ? waitForMathJax(doc) : loadIntoIframe(doc, win);
+    loading = win === window ? loadIntoPage() : loadIntoIframe(doc, win);
     mathJaxLoading.set(doc, loading);
   }
 
