@@ -1,4 +1,5 @@
 @use "../../../../v2-library/src/scss/mixins/breakpoint";
+@use "@Core/scss/mixins/mathjax";
 
 /**
 @package: Tutor LMS
@@ -2365,3 +2366,5 @@ h2.tutor-page-heading {
     }
   }
 }
+
+@include mathjax.tutor-mathjax-inline;

@@ -1,3 +1,4 @@
+@use "@Core/scss/mixins/mathjax";
 body {
 	-webkit-font-smoothing: antialiased;
 	-moz-osx-font-smoothing: grayscale;
@@ -24,13 +25,7 @@ body {
 	}
 }
 
-/**
-* Keep MathJax display formulas inline across Tutor LMS.
-* @since 4.2.4
-*/
-mjx-container, .MathJax_Display {
-	display: inline !important;
-}
+@include mathjax.tutor-mathjax-inline;
 
 
 .tutor-custom-list-style{

@@ -141,7 +141,4 @@ form {
   }
 }
 
-// Keep MathJax display formulas inline across Tutor LMS.
-mjx-container, .MathJax_Display {
-  display: inline !important;
-}
+@include tutor-mathjax-inline;
