@@ -183,7 +183,9 @@ const ContentListTable = () => {
             <SVGIcon name="arrowLeft" height={24} width={24} />
           </button>
           <div css={styles.headerTitle}>
-            <span>{collectionName} </span>
+            <span>
+              <Text text={collectionName} />{' '}
+            </span>
             <Show when={totalItems}>
               <span>
                 (
