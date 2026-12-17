@@ -254,7 +254,7 @@ class Instructors_List {
 
 			// Clean up this site's instructor data only; other sites keep theirs.
 			foreach ( array( self::INSTRUCTOR_STATUS_META_KEY, '_is_tutor_instructor', '_tutor_instructor_approved' ) as $meta_key ) {
-				UserMetaHelper::delete( $user_id, UserMetaHelper::key( $meta_key, $blog_id ) );
+				delete_user_meta( $user_id, $meta_key );
 			}
 			++$removed;
 		}
@@ -409,9 +409,9 @@ class Instructors_List {
 
 		do_action( 'tutor_before_approved_instructor', $instructor_id );
 
-		UserMetaHelper::update( $instructor_id, self::INSTRUCTOR_STATUS_META_KEY, $status );
-		UserMetaHelper::update( $instructor_id, '_tutor_instructor_approved', tutor_time() );
-		UserMetaHelper::update( $instructor_id, User::INSTRUCTOR_APPROVAL_NOTICE_META, true );
+		update_user_meta( $instructor_id, self::INSTRUCTOR_STATUS_META_KEY, $status );
+		update_user_meta( $instructor_id, '_tutor_instructor_approved', tutor_time() );
+		update_user_meta( $instructor_id, User::INSTRUCTOR_APPROVAL_NOTICE_META, true );
 
 		$instructor = new \WP_User( $instructor_id );
 		$instructor->add_role( tutor()->instructor_role );
@@ -434,9 +434,9 @@ class Instructors_List {
 	protected static function remove_instructor_role( int $instructor_id, string $status ) {
 		$instructor_id = sanitize_text_field( $instructor_id );
 		$status        = sanitize_text_field( $status );
-		UserMetaHelper::update( $instructor_id, self::INSTRUCTOR_STATUS_META_KEY, $status );
+		update_user_meta( $instructor_id, self::INSTRUCTOR_STATUS_META_KEY, $status );
 		// Set view as student for blocked and pending instructor.
-		UserMetaHelper::update( $instructor_id, User::VIEW_MODE_USER_META, User::VIEW_AS_STUDENT );
+		update_user_meta( $instructor_id, User::VIEW_MODE_USER_META, User::VIEW_AS_STUDENT );
 		$instructor = new \WP_User( $instructor_id );
 		$instructor->remove_role( tutor()->instructor_role );
 	}
@@ -471,7 +471,7 @@ class Instructors_List {
 		 * for apply again as instructor with show message to applier in frontend.
 		 */
 		self::remove_instructor_role( $instructor_id, 'try_again' );
-		UserMetaHelper::delete( $instructor_id, '_is_tutor_instructor' );
+		delete_user_meta( $instructor_id, '_is_tutor_instructor' );
 
 		do_action( 'tutor_after_rejected_instructor', $instructor_id );
 	}
@@ -528,6 +528,8 @@ class Instructors_List {
 			$in_clause = "''";
 		}
 
+		$user_in_clause = '';
+
 		$offset   = absint( $offset );
 		$per_page = absint( $per_page );
 		$params[] = $offset;
@@ -552,7 +554,7 @@ class Instructors_List {
 					LEFT JOIN {$wpdb->usermeta} AS umeta
 						ON umeta.user_id = user.ID
 						AND umeta.meta_key = %s
-					WHERE ins_status.meta_value IN ($in_clause)
+					WHERE {$user_in_clause} ins_status.meta_value IN ($in_clause)
 						AND (user.user_email LIKE %s OR user.display_name LIKE %s)
 						{$course_clause}
 						{$date_clause}
