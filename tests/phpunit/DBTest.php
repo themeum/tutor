@@ -1650,7 +1650,7 @@ class DBTest extends \WP_UnitTestCase {
 	/**
 	 * Test DB::prepare_table_name in single site environment.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @return void
 	 */
@@ -1675,7 +1675,7 @@ class DBTest extends \WP_UnitTestCase {
 	/**
 	 * Test DB::prepare_table_name for site-specific tables in multisite.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @return void
 	 */
@@ -1710,7 +1710,7 @@ class DBTest extends \WP_UnitTestCase {
 	/**
 	 * Test DB::prepare_table_name for global tables in multisite.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @return void
 	 */
@@ -1760,7 +1760,7 @@ class DBTest extends \WP_UnitTestCase {
 	/**
 	 * Test DB::prepare_table_name for custom tables starting with global table names.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @return void
 	 */
@@ -1788,7 +1788,7 @@ class DBTest extends \WP_UnitTestCase {
 	/**
 	 * Test DB::prepare_table_name preserves table aliases and applies base prefix for global tables.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @return void
 	 */
@@ -1830,7 +1830,7 @@ class DBTest extends \WP_UnitTestCase {
 	/**
 	 * Test DB::has_table() and DB::has_column() support table names starting with digits.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @return void
 	 */
@@ -1869,7 +1869,7 @@ class DBTest extends \WP_UnitTestCase {
 	/**
 	 * Test DB::table() query generation under multisite conditions.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @return void
 	 */
@@ -1900,7 +1900,7 @@ class DBTest extends \WP_UnitTestCase {
 	/**
 	 * Test DB::get_table_prefix.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @return void
 	 */
@@ -2681,7 +2681,7 @@ class DBTest extends \WP_UnitTestCase {
 	/**
 	 * Test security hardening and edge-case validations from PR feedback.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @return void
 	 */
