@@ -33,6 +33,9 @@ use Tutor\Database\Tables\CartsTable;
 use Tutor\Database\Tables\CartItemsTable;
 use Tutor\Database\Tables\CustomersTable;
 use Tutor\Database\Tables\SchedulerTable;
+use Tutor\Database\Tables\LegalConsentsTable;
+use Tutor\Database\Tables\UserConsentsTable;
+use Tutor\Database\Tables\LegalConsentLogsTable;
 
 /**
  * Class TableManager
@@ -66,6 +69,9 @@ class TableManager {
 		CartItemsTable::class,
 		CustomersTable::class,
 		SchedulerTable::class,
+		LegalConsentsTable::class,
+		UserConsentsTable::class,
+		LegalConsentLogsTable::class,
 	);
 
 	/**

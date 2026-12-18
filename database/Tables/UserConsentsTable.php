@@ -1,48 +1,47 @@
 <?php
 /**
- * GDPR user contents table.
+ * User Consents Table.
  *
- * @package Tutor\GDPR\DB
+ * @package Tutor\Database\Tables
  * @author Themeum <support@themeum.com>
  * @link https://themeum.com
- * @since 4.0.0
+ * @since 4.3.0
  */
 
-namespace Tutor\GDPR\DB;
+namespace Tutor\Database\Tables;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * User contents table class.
+ * Class UserConsentsTable
+ *
+ * @since 4.3.0
  */
-class UserConsents extends DB {
+class UserConsentsTable extends Table {
 
 	/**
-	 * Get table name.
+	 * Base table name.
 	 *
-	 * @since 4.0.0
+	 * @since 4.3.0
+	 *
+	 * @var string
+	 */
+	protected static $table = 'tutor_user_consents';
+
+	/**
+	 * Get CREATE TABLE SQL DDL schema.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param bool $include_constraints Whether to include foreign key constraints.
 	 *
 	 * @return string
 	 */
-	public static function get_table_name() {
-		global $wpdb;
-		return $wpdb->prefix . 'tutor_user_consents';
-	}
+	public static function get_schema( bool $include_constraints = true ): string {
+		$table   = static::get_name();
+		$collate = static::get_charset_collate();
 
-	/**
-	 * Get create table schema.
-	 *
-	 * @since 4.0.0
-	 *
-	 * @return string
-	 */
-	public static function get_schema() {
-		global $wpdb;
-
-		$table_name      = static::get_table_name();
-		$charset_collate = $wpdb->get_charset_collate();
-
-		return "CREATE TABLE {$table_name} (
+		return "CREATE TABLE {$table} (
 			id BIGINT UNSIGNED AUTO_INCREMENT,
 			user_id BIGINT UNSIGNED NULL,
 			user_email VARCHAR(190) NOT NULL,
@@ -59,6 +58,6 @@ class UserConsents extends DB {
 			KEY user_id (user_id),
 			KEY consent_title (consent_title),
 			KEY created_at_gmt (created_at_gmt)
-		) {$charset_collate};";
+		) {$collate};";
 	}
 }
