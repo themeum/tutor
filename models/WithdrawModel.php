@@ -107,7 +107,7 @@ class WithdrawModel {
 		$end_date   = Input::get( 'end_date' );
 
 		if ( ! empty( $start_date ) && ! empty( $end_date ) ) {
-			$where['DATE(created_at)'] = array( 'BETWEEN', array( $start_date, $end_date ) );
+			$where['DATE(created_at) BETWEEN %s AND %s'] = array( 'RAW', array( $start_date, $end_date ) );
 		}
 
 		$tabs [] = array(
@@ -195,7 +195,7 @@ class WithdrawModel {
                         HAVING user_id = u.ID
                     ),0) total_matured
                     
-                FROM {$wpdb->prefix}users u WHERE u.ID=%d
+                FROM {$wpdb->users} u WHERE u.ID=%d
                 
                 ) a",
 				'completed',
@@ -242,7 +242,7 @@ class WithdrawModel {
 		}
 
 		if ( isset( $filter['start_date'], $filter['end_date'] ) ) {
-			$where['DATE(withdraw_tbl.created_at)'] = array( 'BETWEEN', array( $filter['start_date'], $filter['end_date'] ) );
+			$where['DATE(withdraw_tbl.created_at) BETWEEN %s AND %s'] = array( 'RAW', array( $filter['start_date'], $filter['end_date'] ) );
 		}
 
 		if ( isset( $filter['search'] ) && ! empty( $filter['search'] ) ) {

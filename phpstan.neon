@@ -1,5 +1,7 @@
 parameters:
     level: 3
+    scanFiles:
+      - tests/stubs/wp-cli.php
     scanDirectories:
       - ../tutor-pro
       - ../woocommerce
@@ -10,3 +12,5 @@ parameters:
         - vendor
         # Exclude the GitHub Actions workflow directory
         - .github
+        # Exclude test files
+        - tests

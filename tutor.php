@@ -4,11 +4,11 @@
  * Plugin URI: https://tutorlms.com
  * Description: Build and manage professional online courses with unlimited lessons, a flexible quiz engine, and a complete student learning experience. No coding needed.
  * Author: Themeum
- * Version: 4.2.4
+ * Version: 4.2.5
  * Author URI: https://themeum.com
  * Requires PHP: 7.4
  * Requires at least: 5.3
- * Tested up to: 7.1
+ * Tested up to: 7.2
  * License: GPLv2 or later
  * Text Domain: tutor
  *
@@ -26,7 +26,7 @@ require_once __DIR__ . '/includes/bootstrap.php';
  *
  * @since 1.0.0
  */
-define( 'TUTOR_VERSION', '4.2.4' );
+define( 'TUTOR_VERSION', '4.2.5' );
 define( 'TUTOR_FILE', __FILE__ );
 define( 'TUTOR_ENV', 'PROD' ); // DEV || PROD.
 
