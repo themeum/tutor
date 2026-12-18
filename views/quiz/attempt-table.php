@@ -105,7 +105,7 @@ if ( 'course-single-previous-attempts' === $context && is_array( $attempt_list )
 										<div class="tutor-fs-7 tutor-fw-normal">
 											<?php echo esc_html( QuizModel::get_attempt_date( $attempt ) ); ?>
 										</div>
-										<div class="tutor-mt-4">
+										<div class="tutor-mt-4 tutor-text-wrap">
 											<?php
 											echo esc_html( get_the_title( $attempt->quiz_id ) );
 											if ( ! is_admin() ) {

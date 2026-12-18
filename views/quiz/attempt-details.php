@@ -441,7 +441,7 @@ if ( is_array( $answers ) && count( $answers ) ) {
 								case 'questions':
 									?>
 										<td class="questions" data-title="<?php echo esc_attr( $column ); ?>">
-											<span class="tutor-fs-7 tutor-fw-medium tutor-d-flex tutor-align-center">
+											<span class="tutor-fs-7 tutor-fw-medium tutor-d-flex tutor-align-center tutor-text-wrap">
 											<?php echo esc_html( stripslashes( $answer->question_title ) ); ?>
 											</span>
 										</td>

@@ -12,6 +12,10 @@
   }
 
   .tutor-quiz-summary-overview {
+    h2 {
+      @include tutor-text-wrap();
+    }
+
     @include tutor-breakpoint-down(sm) {
       background-color: $tutor-surface-base;
       border-radius: $tutor-radius-2xl;

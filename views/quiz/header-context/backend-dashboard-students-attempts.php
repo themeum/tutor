@@ -34,7 +34,7 @@ if ( empty( $back_url ) ) {
 	<div class="tutor-fs-7 tutor-color-secondary">
 		<?php echo esc_html__( 'Course', 'tutor' ) . ': ' . esc_html( $course_title ); ?>
 	</div>
-	<div class="header-title tutor-fs-5 tutor-fw-medium tutor-color-black tutor-mt-12">
+	<div class="header-title tutor-fs-5 tutor-fw-medium tutor-color-black tutor-mt-12 tutor-text-wrap">
 		<?php echo esc_html__( 'Quiz', 'tutor' ) . ': ' . esc_html( $quiz_title ); ?>
 	</div>
 </header>

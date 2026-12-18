@@ -126,6 +126,10 @@ $text-align-utils: (
   @include tutor-text-truncate();
 }
 
+.tutor-text-wrap {
+  @include tutor-text-wrap();
+}
+
 .tutor-text-ellipsis {
   text-overflow: ellipsis;
 }
