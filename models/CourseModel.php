@@ -17,6 +17,7 @@ use TUTOR\Lesson;
 use Tutor\Ecommerce\Tax;
 use InvalidArgumentException;
 use Tutor\Helpers\QueryHelper;
+use Tutor\Helpers\UserMetaHelper;
 use TUTOR\User;
 use TUTOR_ASSIGNMENTS\Assignments;
 
@@ -1212,7 +1213,7 @@ class CourseModel {
 		$instructor_ids = $wpdb->get_col(
 			$wpdb->prepare(
 				"SELECT user_id FROM {$wpdb->usermeta} WHERE meta_key=%s AND meta_value=%s",
-				'_tutor_instructor_course_id',
+				UserMetaHelper::key( '_tutor_instructor_course_id' ),
 				$course_id
 			)
 		);

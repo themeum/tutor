@@ -277,4 +277,31 @@ class Multisite {
 
 		return array_map( 'intval', $user_ids );
 	}
+
+	/**
+	 * Get users JOIN SQL for a specific blog.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param int|null $blog_id Blog ID. Defaults to the current blog.
+	 *
+	 * @return string
+	 */
+	public static function get_blog_users_join_sql( ?int $blog_id = null ): string {
+		if ( ! is_multisite() ) {
+			return '';
+		}
+
+		global $wpdb;
+
+		$blog_id        = $blog_id ?? get_current_blog_id();
+		$capability_key = $wpdb->get_blog_prefix( $blog_id ) . 'capabilities';
+
+		return $wpdb->prepare(
+			"INNER JOIN {$wpdb->usermeta} meta_capability
+            ON {$wpdb->users}.ID = meta_capability.user_id
+            AND meta_capability.meta_key = %s",
+			$capability_key
+		);
+	}
 }
