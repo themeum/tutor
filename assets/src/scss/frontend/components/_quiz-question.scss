@@ -369,12 +369,3 @@
   }
 }
 
-// Keep MathJax display formulas inline across Modern Mode learning area, quizzes, and attempt details.
-.tutor-learning-area,
-.tutor-quiz-summary-page,
-.tutor-quiz-question {
-  mjx-container,
-  .MathJax_Display {
-    display: inline !important;
-  }
-}

@@ -178,13 +178,6 @@
 		@include meta.load-css('quiz');
 	}
 
-	/**
-	* Latex disply inline support.
-	* @since 2.2.4
-	*/
-	mjx-container, .MathJax_Display {
-		display: inline!important;
-	}
 }
 
 @include meta.load-css('spotlight');

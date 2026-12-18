@@ -1,3 +1,4 @@
+@use "@Core/scss/mixins/mathjax";
 body {
 	-webkit-font-smoothing: antialiased;
 	-moz-osx-font-smoothing: grayscale;
@@ -23,6 +24,9 @@ body {
 		height: auto;
 	}
 }
+
+@include mathjax.tutor-mathjax-inline;
+
 
 .tutor-custom-list-style{
 	list-style: none;

@@ -1,0 +1,6 @@
+// Keep MathJax display formulas inline across Tutor LMS.
+@mixin tutor-mathjax-inline {
+  mjx-container, .MathJax_Display {
+    display: inline !important;
+  }
+}

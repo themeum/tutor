@@ -1,5 +1,7 @@
 import { useState } from 'react';
 
+import Text from '@TutorShared/atoms/Text';
+
 import For from '@TutorShared/controls/For';
 import Show from '@TutorShared/controls/Show';
 import { type QuizQuestionOption } from '@TutorShared/utils/types';
@@ -62,7 +64,9 @@ const MultipleChoicePreview = ({
                       tabIndex={-1}
                     />
                     <img src={answer.image_url} alt={answer.answer_title} />
-                    <div data-title>{answer.answer_title}</div>
+                    <div data-title>
+                      <Text text={answer.answer_title || ''} />
+                    </div>
                   </>
                 }
               >
@@ -78,7 +82,9 @@ const MultipleChoicePreview = ({
                       onChange={() => toggleAnswer(answerId)}
                       tabIndex={-1}
                     />
-                    <label htmlFor={inputId}>{answer.answer_title}</label>
+                    <label htmlFor={inputId}>
+                      <Text text={answer.answer_title || ''} />
+                    </label>
                   </div>
                 </div>
               </Show>

@@ -4,6 +4,7 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 
 import Checkbox from '@TutorShared/atoms/CheckBox';
 import { LoadingSection } from '@TutorShared/atoms/LoadingSpinner';
+import Text from '@TutorShared/atoms/Text';
 
 import { borderRadius, colorTokens, spacing } from '@TutorShared/config/styles';
 import { typography } from '@TutorShared/config/typography';
@@ -151,7 +152,9 @@ const CollectionListTable = ({ form }: CourseListTableProps) => {
                   }
                 />
                 <div css={styles.title}>
-                  <div data-collection-title>{item.post_title}</div>
+                  <div data-collection-title>
+                    <Text text={item.post_title} />
+                  </div>
                   <Show when={(totalItemsCount ?? 0) > 0}>
                     <div>
                       {
