@@ -159,6 +159,11 @@
 
       gap: $tutor-spacing-4;
       color: $tutor-text-secondary;
+
+      @include tutor-breakpoint-down(sm) {
+        flex-wrap: wrap;
+        row-gap: $tutor-spacing-2;
+      }
     }
 
     &-id {
@@ -173,13 +178,14 @@
 
     &-payment-method {
       @include tutor-breakpoint-down(sm) {
-        .tutor-badge {
+        .tutor-badge:has(img, svg) {
           font-size: 0;
           line-height: 0;
           gap: 0;
           padding: $tutor-spacing-2;
 
-          img {
+          img,
+          svg {
             display: block;
           }
         }
