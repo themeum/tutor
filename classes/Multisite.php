@@ -283,23 +283,26 @@ class Multisite {
 	 *
 	 * @since 4.3.0
 	 *
-	 * @param int|null $blog_id Blog ID. Defaults to the current blog.
+	 * @param int|null $blog_id          Blog ID. Defaults to the current blog.
+	 * @param string   $user_table_alias Optional table alias for the users table (e.g. 'u').
 	 *
 	 * @return string
 	 */
-	public static function get_blog_users_join_sql( ?int $blog_id = null ): string {
+	public static function get_blog_users_join_sql( ?int $blog_id = null, string $user_table_alias = '' ): string {
 		if ( ! is_multisite() ) {
 			return '';
 		}
 
 		global $wpdb;
 
-		$blog_id        = $blog_id ?? get_current_blog_id();
-		$capability_key = $wpdb->get_blog_prefix( $blog_id ) . 'capabilities';
+		$blog_id          = $blog_id ?? get_current_blog_id();
+		$capability_key   = $wpdb->get_blog_prefix( $blog_id ) . 'capabilities';
+		$sanitized_alias  = preg_replace( '/[^a-zA-Z0-9_]/', '', $user_table_alias );
+		$user_table       = '' !== $sanitized_alias ? $sanitized_alias : $wpdb->users;
 
 		return $wpdb->prepare(
 			"INNER JOIN {$wpdb->usermeta} meta_capability
-            ON {$wpdb->users}.ID = meta_capability.user_id
+            ON {$user_table}.ID = meta_capability.user_id
             AND meta_capability.meta_key = %s",
 			$capability_key
 		);
