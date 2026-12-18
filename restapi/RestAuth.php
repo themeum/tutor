@@ -1305,7 +1305,11 @@ class RestAuth {
 			return true;
 		}
 
-		return user_can( $current, 'list_users' ) || user_can( $current, 'manage_options' );
+		if ( is_multisite() && ! is_user_member_of_blog( $target ) ) {
+			return false;
+		}
+
+		return user_can( $current, 'edit_user', $target );
 	}
 
 	/**
@@ -1563,7 +1567,7 @@ class RestAuth {
 		}
 
 		$user_id = absint( $request->get_param( 'id' ) );
-		if ( ! $user_id || ! get_userdata( $user_id ) ) {
+		if ( ! $user_id || ! get_userdata( $user_id ) || ( is_multisite() && ! is_user_member_of_blog( $user_id ) ) ) {
 			return self::invalid_resource_error( __( 'Author not found.', 'tutor' ) );
 		}
 
@@ -1998,6 +2002,9 @@ class RestAuth {
 
 		// Privileged users may see private fields, including guest reviews (user_id 0).
 		if ( user_can( $viewer_id, 'list_users' ) ) {
+			if ( $target_user_id > 0 && is_multisite() && ! is_user_member_of_blog( $target_user_id ) && ! is_super_admin( $viewer_id ) ) {
+				return false;
+			}
 			return true;
 		}
 
