@@ -342,7 +342,7 @@ class Tools_V2 {
 				'desc'      => __( 'Connect AI clients (Cursor, Claude) to Tutor', 'tutor' ),
 				'template'  => 'mcp',
 				'view_path' => tutor()->path . 'views/pages/tools/',
-				'icon'      => 'tutor-icon-api',
+				'icon'      => 'tutor-mcp.svg',
 				'blocks'    => array(
 					'block' => array(),
 				),
