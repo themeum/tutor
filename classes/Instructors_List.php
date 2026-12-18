@@ -590,8 +590,6 @@ class Instructors_List {
 	public static function count_total_instructors( array $status, $search = '', $course_id = '', $date = '', $unique_cache_key = '' ) {
 		global $wpdb;
 
-		// Placeholder order must match the order of %s/%d in the SQL below:
-		// status meta key -> (multisite join) -> course meta key -> search x2 -> course -> date.
 		$params        = array( self::get_status_meta_key() );
 		$blog_join     = self::get_multisite_blog_join( $params );
 		$params[]      = UserMetaHelper::key( '_tutor_instructor_course_id' );

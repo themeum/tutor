@@ -12,7 +12,6 @@ namespace Tutor\Models;
 
 use TUTOR\Course;
 use Tutor\Helpers\QueryHelper;
-use TUTOR\Multisite;
 
 /**
  * UserModel class
