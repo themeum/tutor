@@ -3,7 +3,7 @@ Contributors: themeum
 Donate link: https://tutorlms.com
 Tags: lms, course, elearning, education, learning management system
 Requires at least: 5.3
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
 Stable tag: 4.2.5
 License: GPLv3
@@ -338,9 +338,21 @@ Tutor LMS allows you to offer certificates to your students upon course completi
 
 == Changelog ==
 
-= 4.2.5 - 07 Dec, 2026
+= 4.2.5 - 21 Dec, 2026
 
-Coming soon...
+Improvement: Strengthened checkout data validation.
+Improvement: Add support for Vimeo Player URLs in Course Builder.
+Improvement: Multilingual support.
+Improvement: Strengthened overall security measurements.
+Fix: Tutor LMS admin scripts break WPBakery backend editor drag and drop on pages.
+Fix: Scheduled (Coming Soon) courses are not displayed in course lists when using Tutor LMS shortcode(tutor_course). (Pro)
+Fix: instructor email notification failure when a quiz attempt is abandoned. (Pro)
+Fix: Tax not applied after re-adding a previously deleted state
+Fix: Automatic BLIK Renewal Fails. (Pro)
+Fix: Course gifting fails with WooCommerce integration. (Pro)
+Fix: Gift Course results in an empty WooCommerce cart when WooCommerce Subscriptions is active. (Pro)
+Fix: Latex line break issue before and after equation in Modern Mode.
+Fix: Turning off subscription auto-renewal causes enrollment cancel. (Pro)
 
 = 4.2.4 - 01 Dec, 2026
 
