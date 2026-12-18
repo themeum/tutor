@@ -12,6 +12,10 @@ namespace Tutor\Cache;
 /**
  * TutorCache class
  *
+ * On multisite every key is transparently namespaced by the current blog ID, so
+ * data cached for one site is never served after `switch_to_blog()` to another.
+ * Callers keep using plain keys; single-site installs are unchanged.
+ *
  * @since 2.1.9
  */
 final class TutorCache {
@@ -52,6 +56,26 @@ final class TutorCache {
 	}
 
 	/**
+	 * Namespace a cache key by the current blog on multisite.
+	 *
+	 * Resolved on every call (not stored) so it follows switch_to_blog() /
+	 * restore_current_blog(). Returns the key unchanged on a single site.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param string|int $key Cache key.
+	 *
+	 * @return string|int
+	 */
+	private static function scope_key( $key ) {
+		if ( ! is_multisite() ) {
+			return $key;
+		}
+
+		return 'blog_' . get_current_blog_id() . ':' . $key;
+	}
+
+	/**
 	 * Check valid cache key.
 	 *
 	 * @since 2.1.9
@@ -88,6 +112,8 @@ final class TutorCache {
 			return false;
 		}
 
+		$key = self::scope_key( $key );
+
 		if ( array_key_exists( $key, $instance->data ) ) {
 			return $instance->data[ $key ];
 		}
@@ -111,17 +137,60 @@ final class TutorCache {
 			return false;
 		}
 
-		$instance->data[ $key ] = $value;
+		$instance->data[ self::scope_key( $key ) ] = $value;
+	}
+
+	/**
+	 * Delete a cache key (current site on multisite).
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param string $key cache key.
+	 *
+	 * @return bool True if the key existed and was removed.
+	 */
+	public static function delete( $key ): bool {
+		$instance = self::getInstance();
+		if ( ! $instance->is_valid_key( $key ) ) {
+			return false;
+		}
+
+		$key = self::scope_key( $key );
+		if ( ! array_key_exists( $key, $instance->data ) ) {
+			return false;
+		}
+
+		unset( $instance->data[ $key ] );
+		return true;
 	}
 
 	/**
 	 * Get all cached data.
 	 *
+	 * On multisite only the current site's entries are returned, with the
+	 * blog namespace stripped, so the result has the same shape as on a
+	 * single site.
+	 *
 	 * @since 2.1.9
+	 * @since 4.3.0 Returns the current site's entries on multisite.
 	 *
 	 * @return array
 	 */
 	public static function get_all() {
-		return self::getInstance()->data;
+		$data = self::getInstance()->data;
+		if ( ! is_multisite() ) {
+			return $data;
+		}
+
+		$prefix = self::scope_key( '' );
+		$length = strlen( $prefix );
+		$result = array();
+		foreach ( $data as $key => $value ) {
+			if ( 0 === strpos( (string) $key, $prefix ) ) {
+				$result[ substr( (string) $key, $length ) ] = $value;
+			}
+		}
+
+		return $result;
 	}
 }

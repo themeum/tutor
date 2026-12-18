@@ -17,6 +17,7 @@ use TUTOR\Backend_Page_Trait;
 use Tutor\Cache\TutorCache;
 use Tutor\Core\Input;
 use Tutor\Helpers\QueryHelper;
+use Tutor\Helpers\UserMetaHelper;
 
 /**
  * Instructors_List class
@@ -28,6 +29,16 @@ class Instructors_List {
 	const INSTRUCTOR_LIST_PAGE       = 'tutor-instructors';
 	const INSTRUCTOR_LIST_CACHE_KEY  = 'tutor-instructors-list';
 	const INSTRUCTOR_COUNT_CACHE_KEY = 'tutor-instructors-count';
+
+	/**
+	 * Base user meta key that stores the instructor status.
+	 *
+	 * On multisite the key is prefixed with the blog prefix so that the
+	 * status is stored per site (see get_status_meta_key()).
+	 *
+	 * @since 4.3.0
+	 */
+	const INSTRUCTOR_STATUS_META_KEY = '_tutor_instructor_status';
 
 	const STATUS_APPROVED = 'approved';
 	const STATUS_PENDING  = 'pending';
@@ -76,6 +87,22 @@ class Instructors_List {
 		if ( 'page_title' === $name ) {
 			return esc_html__( 'Instructor', 'tutor' );
 		}
+	}
+
+	/**
+	 * Get the user meta key used to store instructor status.
+	 *
+	 * Thin wrapper around UserMetaHelper::key(): the legacy key on a single
+	 * site, `{blog_prefix}_tutor_instructor_status` on multisite.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param int|null $blog_id Optional blog ID. Defaults to the current blog.
+	 *
+	 * @return string
+	 */
+	public static function get_status_meta_key( $blog_id = null ): string {
+		return UserMetaHelper::key( self::INSTRUCTOR_STATUS_META_KEY, $blog_id );
 	}
 
 	/**
@@ -145,6 +172,9 @@ class Instructors_List {
 	 * Handle bulk action for instructor delete
 	 *
 	 * @since 2.0.0
+	 * @since 4.3.0 On multisite, "delete" removes the user from the current
+	 *              site only instead of deleting the account network-wide.
+	 *
 	 * @return string JSON response.
 	 */
 	public function instructor_bulk_action() {
@@ -164,10 +194,21 @@ class Instructors_List {
 			return wp_send_json_error();
 		}
 		if ( 'delete' === $action ) {
-			// Delete user from student_list class.
-			do_action( 'tutor_before_instructor_delete', $bulk_ids );
-			$response = Students_List::delete_students( $bulk_ids );
-			do_action( 'tutor_after_instructor_delete', $bulk_ids );
+			$ids = self::filter_ids_for_current_blog( array_map( 'intval', explode( ',', $bulk_ids ) ) );
+			if ( empty( $ids ) ) {
+				return wp_send_json_error();
+			}
+
+			$filtered_bulk_ids = implode( ',', $ids );
+			do_action( 'tutor_before_instructor_delete', $filtered_bulk_ids );
+			if ( is_multisite() ) {
+				// Do not delete a network-wide account, only detach it from this site.
+				$response = self::remove_instructors_from_current_blog( $ids );
+			} else {
+				// Delete user from student_list class.
+				$response = Students_List::delete_students( $filtered_bulk_ids );
+			}
+			do_action( 'tutor_after_instructor_delete', $filtered_bulk_ids );
 		} else {
 			do_action( 'tutor_before_instructor_update', $bulk_ids );
 			$response = self::update_instructors( $action, $bulk_ids );
@@ -180,9 +221,99 @@ class Instructors_List {
 	}
 
 	/**
+	 * Remove instructors from the current site (multisite only).
+	 *
+	 * The user account stays on the network and on any other sites it belongs
+	 * to. The site-specific instructor status is cleaned up.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param int[] $user_ids User IDs.
+	 *
+	 * @return bool True if at least one user was removed and none failed.
+	 */
+	private static function remove_instructors_from_current_blog( array $user_ids ): bool {
+		$blog_id    = get_current_blog_id();
+		$current_id = get_current_user_id();
+		$removed    = 0;
+		$failed     = 0;
+
+		foreach ( $user_ids as $user_id ) {
+			$user_id = (int) $user_id;
+
+			// Never let an admin remove themselves through bulk action.
+			if ( $user_id === $current_id ) {
+				continue;
+			}
+
+			$result = remove_user_from_blog( $user_id, $blog_id );
+			if ( is_wp_error( $result ) ) {
+				++$failed;
+				continue;
+			}
+
+			// Clean up this site's instructor data only; other sites keep theirs.
+			foreach ( array( self::INSTRUCTOR_STATUS_META_KEY, '_is_tutor_instructor', '_tutor_instructor_approved' ) as $meta_key ) {
+				delete_user_meta( $user_id, $meta_key );
+			}
+			++$removed;
+		}
+
+		return $removed > 0 && 0 === $failed;
+	}
+
+	/**
+	 * Filter user IDs to members of the current blog on multisite.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param int[] $user_ids User IDs.
+	 *
+	 * @return int[]
+	 */
+	private static function filter_ids_for_current_blog( array $user_ids ): array {
+		$user_ids = array_values( array_filter( array_map( 'intval', $user_ids ) ) );
+		if ( ! is_multisite() || empty( $user_ids ) ) {
+			return $user_ids;
+		}
+
+		$blog_id = get_current_blog_id();
+		return array_values(
+			array_filter(
+				$user_ids,
+				static function ( int $user_id ) use ( $blog_id ): bool {
+					return is_user_member_of_blog( $user_id, $blog_id );
+				}
+			)
+		);
+	}
+
+	/**
+	 * Build a multisite capabilities JOIN clause and append its prepared parameter.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param array $params Prepared query parameters (modified in place).
+	 *
+	 * @return string SQL JOIN clause or empty string on single-site.
+	 */
+	private static function get_multisite_blog_join( array &$params ): string {
+		if ( ! is_multisite() ) {
+			return '';
+		}
+
+		global $wpdb;
+		$params[] = $wpdb->get_blog_prefix() . 'capabilities';
+		return "INNER JOIN {$wpdb->usermeta} AS blog_caps
+						ON ( user.ID = blog_caps.user_id )
+						AND blog_caps.meta_key = %s";
+	}
+
+	/**
 	 * Execute bulk action for enrollment list ex: complete | cancel
 	 *
 	 * @since 2.0.0
+	 * @since 4.3.0 Uses blog-specific status meta key on multisite.
 	 *
 	 * @param string $status hold status for updating.
 	 * @param string $user_ids comma seperated user ids.
@@ -194,7 +325,11 @@ class Instructors_List {
 		$status           = sanitize_text_field( $status );
 		$instructor_table = $wpdb->usermeta;
 
-		$ids       = array_map( 'intval', explode( ',', $user_ids ) );
+		$ids = self::filter_ids_for_current_blog( array_map( 'intval', explode( ',', $user_ids ) ) );
+		if ( empty( $ids ) ) {
+			return false;
+		}
+
 		$in_clause = QueryHelper::prepare_in_clause( $ids );
 
 		//phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
@@ -204,16 +339,14 @@ class Instructors_List {
 				WHERE user_id IN ($in_clause) 
 				AND meta_key = %s",
 				$status,
-				'_tutor_instructor_status'
+				self::get_status_meta_key()
 			)
 		);
 		//phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
 		// Remove role.
 		if ( 'pending' === $status || 'blocked' === $status ) {
-			$arr = explode( ',', $user_ids );
-			foreach ( $arr as $instructor_id ) {
-				$instructor_id = (int) sanitize_text_field( $instructor_id );
+			foreach ( $ids as $instructor_id ) {
 				if ( 'pending' === $status ) {
 					self::remove_instructor_role( $instructor_id, $status );
 				} else {
@@ -222,17 +355,13 @@ class Instructors_List {
 			}
 		}
 		if ( 'reject' === $status ) {
-			$arr = explode( ',', $user_ids );
-			foreach ( $arr as $instructor_id ) {
-				$instructor_id = (int) sanitize_text_field( $instructor_id );
+			foreach ( $ids as $instructor_id ) {
 				self::instructor_rejection( $instructor_id );
 			}
 		}
 
 		if ( 'approved' === $status ) {
-			$arr = explode( ',', $user_ids );
-			foreach ( $arr as $instructor_id ) {
-				$instructor_id = (int) sanitize_text_field( $instructor_id );
+			foreach ( $ids as $instructor_id ) {
 				self::add_instructor_role( $instructor_id, $status );
 			}
 		}
@@ -267,6 +396,7 @@ class Instructors_List {
 	 * Initialize instructor_role to a user
 	 *
 	 * @since 1.0.0
+	 * @since 4.3.0 Uses blog-specific status meta key on multisite.
 	 *
 	 * @param integer $instructor_id | user id that need to add role.
 	 * @param string  $status | status that will added with role (approved).
@@ -279,7 +409,7 @@ class Instructors_List {
 
 		do_action( 'tutor_before_approved_instructor', $instructor_id );
 
-		update_user_meta( $instructor_id, '_tutor_instructor_status', $status );
+		update_user_meta( $instructor_id, self::INSTRUCTOR_STATUS_META_KEY, $status );
 		update_user_meta( $instructor_id, '_tutor_instructor_approved', tutor_time() );
 		update_user_meta( $instructor_id, User::INSTRUCTOR_APPROVAL_NOTICE_META, true );
 
@@ -294,6 +424,7 @@ class Instructors_List {
 	 * Initialize instructor_role to a user
 	 *
 	 * @since 1.0.0
+	 * @since 4.3.0 Uses blog-specific status meta key on multisite.
 	 *
 	 * @param int    $instructor_id | user id that need to add role.
 	 * @param string $status | status that will added with role (approved).
@@ -303,7 +434,7 @@ class Instructors_List {
 	protected static function remove_instructor_role( int $instructor_id, string $status ) {
 		$instructor_id = sanitize_text_field( $instructor_id );
 		$status        = sanitize_text_field( $status );
-		update_user_meta( $instructor_id, '_tutor_instructor_status', $status );
+		update_user_meta( $instructor_id, self::INSTRUCTOR_STATUS_META_KEY, $status );
 		// Set view as student for blocked and pending instructor.
 		update_user_meta( $instructor_id, User::VIEW_MODE_USER_META, User::VIEW_AS_STUDENT );
 		$instructor = new \WP_User( $instructor_id );
@@ -349,6 +480,8 @@ class Instructors_List {
 	 * Get instructors list
 	 *
 	 * @since 2.1.7
+	 * @since 4.3.0 Uses blog-specific status meta key on multisite and the
+	 *              cache key now depends on the query arguments.
 	 *
 	 * @param array  $status instructor status: approved, pending, block.
 	 * @param int    $offset offset for pagination.
@@ -363,7 +496,9 @@ class Instructors_List {
 	public static function get_instructors( array $status, $offset, $per_page, $search = '', $course_id = '', $date = '', $order = 'DESC' ) {
 		global $wpdb;
 
-		$params        = array();
+		$params        = array( self::get_status_meta_key() );
+		$blog_join     = self::get_multisite_blog_join( $params );
+		$params[]      = UserMetaHelper::key( '_tutor_instructor_course_id' );
 		$search_clause = '%' . $wpdb->esc_like( $search ) . '%';
 
 		$params[] = $search_clause;
@@ -412,10 +547,11 @@ class Instructors_List {
 						
 					INNER JOIN {$wpdb->usermeta} AS ins_status
 						ON ( user.ID = ins_status.user_id )
-						AND ins_status.meta_key = '_tutor_instructor_status'
+						AND ins_status.meta_key = %s
+					{$blog_join}
 					LEFT JOIN {$wpdb->usermeta} AS umeta
 						ON umeta.user_id = user.ID
-						AND umeta.meta_key = '_tutor_instructor_course_id'
+						AND umeta.meta_key = %s
 					WHERE ins_status.meta_value IN ($in_clause)
 						AND (user.user_email LIKE %s OR user.display_name LIKE %s)
 						{$course_clause}
@@ -424,19 +560,12 @@ class Instructors_List {
 					LIMIT %d, %d;
 				";
 
-		$result = TutorCache::get( self::INSTRUCTOR_LIST_CACHE_KEY );
+		$cache_key = self::INSTRUCTOR_LIST_CACHE_KEY . '_' . md5( $query . wp_json_encode( $params ) );
+		$result    = TutorCache::get( $cache_key );
 		if ( false === $result ) {
-			TutorCache::set(
-				self::INSTRUCTOR_LIST_CACHE_KEY,
-				//phpcs:disable
-				$result = $wpdb->get_results(
-					$wpdb->prepare(
-						$query,
-						$params
-					)
-				)
-				//phpcs:enable
-			);
+			$sql    = $wpdb->prepare( $query, $params );
+			$result = $wpdb->get_results( $sql );
+			TutorCache::set( $cache_key, $result );
 		}
 
 		return $result;
@@ -446,6 +575,7 @@ class Instructors_List {
 	 * Count total instructors
 	 *
 	 * @since 2.1.7
+	 * @since 4.3.0 Multisite support added.
 	 *
 	 * @param array  $status instructor status: approved, pending, block.
 	 * @param string $search search keyword.
@@ -460,7 +590,9 @@ class Instructors_List {
 	public static function count_total_instructors( array $status, $search = '', $course_id = '', $date = '', $unique_cache_key = '' ) {
 		global $wpdb;
 
-		$params        = array();
+		$params        = array( self::get_status_meta_key() );
+		$blog_join     = self::get_multisite_blog_join( $params );
+		$params[]      = UserMetaHelper::key( '_tutor_instructor_course_id' );
 		$search_clause = '%' . $wpdb->esc_like( $search ) . '%';
 
 		$params[] = $search_clause;
@@ -487,26 +619,29 @@ class Instructors_List {
 			$in_clause = "''";
 		}
 
-		$query  = "SELECT
+		$query = "SELECT
 					COUNT(DISTINCT user.ID)
-					
 					FROM {$wpdb->users} AS user
-						
 					INNER JOIN {$wpdb->usermeta} AS ins_status
 						ON ( user.ID = ins_status.user_id )
-						AND ins_status.meta_key = '_tutor_instructor_status'
+						AND ins_status.meta_key = %s
+					{$blog_join}
 					LEFT JOIN {$wpdb->usermeta} AS umeta
 						ON umeta.user_id = user.ID
-						AND umeta.meta_key = '_tutor_instructor_course_id'
+						AND umeta.meta_key = %s
 					WHERE ins_status.meta_value IN ($in_clause)
 						AND (user.user_email LIKE %s OR user.display_name LIKE %s)
 						{$course_clause}
 						{$date_clause}
 				";
-		$result = TutorCache::get( self::INSTRUCTOR_COUNT_CACHE_KEY . $unique_cache_key );
+
+		$cache_key = self::INSTRUCTOR_COUNT_CACHE_KEY
+			. $unique_cache_key
+			. '_' . md5( $query . wp_json_encode( $params ) );
+		$result    = TutorCache::get( $cache_key );
 		if ( false === $result ) {
 			TutorCache::set(
-				self::INSTRUCTOR_COUNT_CACHE_KEY,
+				$cache_key,
 				//phpcs:disable
 				$result = $wpdb->get_var(
 					$wpdb->prepare(

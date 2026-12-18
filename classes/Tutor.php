@@ -576,10 +576,10 @@ final class Tutor extends Singleton {
 		 *
 		 * @since 4.2.5
 		 */
-		// @TODO - init multisite.
-		// if ( is_multisite() ) {
-		// new Multisite();
-		// }
+		if ( is_multisite() ) {
+			new Multisite();
+			new UserMeta();
+		}
 
 		/**
 		 * Run Method

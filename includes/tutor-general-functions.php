@@ -1940,6 +1940,10 @@ if ( ! function_exists( 'tutor_is_local_env' ) ) {
 	 * @return bool True if the current environment is local, false otherwise.
 	 */
 	function tutor_is_local_env() {
+		if ( tutor_is_dev_mode() ) {
+        	return true;
+    	}
+
 		$site_url = site_url();
 		return (
 			strpos( $site_url, '.local' ) !== false ||
