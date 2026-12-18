@@ -128,12 +128,14 @@ const HeaderActions = () => {
 
     if (courseId) {
       const determinedPostStatus = determinePostStatus(postStatus, postVisibility);
+      const shouldSetPublishDate =
+        determinedPostStatus === 'publish' && courseDetails.post_status !== 'publish' && !data.isScheduleEnabled;
 
       const response = await updateCourseMutation.mutateAsync({
         course_id: Number(courseId),
         ...payload,
         post_status: determinedPostStatus,
-        ...(!data.isScheduleEnabled
+        ...(shouldSetPublishDate
           ? {
               post_date: format(new Date(), DateFormats.yearMonthDayHourMinuteSecond24H),
               post_date_gmt: convertToGMT(new Date()),

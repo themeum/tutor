@@ -118,6 +118,18 @@ class Course_Filter {
 		$order_by = 'post_date';
 		$order    = 'DESC';
 
+		// Shortcode/archive ordering is sent as part of the archive metadata so
+		// AJAX pagination uses the same stable ordering as the initial query.
+		$requested_order_by = self::sanitize_course_orderby( tutils()->array_get( 'orderby', $sanitized_post, '' ) );
+		if ( null !== $requested_order_by ) {
+			$order_by = 'date' === $requested_order_by ? 'post_date' : $requested_order_by;
+		}
+
+		$requested_order = strtoupper( (string) tutils()->array_get( 'order', $sanitized_post, '' ) );
+		if ( in_array( $requested_order, array( 'ASC', 'DESC' ), true ) ) {
+			$order = $requested_order;
+		}
+
 		if ( isset( $sanitized_post['course_order'] ) ) {
 			switch ( $sanitized_post['course_order'] ) {
 				case 'newest_first':
@@ -336,7 +348,37 @@ class Course_Filter {
 			$args['current_page'] = max( 1, (int) $data['current_page'] );
 		}
 
+		$orderby = isset( $data['orderby'] ) ? self::sanitize_course_orderby( $data['orderby'] ) : null;
+		if ( null !== $orderby ) {
+			$args['orderby'] = $orderby;
+		}
+
+		$order = isset( $data['order'] ) && is_string( $data['order'] ) ? strtoupper( $data['order'] ) : '';
+		if ( in_array( $order, array( 'ASC', 'DESC' ), true ) ) {
+			$args['order'] = $order;
+		}
+
 		return $args;
+	}
+
+	/**
+	 * Sanitize course orderby values documented for the course shortcode.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param mixed $orderby Requested orderby value.
+	 * @return string|null
+	 */
+	public static function sanitize_course_orderby( $orderby ): ?string {
+		$orderby = strtolower( trim( (string) $orderby ) );
+		$allowed = array(
+			'id'    => 'ID',
+			'title' => 'title',
+			'rand'  => 'rand',
+			'date'  => 'date',
+		);
+
+		return $allowed[ $orderby ] ?? null;
 	}
 
 	/**
