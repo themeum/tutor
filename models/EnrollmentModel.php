@@ -373,4 +373,31 @@ class EnrollmentModel {
 			)
 		);
 	}
+
+	/**
+	 * Unenroll a student from a course and clear related data.
+	 *
+	 * Removes the enrollment record, course progress, and student course
+	 * comments (Q&A / reviews). Clears `_is_tutor_student` when the user has
+	 * no remaining enrollments.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param int $student_id Student user ID.
+	 * @param int $course_id  Course post ID.
+	 *
+	 * @return bool
+	 */
+	public static function unenroll_student( int $student_id, int $course_id ): bool {
+		self::delete_enrollment_record( $student_id, $course_id );
+		tutor_utils()->delete_course_progress( $course_id, $student_id );
+		tutor_utils()->delete_student_course_comment( $student_id, $course_id );
+
+		$remaining = self::get_enrolled_data( $student_id, 0, '' );
+		if ( empty( $remaining ) ) {
+			delete_user_meta( $student_id, User::TUTOR_STUDENT_META );
+		}
+
+		return true;
+	}
 }

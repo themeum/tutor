@@ -75,50 +75,83 @@ class REST_Course {
 	 *
 	 * @since 1.7.1
 	 * @since 4.2.0 Whitelist order/orderby; isolate price sort path.
+	 * @since 4.3.0 Support search, author, per_page, status, and instructor scoping; fix tax_query handling.
 	 *
 	 * @param WP_REST_Request $request request data.
 	 *
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function course( WP_REST_Request $request ) {
-		$order      = QueryHelper::get_valid_sort_order( $request->get_param( 'order' ) );
-		$orderby    = self::sanitize_course_orderby( $request->get_param( 'orderby' ) );
-		$paged      = sanitize_text_field( $request->get_param( 'paged' ) );
-		$categories = null;
-		if ( isset( $request['categories'] ) ) {
-			$categories = sanitize_term( explode( ',', $request['categories'] ), $this->course_cat_tax, $context = 'db' );
-		}
-		$tags = null;
-		if ( isset( $request['tags'] ) ) {
-			$tags = sanitize_term( explode( ',', $request['tags'] ), $this->course_tag_tax, $context = 'db' );
-		}
+		$order   = QueryHelper::get_valid_sort_order( (string) $request->get_param( 'order' ) );
+		$orderby = self::sanitize_course_orderby( $request->get_param( 'orderby' ) );
+		$paged   = absint( $request->get_param( 'paged' ) );
+		$search  = sanitize_text_field( (string) $request->get_param( 'search' ) );
+		$author  = absint( $request->get_param( 'author' ) );
 
-		$post_per_page = tutor_utils()->get_option( 'pagination_per_page' );
+		$per_page_param = absint( $request->get_param( 'per_page' ) );
+		$post_per_page  = $per_page_param > 0
+			? min( $per_page_param, 100 )
+			: tutor_utils()->get_option( 'pagination_per_page' );
+
+		$statuses   = 'publish';
+		$scoped_ids = null;
+
+		if ( RestAuth::is_rest_authenticated() ) {
+			$status_param     = sanitize_text_field( (string) $request->get_param( 'status' ) );
+			$scope            = sanitize_text_field( (string) $request->get_param( 'scope' ) );
+			$allowed_statuses = array( 'publish', 'draft', 'pending', 'private', 'trash' );
+
+			if ( User::is_admin() ) {
+				if ( 'any' === $status_param ) {
+					$statuses = $allowed_statuses;
+				} elseif ( in_array( $status_param, $allowed_statuses, true ) ) {
+					$statuses = array( $status_param );
+				}
+			} elseif ( User::is_instructor() || current_user_can( 'edit_tutor_courses' ) ) { // phpcs:ignore WordPress.WP.Capabilities.Unknown -- Tutor custom capability.
+				$needs_scoping = 'mine' === $scope || ( '' !== $status_param && 'publish' !== $status_param );
+				if ( $needs_scoping ) {
+					if ( 'any' === $status_param ) {
+						$statuses = $allowed_statuses;
+					} elseif ( in_array( $status_param, $allowed_statuses, true ) ) {
+						$statuses = array( $status_param );
+					} else {
+						$statuses = array( 'publish' );
+					}
+
+					$scoped_ids = self::get_instructor_scoped_course_ids( get_current_user_id(), $statuses );
+					if ( empty( $scoped_ids ) ) {
+						return $this->empty_course_list_response();
+					}
+				}
+			} elseif ( 'mine' === $scope ) {
+				return $this->empty_course_list_response();
+			}
+		}
 
 		$args = array(
 			'post_type'      => $this->post_type,
-			'post_status'    => 'publish',
+			'post_status'    => $statuses,
 			'posts_per_page' => $post_per_page,
 			'paged'          => $paged ? $paged : 1,
 			'order'          => $order,
 			'orderby'        => $orderby,
 		);
 
-		if ( isset( $categories ) || isset( $tags ) ) {
-			$args['tax_query'] = array(
-				'relation' => 'OR',
-				array(
-					'taxonomy' => $this->course_cat_tax,
-					'field'    => 'name',
-					'terms'    => $categories,
-				),
-				array(
-					'taxonomy' => $this->course_tag_tax,
-					'field'    => 'name',
-					'terms'    => $tags,
+		if ( '' !== $search ) {
+			$args['s'] = $search;
+		}
 
-				),
-			);
+		if ( $author > 0 ) {
+			$args['author'] = $author;
+		}
+
+		if ( is_array( $scoped_ids ) ) {
+			$args['post__in'] = $scoped_ids;
+		}
+
+		$tax_query = $this->build_tax_query( $request );
+		if ( ! empty( $tax_query ) ) {
+			$args['tax_query'] = $tax_query; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- Intentional taxonomy filter for course list.
 		}
 
 		if ( 'price' === $orderby ) {
@@ -129,88 +162,98 @@ class REST_Course {
 
 		$query = new WP_Query( $args );
 
-		// if post found.
-		if ( count( $query->posts ) > 0 ) {
-			$data = array(
-				'posts'        => array(),
-				'total_course' => $query->found_posts,
-				'total_page'   => $query->max_num_pages,
-			);
+		$data = array(
+			'posts'        => array(),
+			'total_course' => (int) $query->found_posts,
+			'total_page'   => (int) $query->max_num_pages,
+		);
 
-			foreach ( $query->posts as $post ) {
-				if ( ! $post instanceof WP_Post ) {
-					continue;
-				}
-
-				$is_guest = ! RestAuth::is_rest_authenticated();
-
-				if ( $is_guest ) {
-					$item = self::to_catalog_card_dto( $post );
-				} else {
-					$item = (object) $post->to_array();
-					unset( $item->filter, $item->post_password );
-
-					$category = wp_get_post_terms( $post->ID, $this->course_cat_tax );
-
-					$tag = wp_get_post_terms( $post->ID, $this->course_tag_tax );
-
-					$author = get_userdata( $post->post_author );
-
-					if ( $author ) {
-						$author_payload = (object) array(
-							'ID'            => $author->ID,
-							'display_name'  => $author->display_name,
-							'user_nicename' => $author->user_nicename,
-						);
-
-						if ( RestAuth::can_view_user_private_fields( (int) $author->ID ) ) {
-							$author_payload->user_login      = $author->user_login;
-							$author_payload->user_email      = $author->user_email;
-							$author_payload->user_registered = $author->user_registered;
-						}
-
-						$item->post_author = $author_payload;
-					} else {
-						$item->post_author = new \stdClass();
-					}
-
-					$thumbnail_size      = apply_filters( 'tutor_rest_course_thumbnail_size', 'post-thumbnail' );
-					$item->thumbnail_url = get_the_post_thumbnail_url( $post->ID, $thumbnail_size );
-
-					$item->additional_info = $this->course_additional_info(
-						$post->ID,
-						! RestAuth::can_reveal_course_internal_meta( $post->ID )
-					);
-
-					$item->ratings = tutor_utils()->get_course_rating( $post->ID );
-
-					$item->course_category = $category;
-
-					$item->course_tag = $tag;
-
-					$course_prices    = tutor_utils()->get_raw_course_price( $post->ID );
-					$item->price      = $course_prices->regular_price;
-					$item->sale_price = $course_prices->sale_price;
-				}
-
-				$item = apply_filters( 'tutor_rest_course_single_post', $item );
-
-				array_push( $data['posts'], $item );
+		foreach ( $query->posts as $post ) {
+			if ( ! $post instanceof WP_Post ) {
+				continue;
 			}
 
-			return $this->response(
-				'tutor_read_course',
-				__( 'Course retrieved successfully', 'tutor' ),
-				$data,
-				HttpHelper::STATUS_OK
-			);
+			$is_guest = ! RestAuth::is_rest_authenticated();
+
+			if ( $is_guest ) {
+				$item = self::to_catalog_card_dto( $post );
+			} else {
+				$item = (object) $post->to_array();
+				unset( $item->filter, $item->post_password );
+
+				$category = wp_get_post_terms( $post->ID, $this->course_cat_tax );
+
+				$tag = wp_get_post_terms( $post->ID, $this->course_tag_tax );
+
+				$author = get_userdata( $post->post_author );
+
+				if ( $author ) {
+					$author_payload = (object) array(
+						'ID'            => $author->ID,
+						'display_name'  => $author->display_name,
+						'user_nicename' => $author->user_nicename,
+					);
+
+					if ( RestAuth::can_view_user_private_fields( (int) $author->ID ) ) {
+						$author_payload->user_login      = $author->user_login;
+						$author_payload->user_email      = $author->user_email;
+						$author_payload->user_registered = $author->user_registered;
+					}
+
+					$item->post_author = $author_payload;
+				} else {
+					$item->post_author = new \stdClass();
+				}
+
+				$thumbnail_size      = apply_filters( 'tutor_rest_course_thumbnail_size', 'post-thumbnail' );
+				$item->thumbnail_url = get_the_post_thumbnail_url( $post->ID, $thumbnail_size );
+
+				$item->additional_info = $this->course_additional_info(
+					$post->ID,
+					! RestAuth::can_reveal_course_internal_meta( $post->ID )
+				);
+
+				$item->ratings = tutor_utils()->get_course_rating( $post->ID );
+
+				$item->course_category = $category;
+
+				$item->course_tag = $tag;
+
+				$course_prices    = tutor_utils()->get_raw_course_price( $post->ID );
+				$item->price      = $course_prices->regular_price;
+				$item->sale_price = $course_prices->sale_price;
+			}
+
+			$item = apply_filters( 'tutor_rest_course_single_post', $item );
+
+			array_push( $data['posts'], $item );
 		}
 
 		return $this->response(
 			'tutor_read_course',
-			__( 'Course not found', 'tutor' ),
-			array(),
-			HttpHelper::STATUS_NOT_FOUND
+			__( 'Course retrieved successfully', 'tutor' ),
+			$data,
+			HttpHelper::STATUS_OK
+		);
+	}
+
+	/**
+	 * Build an empty 200 course list REST response.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @return WP_REST_Response
+	 */
+	private function empty_course_list_response() {
+		return $this->response(
+			'tutor_read_course',
+			__( 'Course retrieved successfully', 'tutor' ),
+			array(
+				'posts'        => array(),
+				'total_course' => 0,
+				'total_page'   => 0,
+			),
+			HttpHelper::STATUS_OK
 		);
 	}
 
@@ -532,6 +575,108 @@ class REST_Course {
 		}
 
 		return 'title';
+	}
+
+	/**
+	 * Build tax_query from comma-separated category/tag names.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param WP_REST_Request $request REST request.
+	 *
+	 * @return array
+	 */
+	private function build_tax_query( WP_REST_Request $request ) {
+		$categories = self::parse_term_names( $request->get_param( 'categories' ) );
+		$tags       = self::parse_term_names( $request->get_param( 'tags' ) );
+		$tax_query  = array();
+
+		if ( ! empty( $categories ) ) {
+			$tax_query[] = array(
+				'taxonomy' => $this->course_cat_tax,
+				'field'    => 'name',
+				'terms'    => $categories,
+			);
+		}
+
+		if ( ! empty( $tags ) ) {
+			$tax_query[] = array(
+				'taxonomy' => $this->course_tag_tax,
+				'field'    => 'name',
+				'terms'    => $tags,
+			);
+		}
+
+		if ( count( $tax_query ) > 1 ) {
+			$tax_query['relation'] = 'OR';
+		}
+
+		return $tax_query;
+	}
+
+	/**
+	 * Parse comma-separated taxonomy term names.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param mixed $raw Raw input value.
+	 *
+	 * @return array<int, string>
+	 */
+	private static function parse_term_names( $raw ) {
+		if ( is_array( $raw ) ) {
+			$parts = $raw;
+		} elseif ( is_string( $raw ) && '' !== trim( $raw ) ) {
+			$parts = explode( ',', $raw );
+		} else {
+			return array();
+		}
+
+		$names = array();
+		foreach ( $parts as $part ) {
+			$name = sanitize_text_field( trim( (string) $part ) );
+			if ( '' !== $name ) {
+				$names[] = $name;
+			}
+		}
+
+		return array_values( array_unique( $names ) );
+	}
+
+	/**
+	 * Course IDs an instructor owns or co-instructs.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param int          $instructor_id Instructor user ID.
+	 * @param array|string $statuses      Post statuses.
+	 *
+	 * @return array<int, int>
+	 */
+	private static function get_instructor_scoped_course_ids( int $instructor_id, $statuses ) {
+		$courses = CourseModel::get_courses_by_instructor(
+			$instructor_id,
+			$statuses,
+			0,
+			PHP_INT_MAX,
+			false,
+			array(),
+			'',
+			'DESC'
+		);
+
+		if ( ! is_array( $courses ) || empty( $courses ) ) {
+			return array();
+		}
+
+		$ids = array();
+		foreach ( $courses as $course ) {
+			if ( isset( $course->ID ) ) {
+				$ids[] = (int) $course->ID;
+			}
+		}
+
+		return array_values( array_unique( array_filter( $ids ) ) );
 	}
 
 	/**

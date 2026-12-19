@@ -1599,9 +1599,39 @@ class Quiz {
 	 *
 	 * @return void
 	 */
-	private function review_quiz_answers_bulk( int $attempt_id, array $review_statuses, array $manual_marks = array(), array $question_feedback = array(), $feedback = null ) {
+	/**
+	 * Review quiz attempt answers, manual marks, per-question feedback, and instructor feedback.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param int         $attempt_id        Attempt ID.
+	 * @param array       $review_statuses   Map of question_id => 'correct'|'incorrect'.
+	 * @param array       $manual_marks      Optional. Map of question_id => numeric mark. Default empty array.
+	 * @param array       $question_feedback Optional. Map of question_id => feedback string. Default empty array.
+	 * @param string|null $feedback          Optional. Overall instructor feedback (null skips updating). Default null.
+	 * @return bool|\WP_Error True when changes were saved, false when no changes applied, WP_Error on failure.
+	 */
+	public function review_attempt(
+		int $attempt_id,
+		array $review_statuses = array(),
+		array $manual_marks = array(),
+		array $question_feedback = array(),
+		?string $feedback = null
+	) {
 		if ( ! tutor_utils()->can_user_manage( 'attempt', $attempt_id ) ) {
-			$this->response_fail( __( 'Access Denied', 'tutor' ), 403 );
+			return new \WP_Error(
+				'forbidden',
+				__( 'Access Denied', 'tutor' ),
+				array( 'status' => HttpHelper::STATUS_FORBIDDEN )
+			);
+		}
+
+		if ( ! is_object( tutor_utils()->get_attempt( $attempt_id ) ) ) {
+			return new \WP_Error(
+				'not_found',
+				__( 'Attempt not found.', 'tutor' ),
+				array( 'status' => HttpHelper::STATUS_NOT_FOUND )
+			);
 		}
 
 		$has_review_updates     = false;
@@ -1649,26 +1679,51 @@ class Quiz {
 			}
 		}
 
-		$this->apply_manual_marks_bulk( $attempt_id, $manual_marks, $answers_by_question_id );
+		$manual_marks_applied = $this->apply_manual_marks_bulk( $attempt_id, $manual_marks, $answers_by_question_id );
 		$this->apply_quiz_feedback_bulk( $attempt_id, $question_feedback, $answers_by_question_id );
 
-		if ( $has_review_updates || ! empty( $manual_marks ) || ! empty( $question_feedback ) ) {
+		if ( $has_review_updates || $manual_marks_applied || ! empty( $question_feedback ) ) {
 			QuizModel::update_attempt_result( $attempt_id );
 		}
 
 		$feedback_updated = false;
 		if ( null !== $feedback ) {
-			$feedback_updated = $this->save_instructor_feedback( $attempt_id, $feedback );
+			$feedback_updated = $this->save_instructor_feedback( $attempt_id, wp_kses_post( $feedback ) );
 		}
 
-		if ( ! $has_review_updates && empty( $manual_marks ) && empty( $question_feedback ) && ! $feedback_updated ) {
-			$this->response_fail( __( 'No changes to update', 'tutor' ) );
+		if ( ! $has_review_updates && ! $manual_marks_applied && empty( $question_feedback ) && ! $feedback_updated ) {
+			return false;
 		}
 
 		/**
 		 * Fire after instructor clicks Submit — graded email + on-site/push notifications.
 		 */
 		$this->notify_quiz_attempt_graded( $attempt_id );
+
+		return true;
+	}
+
+	/**
+	 * Review quiz answers in bulk (AJAX wrapper).
+	 *
+	 * @param int         $attempt_id        Attempt ID.
+	 * @param array       $review_statuses   Review statuses.
+	 * @param array       $manual_marks      Manual marks.
+	 * @param array       $question_feedback Question feedback.
+	 * @param string|null $feedback          Overall feedback.
+	 * @return void
+	 */
+	private function review_quiz_answers_bulk( int $attempt_id, array $review_statuses, array $manual_marks = array(), array $question_feedback = array(), $feedback = null ) {
+		$result = $this->review_attempt( $attempt_id, $review_statuses, $manual_marks, $question_feedback, null !== $feedback ? (string) $feedback : null );
+		if ( is_wp_error( $result ) ) {
+			$data   = $result->get_error_data();
+			$status = is_array( $data ) && isset( $data['status'] ) ? (int) $data['status'] : HttpHelper::STATUS_BAD_REQUEST;
+			$this->response_fail( $result->get_error_message(), $status );
+		}
+
+		if ( ! $result ) {
+			$this->response_fail( __( 'No changes to update', 'tutor' ) );
+		}
 
 		$this->response_success( __( 'Review updated successfully', 'tutor' ) );
 	}
@@ -1735,9 +1790,9 @@ class Quiz {
 	 * @param array $manual_marks Numeric manual marks keyed by question ID.
 	 * @param array $answers_by_question_id Attempt answers keyed by question ID.
 	 *
-	 * @return void
+	 * @return bool True when at least one manual mark was applied, false otherwise.
 	 */
-	private function apply_manual_marks_bulk( int $attempt_id, array $manual_marks, array $answers_by_question_id ): void {
+	private function apply_manual_marks_bulk( int $attempt_id, array $manual_marks, array $answers_by_question_id ): bool {
 		$applied = false;
 
 		foreach ( $manual_marks as $question_id => $mark ) {
@@ -1755,7 +1810,7 @@ class Quiz {
 		}
 
 		if ( ! $applied ) {
-			return;
+			return false;
 		}
 
 		$attempt = tutor_utils()->get_attempt( $attempt_id );
@@ -1771,6 +1826,8 @@ class Quiz {
 				array( 'attempt_id' => $attempt_id )
 			);
 		}
+
+		return true;
 	}
 
 	/**
@@ -2008,10 +2065,14 @@ class Quiz {
 	 *
 	 * @return array|null
 	 */
-	private function apply_quiz_answer_review( int $attempt_id, $attempt_answer, string $mark_as ) {
+	public function apply_quiz_answer_review( int $attempt_id, $attempt_answer, string $mark_as ) {
 		global $wpdb;
 
 		if ( ! $attempt_answer || ! in_array( $mark_as, array( 'correct', 'incorrect' ), true ) ) {
+			return null;
+		}
+
+		if ( ! tutor_utils()->can_user_manage( 'attempt', $attempt_id ) ) {
 			return null;
 		}
 
@@ -2158,37 +2219,33 @@ class Quiz {
 	}
 
 	/**
-	 * Delete quiz by id
+	 * Delete a quiz and all its attempts, answers, questions, and associated files.
 	 *
-	 * @since 1.0.0
-	 * @since 3.0.0 refactor and response change.
+	 * @since 4.3.0
 	 *
-	 * @return void
+	 * @param int $quiz_id Quiz post ID.
+	 * @param int $user_id Optional user ID performing deletion (defaults to current user).
+	 * @return true|\WP_Error True on success, WP_Error on validation or permission failure.
 	 */
-	public function ajax_quiz_delete() {
-		if ( ! tutor_utils()->is_nonce_verified() ) {
-			$this->json_response( tutor_utils()->error_message( 'nonce' ), null, HttpHelper::STATUS_BAD_REQUEST );
+	public static function delete_quiz( int $quiz_id, int $user_id = 0 ) {
+		if ( ! tutor_utils()->can_user_manage( 'quiz', $quiz_id, $user_id ) ) {
+			return new \WP_Error(
+				'forbidden',
+				tutor_utils()->error_message(),
+				array( 'status' => HttpHelper::STATUS_FORBIDDEN )
+			);
+		}
+
+		$post = $quiz_id > 0 ? get_post( $quiz_id ) : null;
+		if ( ! $post || 'tutor_quiz' !== $post->post_type ) {
+			return new \WP_Error(
+				'invalid_quiz',
+				__( 'Invalid quiz', 'tutor' ),
+				array( 'status' => HttpHelper::STATUS_BAD_REQUEST )
+			);
 		}
 
 		global $wpdb;
-
-		$quiz_id = Input::post( 'quiz_id', 0, Input::TYPE_INT );
-		if ( ! tutor_utils()->can_user_manage( 'quiz', $quiz_id ) ) {
-			$this->json_response(
-				tutor_utils()->error_message(),
-				null,
-				HttpHelper::STATUS_FORBIDDEN
-			);
-		}
-
-		$post = get_post( $quiz_id );
-		if ( 'tutor_quiz' !== $post->post_type ) {
-			$this->json_response(
-				__( 'Invalid quiz', 'tutor' ),
-				null,
-				HttpHelper::STATUS_BAD_REQUEST
-			);
-		}
 
 		do_action( 'tutor_delete_quiz_before', $quiz_id );
 
@@ -2237,11 +2294,42 @@ class Quiz {
 
 		$wpdb->delete( $wpdb->prefix . 'tutor_quiz_questions', array( 'quiz_id' => $quiz_id ) );
 
-		QuizModel::delete_files_by_paths( $quiz_file_paths );
+		QuizModel::delete_files_by_paths( is_array( $quiz_file_paths ) ? $quiz_file_paths : array() );
 
 		wp_delete_post( $quiz_id, true );
 
 		do_action( 'tutor_delete_quiz_after', $quiz_id );
+
+		return true;
+	}
+
+	/**
+	 * Delete quiz by id
+	 *
+	 * @since 1.0.0
+	 * @since 3.0.0 refactor and response change.
+	 *
+	 * @return void
+	 */
+	public function ajax_quiz_delete() {
+		if ( ! tutor_utils()->is_nonce_verified() ) {
+			$this->json_response( tutor_utils()->error_message( 'nonce' ), null, HttpHelper::STATUS_BAD_REQUEST );
+		}
+
+		$quiz_id = Input::post( 'quiz_id', 0, Input::TYPE_INT );
+		$result  = self::delete_quiz( $quiz_id );
+		if ( is_wp_error( $result ) ) {
+			$error_data = $result->get_error_data();
+			$status     = is_array( $error_data ) && isset( $error_data['status'] )
+				? (int) $error_data['status']
+				: HttpHelper::STATUS_BAD_REQUEST;
+
+			$this->json_response(
+				$result->get_error_message(),
+				null,
+				$status
+			);
+		}
 
 		$this->json_response(
 			__( 'Quiz deleted successfully', 'tutor' ),
