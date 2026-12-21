@@ -105,6 +105,30 @@ describe('createTutorPlayer', () => {
     expect(onTime).toHaveBeenCalledWith(expect.objectContaining({ currentTime: 12, duration: 100 }));
   });
 
+  it('emits ended once for a seek to the end, a provider ended, and again after replay', () => {
+    const { store, emit, set } = createStore();
+    const player = createTutorPlayer({ element: element(), store, provider: 'vimeo' });
+    const onEnded = vi.fn();
+    player.on('ended', onEnded);
+
+    // Seek to the end: no provider `ended`, still playing.
+    set({ currentTime: 100, paused: false });
+    emit();
+    expect(onEnded).toHaveBeenCalledTimes(1);
+
+    // A real `ended` arriving afterwards is not a second finish.
+    set({ ended: true, paused: true });
+    emit();
+    expect(onEnded).toHaveBeenCalledTimes(1);
+
+    // Replay from the start re-arms it; a natural end that stops short by a frame counts.
+    set({ ended: false, currentTime: 10, paused: false });
+    emit();
+    set({ currentTime: 99.8 });
+    emit();
+    expect(onEnded).toHaveBeenCalledTimes(2);
+  });
+
   it('clamps seek to the media duration and volume to [0, 1]', () => {
     const { store } = createStore({ duration: 60 });
     const player = createTutorPlayer({ element: element(), store, provider: 'html5' });

@@ -96,29 +96,25 @@ describe('deferred provider adapters', () => {
     document.body.innerHTML = '';
   });
 
-  it('loads a provider adapter on demand, exactly once, patched before the element upgrades', async () => {
+  it('loads a provider adapter on demand, exactly once, holding a declared src until it upgrades', async () => {
     expect(customElements.get('vimeo-video')).toBeUndefined();
     defineVideoPlayer();
 
-    // A declared <vimeo-video> connects before the chunk is requested; the loader must
-    // patch the adapter before importing the module that upgrades it.
+    // A declared <vimeo-video src> connects before the chunk is requested. Upgrading with
+    // `src` set would build the embed and then `loadVideo` it a second time.
     const host = createPlayerElement({ provider: 'vimeo', src: 'https://vimeo.com/123456789' }, document);
     document.body.appendChild(host);
+    const media = host.querySelector('vimeo-video');
+    expect(media?.hasAttribute('src')).toBe(false);
 
     const first = loadProviderModule('vimeo');
     expect(loadProviderModule('vimeo')).toBe(first);
 
     await first;
+    await Promise.resolve();
 
-    // The adapter element must exist before a declared `<vimeo-video>` can upgrade.
     expect(customElements.get('vimeo-video')).toBeDefined();
-
-    const adapter = (
-      host.querySelector('vimeo-video') as unknown as {
-        adapter?: { engine?: { __tutorVimeoPatched?: boolean } };
-      }
-    ).adapter;
-    expect(adapter?.engine?.__tutorVimeoPatched).toBe(true);
+    expect(media?.getAttribute('src')).toBe('https://vimeo.com/123456789');
 
     host.player?.dispose();
   });

@@ -16,14 +16,7 @@ type DeferredMediaProvider = 'youtube' | 'vimeo';
 // pulled only when a lesson actually uses that provider, keeping the HTML5/external path lean.
 const DEFERRED_MEDIA_LOADERS: Record<DeferredMediaProvider, () => Promise<unknown>> = {
   youtube: () => import(/* webpackChunkName: "tutor-player-youtube" */ '@videojs/html/media/youtube-video'),
-  vimeo: async () => {
-    // Patch first: importing the media module defines <vimeo-video>, which upgrades a
-    // declared element on the spot and creates the adapter (and its error handler) before
-    // returning. Patching afterwards only affects the next player instance.
-    const { patchVimeoProvider } = await import(/* webpackChunkName: "tutor-player-vimeo" */ './vimeoPatch');
-    patchVimeoProvider();
-    return import(/* webpackChunkName: "tutor-player-vimeo" */ '@videojs/html/media/vimeo-video');
-  },
+  vimeo: () => import(/* webpackChunkName: "tutor-player-vimeo" */ '@videojs/html/media/vimeo-video'),
 };
 
 const providerModulePromises = new Map<DeferredMediaProvider, Promise<unknown>>();
@@ -198,12 +191,29 @@ class TutorVideoPlayerElement extends PlayerElementBaseClass {
     const provider = resolveProvider(this);
 
     if (isDeferredProvider(provider)) {
+      // A declared <vimeo-video src> upgrades with its embed already built, then the `src`
+      // attribute triggers a second `loadVideo` of the same video that resets the resume seek.
+      // Hold `src` back until the element is defined so it loads once, like `createMediaElement`.
+      // shortcut: works around an upstream adapter bug; drop once <vimeo-video src> loads once.
+      const vimeo =
+        provider === 'vimeo' && !customElements.get('vimeo-video') ? this.querySelector('vimeo-video') : null;
+      const vimeoSrc = vimeo?.getAttribute('src');
+      if (vimeoSrc) {
+        vimeo?.removeAttribute('src');
+      }
+
       // Import after the player element is defined and connected: the adapter's media
       // element registers itself with this element's media context on upgrade.
-      loadProviderModule(provider).catch((err) => {
-        // eslint-disable-next-line no-console
-        console.error('[tutor] provider load failed', err);
-      });
+      loadProviderModule(provider)
+        .then(() => {
+          if (vimeoSrc) {
+            vimeo?.setAttribute('src', vimeoSrc);
+          }
+        })
+        .catch((err) => {
+          // eslint-disable-next-line no-console
+          console.error('[tutor] provider load failed', err);
+        });
     }
 
     if (provider === 'youtube') {

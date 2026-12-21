@@ -162,6 +162,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  '@videojs/vimeo-video@10.10.0': 959d4a2cd3629cf9ccde7acdafad5aab8ec29b790a8e62927cc4d4904c0c24be
+
 importers:
 
   .:
@@ -204,10 +207,10 @@ importers:
         version: 4.2.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@videojs/html':
         specifier: 10.10.0
-        version: 10.10.0(@videojs/vimeo-video@10.10.0)(@videojs/youtube-video@10.10.0)(react@18.3.1)
+        version: 10.10.0(@videojs/vimeo-video@10.10.0(patch_hash=959d4a2cd3629cf9ccde7acdafad5aab8ec29b790a8e62927cc4d4904c0c24be))(@videojs/youtube-video@10.10.0)(react@18.3.1)
       '@videojs/vimeo-video':
         specifier: 10.10.0
-        version: 10.10.0
+        version: 10.10.0(patch_hash=959d4a2cd3629cf9ccde7acdafad5aab8ec29b790a8e62927cc4d4904c0c24be)
       '@videojs/youtube-video':
         specifier: 10.10.0
         version: 10.10.0
@@ -10673,7 +10676,7 @@ snapshots:
       '@lit/context': 1.1.6
       '@videojs/utils': 10.10.0
 
-  '@videojs/html@10.10.0(@videojs/vimeo-video@10.10.0)(@videojs/youtube-video@10.10.0)(react@18.3.1)':
+  '@videojs/html@10.10.0(@videojs/vimeo-video@10.10.0(patch_hash=959d4a2cd3629cf9ccde7acdafad5aab8ec29b790a8e62927cc4d4904c0c24be))(@videojs/youtube-video@10.10.0)(react@18.3.1)':
     dependencies:
       '@videojs/core': 10.10.0(@videojs/element@10.10.0)(react@18.3.1)
       '@videojs/element': 10.10.0
@@ -10683,7 +10686,7 @@ snapshots:
       '@videojs/store': 10.10.0(@videojs/element@10.10.0)(react@18.3.1)
       '@videojs/utils': 10.10.0
     optionalDependencies:
-      '@videojs/vimeo-video': 10.10.0
+      '@videojs/vimeo-video': 10.10.0(patch_hash=959d4a2cd3629cf9ccde7acdafad5aab8ec29b790a8e62927cc4d4904c0c24be)
       '@videojs/youtube-video': 10.10.0
     transitivePeerDependencies:
       - react
@@ -10715,7 +10718,7 @@ snapshots:
 
   '@videojs/utils@10.10.0': {}
 
-  '@videojs/vimeo-video@10.10.0':
+  '@videojs/vimeo-video@10.10.0(patch_hash=959d4a2cd3629cf9ccde7acdafad5aab8ec29b790a8e62927cc4d4904c0c24be)':
     dependencies:
       '@videojs/media': 10.10.0
       '@videojs/utils': 10.10.0

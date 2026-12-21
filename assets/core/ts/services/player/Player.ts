@@ -37,6 +37,12 @@ export interface CreateTutorPlayerOptions {
   onDispose?: () => void;
 }
 
+/**
+ * Within this many seconds of the end counts as finished. Vimeo fires no `ended` for a seek to
+ * the end, and the last `timeupdate` of a natural end can land short of `duration`.
+ */
+const END_TOLERANCE = 0.25;
+
 const clamp = (value: number, min: number, max: number): number => Math.min(Math.max(value, min), max);
 
 export type AnyHandler = (payload: never) => void;
@@ -73,6 +79,8 @@ export const createTutorPlayer = ({ element, store, provider, onDispose }: Creat
   let ready = false;
   let ownFullscreen = false;
   let previous = snapshot();
+  // Latched so a provider's own `ended` and our end-of-media detection fire once between them.
+  let endedEmitted = false;
   let unsubscribeStore: PlayerUnsubscribe = () => undefined;
 
   const sync = (): void => {
@@ -95,8 +103,13 @@ export const createTutorPlayer = ({ element, store, provider, onDispose }: Creat
     if (next.currentTime !== prev.currentTime) {
       emit('timeupdate', { player: handle, currentTime: next.currentTime, duration: next.duration });
     }
-    if (next.ended && !prev.ended) {
+    // "Moved to the end" means finished on every provider, including a seek there.
+    const atEnd = next.ended || (next.duration > 0 && next.currentTime >= next.duration - END_TOLERANCE);
+    if (atEnd && !endedEmitted) {
+      endedEmitted = true;
       emit('ended', { player: handle });
+    } else if (!atEnd) {
+      endedEmitted = false;
     }
     if (next.volume !== prev.volume || next.muted !== prev.muted) {
       emit('volumechange', { player: handle, volume: next.volume, muted: next.muted });
