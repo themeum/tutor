@@ -39,6 +39,7 @@ export class TutorPlayerService implements PlayerService {
     }
     if (!this.#live.includes(player)) {
       this.#live.push(player);
+      player.on('dispose', () => this.untrack(player));
     }
     this.#active = player;
     this.#subs.forEach((sub) => this.#bind(sub, player));

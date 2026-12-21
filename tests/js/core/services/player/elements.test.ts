@@ -7,7 +7,6 @@ import {
   loadProviderModule,
   patchVideoSkinStyles,
   resolveProvider,
-  setPlayerElementHooks,
 } from '@Core/ts/services/player/elements';
 
 describe('elements', () => {
@@ -105,27 +104,23 @@ describe('deferred provider adapters', () => {
 describe('tutor-video-player element', () => {
   afterEach(() => {
     document.body.innerHTML = '';
-    setPlayerElementHooks({});
   });
 
   it('boots a handle on connect and releases it on dispose', () => {
     defineVideoPlayer();
-    const onMount = vi.fn();
-    const onDispose = vi.fn();
-    setPlayerElementHooks({ onMount, onDispose });
-
     const host = createPlayerElement({ provider: 'html5', src: 'https://test.com/a.mp4' }, document);
     document.body.appendChild(host);
 
     expect(host.player).not.toBeNull();
     expect(host.getAttribute('content-title')).toBe('');
-    expect(onMount).toHaveBeenCalledWith(host.player);
 
     const player = host.player;
+    const onDispose = vi.fn();
+    player?.on('dispose', onDispose);
     player?.dispose();
 
     expect(host.player).toBeNull();
-    expect(onDispose).toHaveBeenCalledWith(player);
+    expect(onDispose).toHaveBeenCalledWith({ player });
   });
 
   it('covers an embed with the lesson poster, else the YouTube thumbnail', () => {
@@ -170,23 +165,22 @@ describe('tutor-video-player element', () => {
 
   it('releases the handle when the vendor base destroys the element', () => {
     defineVideoPlayer();
-    const onDispose = vi.fn();
-    setPlayerElementHooks({ onDispose });
-
     const host = createPlayerElement({ provider: 'html5', src: 'https://test.com/a.mp4' }, document);
     document.body.appendChild(host);
     const player = host.player;
+    const onDispose = vi.fn();
+    player?.on('dispose', onDispose);
 
     (host as unknown as { destroy(): void }).destroy();
 
     expect(host.player).toBeNull();
-    expect(onDispose).toHaveBeenCalledWith(player);
+    expect(onDispose).toHaveBeenCalledWith({ player });
   });
 
   it('does not boot twice when the element reconnects', () => {
     defineVideoPlayer();
-    const onMount = vi.fn();
-    setPlayerElementHooks({ onMount });
+    const onReady = vi.fn();
+    document.addEventListener('tutor-player:ready', onReady);
 
     const host = createPlayerElement({ provider: 'html5', src: 'https://test.com/a.mp4' }, document);
     document.body.appendChild(host);
@@ -196,8 +190,9 @@ describe('tutor-video-player element', () => {
     document.body.appendChild(host);
 
     expect(host.player).toBe(player);
-    expect(onMount).toHaveBeenCalledTimes(1);
+    expect(onReady).toHaveBeenCalledTimes(1);
 
+    document.removeEventListener('tutor-player:ready', onReady);
     player?.dispose();
   });
 

@@ -99,7 +99,7 @@ describe('TutorPlayerService', () => {
     off();
     service.create(target());
 
-    expect(handle.on).not.toHaveBeenCalled();
+    expect(handle.on).not.toHaveBeenCalledWith('play', expect.anything());
   });
 
   it('unsubscribes a handed-off handler after a player appears', () => {
@@ -141,16 +141,28 @@ describe('TutorPlayerService', () => {
     expect(service.getCurrentTime()).toBe(0);
   });
 
+  it('untracks a player when it is disposed', () => {
+    const { service, handle } = setup();
+    service.create(target());
+
+    const onDispose = vi.mocked(handle.on).mock.calls.find(([event]) => event === 'dispose')?.[1];
+    onDispose?.({ player: handle } as never);
+
+    expect(service.getActive()).toBeNull();
+  });
+
   it('is idempotent when track is called repeatedly on the active player', () => {
     const { service, handle } = setup();
     const onPlay = vi.fn();
     service.on('play', onPlay);
 
-    service.track(handle);
-    expect(handle.on).toHaveBeenCalledTimes(1);
+    const playBinds = () => vi.mocked(handle.on).mock.calls.filter(([event]) => event === 'play').length;
 
     service.track(handle);
-    expect(handle.on).toHaveBeenCalledTimes(1);
+    expect(playBinds()).toBe(1);
+
+    service.track(handle);
+    expect(playBinds()).toBe(1);
   });
 
   it('throws when no source can be detected', () => {

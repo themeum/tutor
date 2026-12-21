@@ -44,18 +44,6 @@ export interface VideoPlayerElement extends HTMLElement {
   player: TutorPlayer | null;
 }
 
-export interface PlayerElementHooks {
-  onMount?: (player: TutorPlayer) => void;
-  onDispose?: (player: TutorPlayer) => void;
-}
-
-let hooks: PlayerElementHooks = {};
-
-/** Wired by the engine entry so the service can track self-booted elements. */
-export const setPlayerElementHooks = (next: PlayerElementHooks): void => {
-  hooks = next;
-};
-
 const { PlayerElement } = createPlayer({ features: videoFeatures });
 
 // The vendor constructor type carries a `[key: string]` index signature from its config
@@ -200,7 +188,6 @@ class TutorVideoPlayerElement extends PlayerElementBaseClass {
 
     this.player = player;
     this.dispatchEvent(new CustomEvent('tutor-player:ready', { bubbles: true, composed: true, detail: { player } }));
-    hooks.onMount?.(player);
   }
 
   // The vendor base destroys itself two frames after removal (DestroyMixin), which also
@@ -330,7 +317,6 @@ class TutorVideoPlayerElement extends PlayerElementBaseClass {
       this.dispatchEvent(
         new CustomEvent('tutor-player:dispose', { bubbles: true, composed: true, detail: { player } }),
       );
-      hooks.onDispose?.(player);
     }
   }
 }
