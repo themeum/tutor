@@ -1,13 +1,27 @@
 <?php
 namespace TutorTest;
 
+use Tutor\Database\Tables\CouponUsagesTable;
 use Tutor\Core\DB;
 use Tutor\Models\CouponModel;
-use TUTOR\Tutor;
 
 class CouponModelTest extends \WP_UnitTestCase {
 
 	private $coupon_model;
+
+	/**
+	 * Data committed by CouponModel::reserve_coupon_usage().
+	 *
+	 * The method runs its own START TRANSACTION, which implicitly commits the
+	 * test transaction, so these rows survive the normal rollback and are
+	 * removed in tear_down().
+	 *
+	 * @var array
+	 */
+	private $committed_data = array(
+		'coupon_codes' => array(),
+		'user_ids'     => array(),
+	);
 
 	public function set_up(): void {
 		parent::set_up();
@@ -167,6 +181,10 @@ class CouponModelTest extends \WP_UnitTestCase {
 		$coupon_data['total_usage_limit']    = 1;
 		$coupon_data['per_user_usage_limit'] = 1;
 
+		// reserve_coupon_usage() commits the test transaction, clean up in tear_down().
+		$this->committed_data['coupon_codes'][] = $coupon_data['coupon_code'];
+		$this->committed_data['user_ids'][]     = $user_id;
+
 		$this->assertNotEmpty( $this->create_coupon( $coupon_data ) );
 
 		$usage = array(
@@ -235,7 +253,7 @@ class CouponModelTest extends \WP_UnitTestCase {
 		dbDelta( $coupons_table );
 
 		// 2. Create coupon usages table after tutor_coupons exists.
-		$coupon_usage_table = Tutor::get_coupon_usage_table_schema( false );
+		$coupon_usage_table = CouponUsagesTable::get_schema( false );
 		dbDelta( $coupon_usage_table );
 	}
 
@@ -283,7 +301,40 @@ class CouponModelTest extends \WP_UnitTestCase {
 		);
 	}
 
+	/**
+	 * Remove rows committed during a test and commit the removal.
+	 *
+	 * @return void
+	 */
+	private function delete_committed_data(): void {
+		global $wpdb;
+
+		if ( empty( $this->committed_data['coupon_codes'] ) && empty( $this->committed_data['user_ids'] ) ) {
+			return;
+		}
+
+		foreach ( $this->committed_data['coupon_codes'] as $coupon_code ) {
+			// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Test cleanup.
+			$wpdb->delete( "{$wpdb->prefix}tutor_coupon_usages", array( 'coupon_code' => $coupon_code ) );
+			$wpdb->delete( "{$wpdb->prefix}tutor_coupons", array( 'coupon_code' => $coupon_code ) );
+			// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		}
+
+		foreach ( $this->committed_data['user_ids'] as $user_id ) {
+			self::delete_user( $user_id );
+		}
+
+		// The rollback in parent::tear_down() would undo the cleanup, so commit it.
+		$wpdb->query( 'COMMIT' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Test cleanup.
+
+		$this->committed_data = array(
+			'coupon_codes' => array(),
+			'user_ids'     => array(),
+		);
+	}
+
 	public function tear_down(): void {
+		$this->delete_committed_data();
 		$this->drop_tables();
 
 		unset( $this->coupon_model );
