@@ -833,8 +833,9 @@ class CurriculumAbilities {
 					: QuizBuilder::FLAG_NEW;
 			}
 
-			$question['question_type'] = $type;
-			$question['question_mark'] = isset( $question['question_mark'] ) ? (float) $question['question_mark'] : 1;
+			$question['question_type']        = $type;
+			$question['question_mark']        = isset( $question['question_mark'] ) ? (float) $question['question_mark'] : 1;
+			$question['question_description'] = isset( $question['question_description'] ) ? (string) $question['question_description'] : '';
 
 			if ( empty( $question['question_settings'] ) || ! is_array( $question['question_settings'] ) ) {
 				$question['question_settings'] = Quiz::get_default_question_settings( $type );

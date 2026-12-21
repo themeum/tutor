@@ -288,6 +288,15 @@ class AbilityFactory {
 	 * @return void
 	 */
 	public static function resource( string $id, string $uri, string $label, $exec, $perm = null, $schema = null ): void {
+		if ( ! self::$allow_wp_registration || ! function_exists( 'wp_register_ability' ) || ! Registrar::is_enabled() ) {
+			return;
+		}
+
+		if ( isset( self::$wp_registered[ $id ] ) ) {
+			return;
+		}
+		self::$wp_registered[ $id ] = true;
+
 		wp_register_ability(
 			$id,
 			array(
@@ -313,10 +322,10 @@ class AbilityFactory {
 					return call_user_func( $exec, $input );
 				},
 				'meta'                => array(
-					'uri' => $uri,
 					'mcp' => array(
 						'public' => false,
 						'type'   => 'resource',
+						'uri'    => $uri,
 					),
 				),
 			)
