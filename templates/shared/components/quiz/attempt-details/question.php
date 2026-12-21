@@ -42,6 +42,9 @@ $question_wrapper_classes = array( 'tutor-quiz-question' );
 if ( 'review-answer-dnd' === $question_template ) {
 	$question_wrapper_classes[] = 'tutor-quiz-review-dnd';
 }
+if ( $is_instructor_review ) {
+	$question_wrapper_classes[] = 'tutor-quiz-question-instructor-review';
+}
 
 ?>
 

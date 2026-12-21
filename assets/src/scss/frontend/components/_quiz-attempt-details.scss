@@ -464,6 +464,7 @@
 
         gap: $tutor-spacing-7;
         flex-shrink: 0;
+        order: 1; // Before the title in the DOM (for the student float); instructor flex shows it after.
 
         @include tutor-breakpoint-down(sm) {
           gap: $tutor-spacing-5;
@@ -490,6 +491,30 @@
       }
     }
 
+    // Student: float the number and status so the title wraps around them.
+    &:not(.tutor-quiz-question-instructor-review) .tutor-quiz-question-header {
+      display: flow-root;
+
+      .tutor-quiz-question-number {
+        float: inline-start;
+      }
+
+      .tutor-quiz-question-header-actions {
+        float: inline-end;
+        margin-inline-start: $tutor-spacing-4;
+        margin-bottom: $tutor-spacing-2;
+      }
+
+      // Indent past the number (24px, 20px on mobile) so wrapped lines stay aligned.
+      .tutor-quiz-question-title {
+        margin-inline-start: calc(24px + #{$tutor-spacing-4});
+
+        @include tutor-breakpoint-down(sm) {
+          margin-inline-start: calc(20px + #{$tutor-spacing-4});
+        }
+      }
+    }
+
     &-review-actions {
       @include tutor-flex(row, center);
 
@@ -509,6 +534,12 @@
       position: relative;
       cursor: pointer;
 
+      @include tutor-breakpoint-down(sm) {
+        width: 32px;
+        height: 32px;
+        padding: 0;
+      }
+
       &:has(input:disabled) {
         cursor: wait;
       }
@@ -519,6 +550,58 @@
 
       &[data-review-status='incorrect']:has(input:checked) {
         @include tutor-button-variant(destructive);
+      }
+    }
+
+    // Instructor review, mobile: flatten the header into a grid so the status and
+    // review buttons drop below the answers and the title gets the full width.
+    &-instructor-review {
+      @include tutor-breakpoint-down(sm) {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        column-gap: $tutor-spacing-4;
+
+        > *,
+        .tutor-quiz-question-options:has(> .tutor-quiz-manual-review-wrap) > * {
+          grid-column: 1 / -1;
+          min-width: 0;
+        }
+
+        .tutor-quiz-question-header {
+          display: contents;
+        }
+
+        .tutor-quiz-question-number {
+          grid-column: 1;
+          align-self: start;
+        }
+
+        .tutor-quiz-question-title {
+          grid-column: 2;
+        }
+
+        .tutor-quiz-question-header-actions {
+          grid-column: 1 / -1;
+          order: 1;
+          justify-content: space-between;
+          margin-top: $tutor-spacing-4; // + 12px row gap = 20px.
+        }
+
+        .tutor-quiz-question-header-divider {
+          display: none;
+        }
+
+        // Manual grading: flatten the body so the status sits between the
+        // answer and the marks row (same order, DOM puts status first).
+        .tutor-quiz-question-options:has(> .tutor-quiz-manual-review-wrap) {
+          display: contents;
+        }
+
+        // 20px below the review row (8px + 12px row gap).
+        .tutor-quiz-manual-review-wrap {
+          order: 1;
+          margin-top: $tutor-spacing-4;
+        }
       }
     }
 
