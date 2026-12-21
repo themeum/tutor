@@ -696,7 +696,10 @@ class QueryHelper {
 
 		// Handle SEARCH conditions.
 		if ( ! empty( $search ) && is_array( $search ) ) {
-			$clauses[] = self::prepare_like_clause( $search, $search_operator );
+			$like_clause = self::prepare_like_clause( $search, $search_operator );
+			if ( ! empty( $like_clause ) ) {
+				$clauses[] = '(' . $like_clause . ')';
+			}
 		}
 
 		if ( empty( $clauses ) ) {
@@ -1393,7 +1396,7 @@ class QueryHelper {
 	 * Supports both single-site and multisite installations.
 	 *
 	 * @since 3.7.0
-	 * @since 4.3.0 Added multisite base prefix support.
+	 * @since 4.2.5 Added multisite base prefix support.
 	 *
 	 * @param string $table_name table name.
 	 *

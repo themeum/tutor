@@ -8,7 +8,7 @@
  * @package Tutor\Database
  * @author Themeum <support@themeum.com>
  * @link https://themeum.com
- * @since 4.3.0
+ * @since 4.2.5
  */
 
 namespace Tutor\Database;
@@ -33,18 +33,21 @@ use Tutor\Database\Tables\CartsTable;
 use Tutor\Database\Tables\CartItemsTable;
 use Tutor\Database\Tables\CustomersTable;
 use Tutor\Database\Tables\SchedulerTable;
+use Tutor\Database\Tables\LegalConsentsTable;
+use Tutor\Database\Tables\UserConsentsTable;
+use Tutor\Database\Tables\LegalConsentLogsTable;
 
 /**
  * Class TableManager
  *
- * @since 4.3.0
+ * @since 4.2.5
  */
 class TableManager {
 
 	/**
 	 * Core table classes created on initial installation or new subsite provisioning.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @var array<class-string<\Tutor\Database\Tables\Table>>
 	 */
@@ -66,12 +69,15 @@ class TableManager {
 		CartItemsTable::class,
 		CustomersTable::class,
 		SchedulerTable::class,
+		LegalConsentsTable::class,
+		UserConsentsTable::class,
+		LegalConsentLogsTable::class,
 	);
 
 	/**
 	 * Get all table classes (Core + Addons + Pro via filter).
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @return array<class-string<\Tutor\Database\Tables\Table>> Array of table classes.
 	 */
@@ -96,7 +102,7 @@ class TableManager {
 	/**
 	 * Get all known tables (Core + Addons + Pro via filter).
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @return array<string,string> Base table name => prefixed table name.
 	 */
@@ -112,7 +118,7 @@ class TableManager {
 	/**
 	 * Create only the Core tables.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param bool $include_constraints Whether to include foreign key constraints.
 	 *
@@ -129,7 +135,7 @@ class TableManager {
 	/**
 	 * Safely drop all known Tutor tables.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @return void
 	 */

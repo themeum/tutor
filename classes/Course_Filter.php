@@ -10,6 +10,7 @@
 
 namespace TUTOR;
 
+use Tutor\Core\Input;
 use Tutor\Models\CourseModel;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -42,6 +43,24 @@ class Course_Filter {
 	private $current_term_id = null;
 
 	/**
+	 * Default upper limit of courses per page for a filter request.
+	 *
+	 * @since 4.2.5
+	 *
+	 * @var int
+	 */
+	const MAX_COURSES_PER_PAGE = 100;
+
+	/**
+	 * Highest supported grid column count.
+	 *
+	 * @since 4.2.5
+	 *
+	 * @var int
+	 */
+	const MAX_COLUMN_PER_ROW = 6;
+
+	/**
 	 * Constructor
 	 *
 	 * @since 1.0.0
@@ -54,15 +73,28 @@ class Course_Filter {
 		if ( ! $register_hook ) {
 			return;
 		}
-		add_action( 'wp_ajax_tutor_course_filter_ajax', array( $this, 'load_listing' ), 10, 0 );
-		add_action( 'wp_ajax_nopriv_tutor_course_filter_ajax', array( $this, 'load_listing' ), 10, 0 );
+		add_action( 'wp_ajax_tutor_course_filter_ajax', array( $this, 'ajax_load_listing' ), 10, 0 );
+		add_action( 'wp_ajax_nopriv_tutor_course_filter_ajax', array( $this, 'ajax_load_listing' ), 10, 0 );
 		add_filter( 'term_link', array( $this, 'filter_course_category_term_link' ), 10, 3 );
+	}
+
+	/**
+	 * Handle course listing AJAX request.
+	 *
+	 * @since 4.2.5
+	 *
+	 * @return void
+	 */
+	public function ajax_load_listing(): void {
+		$this->load_listing();
 	}
 
 	/**
 	 * Load course listing
 	 *
 	 * @since 1.0.0
+	 * @since 4.2.5 Per page value is bounded, id lists are cast to array and only
+	 *              allow-listed template args are passed to the template.
 	 *
 	 * @param mixed   $filters filters.
 	 * @param boolean $return_filter return filtered data or not.
@@ -75,7 +107,7 @@ class Course_Filter {
 		! is_array( $sanitized_post ) ? $sanitized_post = array() : 0;
 
 		$default_per_page = tutils()->get_option( 'courses_per_page', 12 );
-		$courses_per_page = (int) tutils()->array_get( 'course_per_page', $sanitized_post, $default_per_page );
+		$courses_per_page = self::get_courses_per_page( tutils()->array_get( 'course_per_page', $sanitized_post, $default_per_page ), $default_per_page );
 
 		// Pagination arg.
 		$current_page                   = (int) Input::sanitize_request_data( 'current_page', 1 );
@@ -122,15 +154,15 @@ class Course_Filter {
 			),
 		);
 
-		$post_ids_array = tutils()->array_get( 'tutor-course-filter-post-ids', $sanitized_post, array() );
-		$post_ids_array = array_map( 'intval', $post_ids_array );
+		$post_ids_array = (array) tutils()->array_get( 'tutor-course-filter-post-ids', $sanitized_post, array() );
+		$post_ids_array = array_filter( array_map( 'absint', $post_ids_array ) );
 
 		if ( count( $post_ids_array ) ) {
 			$args['post__in'] = $post_ids_array;
 		}
 
-		$exclude_ids_array = tutils()->array_get( 'tutor-course-filter-exclude-ids', $sanitized_post, array() );
-		$exclude_ids_array = array_map( 'intval', $exclude_ids_array );
+		$exclude_ids_array = (array) tutils()->array_get( 'tutor-course-filter-exclude-ids', $sanitized_post, array() );
+		$exclude_ids_array = array_filter( array_map( 'absint', $exclude_ids_array ) );
 
 		if ( count( $exclude_ids_array ) ) {
 			$args['post__not_in'] = $exclude_ids_array;
@@ -221,11 +253,90 @@ class Course_Filter {
 		ob_start();
 
 		query_posts( $filters );
-		unset( $sanitized_post['template'], $sanitized_post['data'] );
-		tutor_load_template( 'archive-course-init', array_merge( array( 'loop_content_only' => true ), $sanitized_post ) );
+		$sanitized_post['course_per_page'] = $courses_per_page;
+		tutor_load_template( 'archive-course-init', array_merge( self::prepare_template_args( $sanitized_post ), array( 'loop_content_only' => true ) ) );
 
 		wp_send_json_success( array( 'html' => ob_get_clean() ) );
 		exit;
+	}
+
+	/**
+	 * Get a bounded courses per page value from request data.
+	 *
+	 * Non positive values fall back to the default, large values are capped
+	 * so a public request can not load every course at once.
+	 *
+	 * @since 4.2.5
+	 *
+	 * @param mixed $per_page         requested per page value.
+	 * @param mixed $default_per_page default per page value.
+	 *
+	 * @return int
+	 */
+	public static function get_courses_per_page( $per_page, $default_per_page = 12 ): int {
+		$default_per_page = max( 1, (int) $default_per_page );
+		$per_page         = is_numeric( $per_page ) ? (int) $per_page : 0;
+
+		if ( $per_page < 1 ) {
+			$per_page = $default_per_page;
+		}
+
+		/**
+		 * Filters the maximum courses per page a course filter request can load.
+		 *
+		 * @since 4.2.5
+		 *
+		 * @param int $max_per_page max courses per page.
+		 */
+		$max_per_page = (int) apply_filters( 'tutor_course_filter_max_per_page', max( self::MAX_COURSES_PER_PAGE, $default_per_page ) );
+
+		return min( $per_page, max( 1, $max_per_page ) );
+	}
+
+	/**
+	 * Prepare template args from request data.
+	 *
+	 * Only the keys the course archive template supports are kept and each
+	 * value is cast to its expected type, so request data can not set any
+	 * other template variable.
+	 *
+	 * @since 4.2.5
+	 *
+	 * @param array $data sanitized request data.
+	 *
+	 * @return array
+	 */
+	public static function prepare_template_args( array $data ): array {
+		$args = array();
+
+		if ( isset( $data['course_filter'] ) ) {
+			$args['course_filter'] = rest_sanitize_boolean( $data['course_filter'] );
+		}
+
+		if ( isset( $data['show_pagination'] ) ) {
+			$args['show_pagination'] = rest_sanitize_boolean( $data['show_pagination'] );
+		}
+
+		if ( isset( $data['supported_filters'] ) && is_array( $data['supported_filters'] ) ) {
+			$args['supported_filters'] = $data['supported_filters'];
+		}
+
+		if ( isset( $data['column_per_row'] ) ) {
+			$column_per_row = is_numeric( $data['column_per_row'] ) ? (int) $data['column_per_row'] : 0;
+			if ( $column_per_row > 0 ) {
+				$args['column_per_row'] = min( $column_per_row, self::MAX_COLUMN_PER_ROW );
+			}
+		}
+
+		if ( isset( $data['course_per_page'] ) ) {
+			$args['course_per_page'] = self::get_courses_per_page( $data['course_per_page'], tutor_utils()->get_option( 'courses_per_page', 12 ) );
+		}
+
+		if ( isset( $data['current_page'] ) ) {
+			$args['current_page'] = max( 1, (int) $data['current_page'] );
+		}
+
+		return $args;
 	}
 
 	/**
