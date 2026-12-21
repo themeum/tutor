@@ -146,6 +146,34 @@ describe('tutor-video-player element', () => {
     expect(onDispose).toHaveBeenCalledWith(player);
   });
 
+  it('covers an embed with the lesson poster, else the YouTube thumbnail', () => {
+    defineVideoPlayer();
+    const poster = (host: Element) => (host as unknown as { poster?: string }).poster;
+
+    const thumb = createPlayerElement({ provider: 'youtube', src: 'https://youtu.be/dQw4w9WgXcQ' }, document);
+    document.body.appendChild(thumb);
+    expect(poster(thumb)).toBe('https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg');
+
+    const own = createPlayerElement({ provider: 'youtube', src: 'https://youtu.be/dQw4w9WgXcQ' }, document);
+    own.querySelector('youtube-video')?.setAttribute('poster', 'https://test.com/poster.jpg');
+    document.body.appendChild(own);
+    expect(poster(own)).toBe('https://test.com/poster.jpg');
+
+    // Vimeo has no thumbnail fallback: only a lesson poster.
+    const vimeo = createPlayerElement({ provider: 'vimeo', src: 'https://vimeo.com/123456789' }, document);
+    vimeo.querySelector('vimeo-video')?.setAttribute('poster', 'https://test.com/vimeo.jpg');
+    document.body.appendChild(vimeo);
+    expect(poster(vimeo)).toBe('https://test.com/vimeo.jpg');
+
+    // HTML5: the native poster alone hides on the resume seek, so the skin poster carries it too.
+    const html5 = createPlayerElement(
+      { provider: 'html5', src: 'https://test.com/a.mp4', poster: 'https://test.com/h.jpg' },
+      document,
+    );
+    document.body.appendChild(html5);
+    expect(poster(html5)).toBe('https://test.com/h.jpg');
+  });
+
   it('removes the no-JS controls fallback on connect', () => {
     defineVideoPlayer();
     const host = createPlayerElement({ provider: 'html5', src: 'https://test.com/a.mp4' }, document);

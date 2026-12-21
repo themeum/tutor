@@ -80,6 +80,13 @@ const HIDE_UNSUPPORTED_CONTROLS_CSS = `
   [data-hidden] {
     display: none !important;
   }
+  /* The poster fills the box: no iframe (YouTube's red play button) or resume-seeked frame shows
+     around it. Here, not via --media-object-fit, which would crop the playing <video> too.
+     Black covers the box while the image loads. */
+  .media-poster-image {
+    object-fit: cover;
+    background-color: #000;
+  }
 `;
 
 let sharedUnsupportedControlsSheet: CSSStyleSheet | null = null;
@@ -216,6 +223,8 @@ class TutorVideoPlayerElement extends PlayerElementBaseClass {
         });
     }
 
+    this.#setPoster(provider);
+
     if (provider === 'youtube') {
       this.#setupYouTubePortraitDetection();
     }
@@ -237,6 +246,18 @@ class TutorVideoPlayerElement extends PlayerElementBaseClass {
   destroyCallback(): void {
     super.destroyCallback?.();
     this.#releasePlayer();
+  }
+
+  // The skin's poster stays up until playback starts: it covers an embed's iframe (YouTube draws
+  // its red play button and logo in there), and unlike the native `<video poster>` a resume seek
+  // does not hide it. The lesson poster wins; YouTube falls back to its thumbnail.
+  #setPoster(provider: PlayerProvider): void {
+    const media = this.querySelector('youtube-video, vimeo-video, video');
+    const id = provider === 'youtube' ? youtubeVideoId(media?.getAttribute('src') ?? '') : null;
+    const poster = media?.getAttribute('poster') || (id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : '');
+    if (poster) {
+      (this as unknown as { poster: string }).poster = poster;
+    }
   }
 
   #setupYouTubePortraitDetection(): void {
