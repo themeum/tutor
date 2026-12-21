@@ -37,23 +37,6 @@ class Mcp {
 		add_action( 'admin_init', array( $this, 'guard_tools_page' ) );
 		// Outermost tools filter, late — keep MCP hidden even if other filters re-add it.
 		add_filter( 'tutor/tools/extend/attr', array( $this, 'filter_tools_pages' ), 999 );
-		add_filter( 'pre_update_option', array( $this, 'protect_option_update' ), 10, 3 );
-	}
-
-	/**
-	 * Option keys that only admins may change.
-	 *
-	 * @since 4.3.0
-	 *
-	 * @return string[]
-	 */
-	private static function protected_options(): array {
-		return array(
-			Registrar::OPTION_ENABLED,
-			Registrar::OPTION_READ_ONLY,
-			Registrar::OPTION_ENABLED_TOOLS,
-			Registrar::OPTION_INSTRUCTOR_ACCESS,
-		);
 	}
 
 	/**
@@ -100,39 +83,6 @@ class Mcp {
 		}
 
 		wp_die( esc_html__( 'You do not have permission to access this page.', 'tutor' ), 403 );
-	}
-
-	/**
-	 * Reject MCP option writes from anyone except administrators.
-	 *
-	 * Allows WP-CLI and unauthenticated bootstrap contexts (no current user)
-	 * so installs/tests are not blocked; logged-in non-admins are always denied.
-	 *
-	 * @since 4.3.0
-	 *
-	 * @param mixed  $value     New value.
-	 * @param string $option    Option name.
-	 * @param mixed  $old_value Previous value.
-	 * @return mixed
-	 */
-	public function protect_option_update( $value, $option, $old_value ) {
-		if ( ! in_array( $option, self::protected_options(), true ) ) {
-			return $value;
-		}
-
-		if ( defined( 'WP_CLI' ) && WP_CLI ) {
-			return $value;
-		}
-
-		if ( ! is_user_logged_in() ) {
-			return $value;
-		}
-
-		if ( current_user_can( 'manage_options' ) ) {
-			return $value;
-		}
-
-		return $old_value;
 	}
 
 	/**
