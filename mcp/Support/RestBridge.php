@@ -24,8 +24,9 @@ class RestBridge {
 	/**
 	 * Run a REST controller callback with MCP privileged auth context.
 	 *
-	 * Avoids guest-like redaction that depends on Tutor JWT while keeping the
-	 * current WordPress user as identity. Call only after Permissions checks.
+	 * Enables is_authenticated_rest_caller() guest-redaction bypass while
+	 * keeping the current WordPress user as identity. Does not satisfy
+	 * is_rest_authenticated() / API key checks. Call only after Permissions.
 	 *
 	 * @since 4.3.0
 	 *

@@ -96,7 +96,7 @@ class REST_Course {
 		$statuses   = 'publish';
 		$scoped_ids = null;
 
-		if ( RestAuth::is_rest_authenticated() ) {
+		if ( RestAuth::is_authenticated_rest_caller() ) {
 			$status_param     = sanitize_text_field( (string) $request->get_param( 'status' ) );
 			$scope            = sanitize_text_field( (string) $request->get_param( 'scope' ) );
 			$allowed_statuses = array( 'publish', 'draft', 'pending', 'private', 'trash' );
@@ -173,7 +173,7 @@ class REST_Course {
 				continue;
 			}
 
-			$is_guest = ! RestAuth::is_rest_authenticated();
+			$is_guest = ! RestAuth::is_authenticated_rest_caller();
 
 			if ( $is_guest ) {
 				$item = self::to_catalog_card_dto( $post );

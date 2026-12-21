@@ -81,7 +81,7 @@ class REST_Rating {
 			);
 		}
 
-		$is_guest        = ! RestAuth::is_rest_authenticated();
+		$is_guest        = ! RestAuth::is_authenticated_rest_caller();
 		$current_user_id = $is_guest ? 0 : (int) tutor_utils()->get_user_id();
 
 		$ratings = tutor_utils()->get_course_rating( $this->post_id );
@@ -176,7 +176,7 @@ class REST_Rating {
 		}
 
 		if ( CourseModel::STATUS_PRIVATE === $status ) {
-			return RestAuth::is_rest_authenticated() && RestAuth::can_view_course_content( $course_id );
+			return RestAuth::is_authenticated_rest_caller() && RestAuth::can_view_course_content( $course_id );
 		}
 
 		return false;
