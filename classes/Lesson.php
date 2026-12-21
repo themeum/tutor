@@ -494,8 +494,21 @@ class Lesson extends Tutor_Base {
 			);
 		}
 
-		$title   = null !== $title ? sanitize_text_field( $title ) : ( $existing_lesson ? (string) $existing_lesson->post_title : '' );
-		$content = null !== $content ? wp_kses_post( $content ) : ( $existing_lesson ? (string) $existing_lesson->post_content : '' );
+		$title = null !== $title ? sanitize_text_field( $title ) : ( $existing_lesson ? (string) $existing_lesson->post_title : '' );
+
+		if ( null !== $content ) {
+			/**
+			 * Allow iframe inside lesson content to support
+			 * embed video & other stuff.
+			 *
+			 * @since 4.3.0
+			 */
+			add_filter( 'wp_kses_allowed_html', Input::class . '::allow_iframe', 10, 2 );
+			$content = wp_kses_post( $content );
+			remove_filter( 'wp_kses_allowed_html', Input::class . '::allow_iframe', 10 );
+		} else {
+			$content = $existing_lesson ? (string) $existing_lesson->post_content : '';
+		}
 
 		if ( '' === $title ) {
 			return new \WP_Error(
