@@ -1,14 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
-  applyUnsupportedControlsPatch,
   createMediaElement,
   createPlayerElement,
   defineVideoPlayer,
   loadProviderModule,
+  patchVideoSkinStyles,
   resolveProvider,
   setPlayerElementHooks,
-  type VideoPlayerElement,
 } from '@Core/ts/services/player/elements';
 
 describe('elements', () => {
@@ -36,23 +35,6 @@ describe('elements', () => {
     const el = createMediaElement({ provider: 'vimeo', src: 'https://vimeo.com/123456789' }, document);
     expect(el.tagName.toLowerCase()).toBe('vimeo-video');
     expect(el.getAttribute('src')).toBe('https://vimeo.com/123456789');
-  });
-
-  it('patches shadow root with styles to hide unsupported controls', () => {
-    const host = document.createElement('div');
-    const shadow = host.attachShadow({ mode: 'open' });
-    applyUnsupportedControlsPatch(host);
-
-    const hasAdopted = shadow.adoptedStyleSheets?.some((s) => {
-      const rules = Array.from(s.cssRules || [])
-        .map((r) => r.cssText)
-        .join(' ');
-      return rules.includes('media-cast-button') || rules.includes('media-pip-button');
-    });
-    const style = shadow.querySelector('style');
-    const hasStyle = style && style.textContent?.includes('media-cast-button');
-
-    expect(Boolean(hasAdopted || hasStyle)).toBe(true);
   });
 
   it('creates player element tree with host and skin', () => {
@@ -305,31 +287,21 @@ describe('tutor-video-player element', () => {
   });
 
   // Defines `video-skin`, so keep this test last in the file.
-  it('patches a declared skin whose class registers after the host', async () => {
-    defineVideoPlayer();
-
-    const host = document.createElement('tutor-video-player') as unknown as VideoPlayerElement;
-    host.innerHTML = '<video-skin></video-skin>';
-    document.body.appendChild(host);
-
-    const skin = host.querySelector('video-skin') as HTMLElement;
-    expect(skin.shadowRoot).toBeNull();
-
+  it('adds every Tutor rule to the skin stylesheet once', () => {
+    const styles = new CSSStyleSheet();
     customElements.define(
       'video-skin',
       class extends HTMLElement {
-        connectedCallback(): void {
-          this.attachShadow({ mode: 'open' });
-        }
+        static styles = styles;
       },
     );
 
-    await Promise.resolve();
+    patchVideoSkinStyles();
+    patchVideoSkinStyles();
 
-    const root = skin.shadowRoot;
-    const patched = Boolean(root?.querySelector('style')) || (root?.adoptedStyleSheets?.length ?? 0) > 0;
-    expect(patched).toBe(true);
-
-    host.player?.dispose();
+    const css = Array.from(styles.cssRules).map((rule) => rule.cssText);
+    expect(css).toHaveLength(2);
+    expect(css[0]).toContain('media-cast-button');
+    expect(css[1]).toContain('media-poster-image');
   });
 });

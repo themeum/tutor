@@ -68,7 +68,7 @@ interface PlayerElementBase extends HTMLElement {
 
 const PlayerElementBaseClass = PlayerElement as unknown as new () => PlayerElementBase;
 
-const HIDE_UNSUPPORTED_CONTROLS_CSS = `
+const TUTOR_SKIN_CSS = `
   media-cast-button[data-availability="unavailable"],
   media-cast-button[data-availability="unsupported"],
   media-airplay-button[data-availability="unavailable"],
@@ -89,52 +89,24 @@ const HIDE_UNSUPPORTED_CONTROLS_CSS = `
   }
 `;
 
-let sharedUnsupportedControlsSheet: CSSStyleSheet | null = null;
-const patchedSkins = new WeakSet<HTMLElement>();
+let skinStylesPatched = false;
 
-export const applyUnsupportedControlsPatch = (skin: HTMLElement): void => {
-  const root = skin.shadowRoot;
-  if (!root || patchedSkins.has(skin)) {
-    return;
-  }
-  patchedSkins.add(skin);
-
-  if ('adoptedStyleSheets' in root && Array.isArray(root.adoptedStyleSheets) && typeof CSSStyleSheet !== 'undefined') {
-    try {
-      if (!sharedUnsupportedControlsSheet) {
-        sharedUnsupportedControlsSheet = new CSSStyleSheet();
-        sharedUnsupportedControlsSheet.replaceSync(HIDE_UNSUPPORTED_CONTROLS_CSS);
-      }
-      if (!root.adoptedStyleSheets.includes(sharedUnsupportedControlsSheet)) {
-        root.adoptedStyleSheets = [...root.adoptedStyleSheets, sharedUnsupportedControlsSheet];
-      }
-      return;
-    } catch {
-      // Fall through to <style> injection
-    }
-  }
-
-  const doc = root.ownerDocument || skin.ownerDocument || document;
-  const style = doc.createElement('style');
-  style.textContent = HIDE_UNSUPPORTED_CONTROLS_CSS;
-  root.appendChild(style);
-};
-
+/**
+ * Adds Tutor's rules to the skin's shared constructed stylesheet, which every skin instance
+ * adopts. Runs once, after the skin class is defined (see index.ts).
+ */
 export const patchVideoSkinStyles = (): void => {
-  const VideoSkin = customElements.get(VIDEO_SKIN_TAG) as
-    | (CustomElementConstructor & { styles?: CSSStyleSheet | string })
-    | undefined;
-
-  if (!VideoSkin) {
+  const styles = (customElements.get(VIDEO_SKIN_TAG) as { styles?: unknown } | undefined)?.styles;
+  if (skinStylesPatched || !(styles instanceof CSSStyleSheet)) {
     return;
   }
+  skinStylesPatched = true;
 
-  if (typeof CSSStyleSheet !== 'undefined' && VideoSkin.styles instanceof CSSStyleSheet) {
-    try {
-      VideoSkin.styles.insertRule(HIDE_UNSUPPORTED_CONTROLS_CSS, VideoSkin.styles.cssRules.length);
-    } catch {
-      // Ignored
-    }
+  // insertRule takes a single rule, so parse the block in a scratch sheet first.
+  const scratch = new CSSStyleSheet();
+  scratch.replaceSync(TUTOR_SKIN_CSS);
+  for (const rule of Array.from(scratch.cssRules)) {
+    styles.insertRule(rule.cssText, styles.cssRules.length);
   }
 };
 
@@ -177,16 +149,6 @@ class TutorVideoPlayerElement extends PlayerElementBaseClass {
       if (!video.hasAttribute('preload')) {
         video.setAttribute('preload', 'metadata');
       }
-    }
-
-    // A declared skin's class registers after this element's (see boot.ts), so while the
-    // engine script is still evaluating its shadow root is not attached yet; patch then.
-    const skin = this.querySelector(VIDEO_SKIN_TAG) as HTMLElement | null;
-
-    if (skin && !skin.shadowRoot) {
-      queueMicrotask(() => applyUnsupportedControlsPatch(skin));
-    } else if (skin) {
-      applyUnsupportedControlsPatch(skin);
     }
 
     super.connectedCallback?.();
@@ -377,7 +339,6 @@ export const defineVideoPlayer = (tagName: string = VIDEO_PLAYER_TAG): void => {
   if (!customElements.get(tagName)) {
     customElements.define(tagName, TutorVideoPlayerElement);
   }
-  patchVideoSkinStyles();
 };
 
 const buildMediaSource = (source: DetectedSource): { tagName: string; src: string } => {
@@ -428,8 +389,6 @@ export const createPlayerElement = (source: DetectedSource, document: Document):
   if (source.provider === 'youtube' && source.src.includes('/shorts/')) {
     host.classList.add('is-portrait');
   }
-
-  applyUnsupportedControlsPatch(skin);
 
   host.appendChild(skin);
   skin.appendChild(createMediaElement(source, document));
