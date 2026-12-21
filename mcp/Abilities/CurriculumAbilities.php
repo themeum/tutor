@@ -698,14 +698,9 @@ class CurriculumAbilities {
 	 */
 	private function validate_quiz_grading_options( array &$submitted_opt, array $existing_option ) {
 		if ( array_key_exists( 'enable_partial_marking', $submitted_opt ) ) {
-			$val = $submitted_opt['enable_partial_marking'];
-			if ( is_bool( $val ) ) {
-				$val = $val ? '1' : '0';
-			} else {
-				$val = (string) $val;
-			}
-			if ( ! in_array( $val, array( '0', '1' ), true ) ) {
-				return new \WP_Error( 'tutor_mcp_invalid', __( 'Invalid enable_partial_marking value. Expected "0" or "1".', 'tutor' ) );
+			$val = $this->normalize_quiz_enable_flag( $submitted_opt['enable_partial_marking'], 'enable_partial_marking' );
+			if ( is_wp_error( $val ) ) {
+				return $val;
 			}
 			$submitted_opt['enable_partial_marking'] = $val;
 
@@ -727,14 +722,9 @@ class CurriculumAbilities {
 		}
 
 		if ( array_key_exists( 'enable_negative_marking', $submitted_opt ) ) {
-			$val = $submitted_opt['enable_negative_marking'];
-			if ( is_bool( $val ) ) {
-				$val = $val ? '1' : '0';
-			} else {
-				$val = (string) $val;
-			}
-			if ( ! in_array( $val, array( '0', '1' ), true ) ) {
-				return new \WP_Error( 'tutor_mcp_invalid', __( 'Invalid enable_negative_marking value. Expected "0" or "1".', 'tutor' ) );
+			$val = $this->normalize_quiz_enable_flag( $submitted_opt['enable_negative_marking'], 'enable_negative_marking' );
+			if ( is_wp_error( $val ) ) {
+				return $val;
 			}
 			$submitted_opt['enable_negative_marking'] = $val;
 		}
@@ -776,6 +766,38 @@ class CurriculumAbilities {
 		}
 
 		return true;
+	}
+
+	/**
+	 * Normalize a quiz enable flag to the stored "0"/"1" string.
+	 *
+	 * Accepts booleans and string/int 0|1. Other values are rejected.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param mixed  $value Submitted flag value.
+	 * @param string $field Quiz option key used in the invalid-value error.
+	 * @return string|\WP_Error Normalized "0" or "1", or error if invalid.
+	 */
+	private function normalize_quiz_enable_flag( $value, string $field ) {
+		if ( is_bool( $value ) ) {
+			$normalized = $value ? '1' : '0';
+		} else {
+			$normalized = (string) $value;
+		}
+
+		if ( ! in_array( $normalized, array( '0', '1' ), true ) ) {
+			return new \WP_Error(
+				'tutor_mcp_invalid',
+				sprintf(
+					/* translators: %s: quiz option key. */
+					__( 'Invalid %s value. Expected "0" or "1".', 'tutor' ),
+					$field
+				)
+			);
+		}
+
+		return $normalized;
 	}
 
 	/**
