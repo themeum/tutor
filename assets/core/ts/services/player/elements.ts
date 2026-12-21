@@ -129,13 +129,14 @@ class TutorVideoPlayerElement extends PlayerElementBaseClass {
       this.setAttribute(CONTENT_TITLE_ATTRIBUTE, '');
     }
 
+    const media = this.querySelector('youtube-video, vimeo-video, video');
+
     // Stage-2 templates keep `controls` on the fallback media for no-JS; the skinned
     // player owns its controls. Ensure preload="metadata" so the first frame and duration fetch eagerly.
-    const video = this.querySelector('video');
-    if (video) {
-      video.removeAttribute('controls');
-      if (!video.hasAttribute('preload')) {
-        video.setAttribute('preload', 'metadata');
+    if (media instanceof HTMLVideoElement) {
+      media.removeAttribute('controls');
+      if (!media.hasAttribute('preload')) {
+        media.setAttribute('preload', 'metadata');
       }
     }
 
@@ -152,8 +153,7 @@ class TutorVideoPlayerElement extends PlayerElementBaseClass {
       // attribute triggers a second `loadVideo` of the same video that resets the resume seek.
       // Hold `src` back until the element is defined so it loads once, like `createMediaElement`.
       // shortcut: works around an upstream adapter bug; drop once <vimeo-video src> loads once.
-      const vimeo =
-        provider === 'vimeo' && !customElements.get('vimeo-video') ? this.querySelector('vimeo-video') : null;
+      const vimeo = provider === 'vimeo' && !customElements.get('vimeo-video') ? media : null;
       const vimeoSrc = vimeo?.getAttribute('src');
       if (vimeoSrc) {
         vimeo?.removeAttribute('src');
@@ -173,10 +173,10 @@ class TutorVideoPlayerElement extends PlayerElementBaseClass {
         });
     }
 
-    this.#setPoster(provider);
+    this.#setPoster(provider, media);
 
     if (provider === 'youtube') {
-      this.#setupYouTubePortraitDetection();
+      this.#setupYouTubePortraitDetection(media);
     }
 
     const player = createTutorPlayer({
@@ -200,8 +200,7 @@ class TutorVideoPlayerElement extends PlayerElementBaseClass {
   // The skin's poster stays up until playback starts: it covers an embed's iframe (YouTube draws
   // its red play button and logo in there), and unlike the native `<video poster>` a resume seek
   // does not hide it. The lesson poster wins; YouTube falls back to its thumbnail.
-  #setPoster(provider: PlayerProvider): void {
-    const media = this.querySelector('youtube-video, vimeo-video, video');
+  #setPoster(provider: PlayerProvider, media: Element | null): void {
     const id = provider === 'youtube' ? youtubeVideoId(media?.getAttribute('src') ?? '') : null;
     const poster = media?.getAttribute('poster') || (id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : '');
     if (poster) {
@@ -209,9 +208,8 @@ class TutorVideoPlayerElement extends PlayerElementBaseClass {
     }
   }
 
-  #setupYouTubePortraitDetection(): void {
+  #setupYouTubePortraitDetection(ytv: Element | null): void {
     const isNarrow = (w: number, h: number): boolean => w / h < 16 / 9 - 0.01;
-    const ytv = this.querySelector('youtube-video');
     const src = ytv?.getAttribute('src') || '';
     if (this.classList.contains('is-portrait') || src.includes('/shorts/')) {
       this.classList.add('is-portrait');
