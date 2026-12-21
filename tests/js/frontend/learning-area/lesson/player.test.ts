@@ -258,6 +258,18 @@ describe('LessonPlaybackController resume', () => {
     expect(player.seek).toHaveBeenCalledWith(42);
   });
 
+  it('does not seek for a localized best watch time under a second', () => {
+    const { player, emit } = createFakePlayer();
+    // PHP localizes it as a string; a seek to 0 would only hide the native poster.
+    const data = { best_watch_time: '0.666892' as unknown as number, post_id: 1 };
+    const controller = new LessonPlaybackController(player, data, createEnvironment());
+    controller.start();
+
+    emit('ready');
+
+    expect(player.seek).not.toHaveBeenCalled();
+  });
+
   it('does not resume when pro is inactive', () => {
     const { player, emit } = createFakePlayer();
     const env = createEnvironment({ proActive: false });

@@ -209,10 +209,11 @@ export class LessonPlaybackController {
   #onReady = (): void => {
     this.#syncTime();
 
-    const bestWatchTime = this.#data.best_watch_time || 0;
+    // Localized as a string (e.g. "0.666892"); under a second there is nothing to resume.
+    const bestWatchTime = Math.floor(Number(this.#data.best_watch_time) || 0);
 
     if (this.#env.proActive && bestWatchTime > 0) {
-      this.#player.seek(Math.floor(bestWatchTime));
+      this.#player.seek(bestWatchTime);
     }
 
     if (this.#isStrict()) {
