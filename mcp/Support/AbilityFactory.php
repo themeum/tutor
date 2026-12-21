@@ -58,7 +58,119 @@ class AbilityFactory {
 	);
 
 	/**
+	 * Indexed tool metadata from AbilityFactory::tool() (label + risk).
+	 *
+	 * Source of truth for admin catalog hydration — avoids duplicating IDs/labels
+	 * in Registrar::tool_catalog().
+	 *
+	 * @since 4.3.0
+	 *
+	 * @var array<string, array{label:string,risk:string}>
+	 */
+	private static $tool_index = array();
+
+	/**
+	 * Tool IDs already passed to wp_register_ability in this request.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @var array<string, true>
+	 */
+	private static $wp_registered = array();
+
+	/**
+	 * Whether tool() may call wp_register_ability (abilities init / explicit allow).
+	 *
+	 * Catalog hydration indexes tools without registering them with WordPress.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @var bool
+	 */
+	private static $allow_wp_registration = false;
+
+	/**
+	 * Allow or deny wp_register_ability inside tool().
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param bool $allow Whether registration is allowed.
+	 * @return void
+	 */
+	public static function allow_wp_registration( bool $allow ): void {
+		self::$allow_wp_registration = $allow;
+	}
+
+	/**
+	 * Map MCP annotations to a catalog risk level.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param array<string, bool> $annotations Tool annotations.
+	 * @return string read|write|destructive
+	 */
+	public static function risk_from_annotations( array $annotations ): string {
+		if ( ! empty( $annotations['destructiveHint'] ) ) {
+			return 'destructive';
+		}
+
+		if ( empty( $annotations['readOnlyHint'] ) ) {
+			return 'write';
+		}
+
+		return 'read';
+	}
+
+	/**
+	 * Store tool label/risk for catalog hydration.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param string                   $id          Ability ID.
+	 * @param string                   $label       Label.
+	 * @param array<string, bool>|null $annotations Optional annotation overrides.
+	 * @return void
+	 */
+	public static function index_tool( string $id, string $label, $annotations = null ): void {
+		$merged = self::READ_HINTS;
+		if ( is_array( $annotations ) ) {
+			$merged = array_merge( $merged, $annotations );
+		}
+
+		self::$tool_index[ $id ] = array(
+			'label' => $label,
+			'risk'  => self::risk_from_annotations( $merged ),
+		);
+	}
+
+	/**
+	 * Indexed metadata for a tool ability ID.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param string $id Ability ID.
+	 * @return array{label:string,risk:string}|null
+	 */
+	public static function tool_meta( string $id ): ?array {
+		return isset( self::$tool_index[ $id ] ) ? self::$tool_index[ $id ] : null;
+	}
+
+	/**
+	 * All indexed tool ability IDs.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @return string[]
+	 */
+	public static function indexed_tool_ids(): array {
+		return array_keys( self::$tool_index );
+	}
+
+	/**
 	 * Register a tool ability.
+	 *
+	 * Always indexes id/label/risk for the admin catalog. Calls wp_register_ability
+	 * only when MCP is enabled and the Abilities API is present.
 	 *
 	 * Write tools (readOnlyHint === false) automatically enforce
 	 * Permissions::allow_write(). Pass 'require_confirm' => true in $options
@@ -88,6 +200,17 @@ class AbilityFactory {
 		if ( is_array( $annotations ) ) {
 			$default_annotations = array_merge( $default_annotations, $annotations );
 		}
+
+		self::index_tool( $id, $label, $default_annotations );
+
+		if ( ! self::$allow_wp_registration || ! function_exists( 'wp_register_ability' ) || ! Registrar::is_enabled() ) {
+			return;
+		}
+
+		if ( isset( self::$wp_registered[ $id ] ) ) {
+			return;
+		}
+		self::$wp_registered[ $id ] = true;
 
 		$is_write        = empty( $default_annotations['readOnlyHint'] );
 		$require_confirm = ! empty( $options['require_confirm'] );

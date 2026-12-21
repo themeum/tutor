@@ -26,6 +26,7 @@ use Tutor\Mcp\Abilities\{
 	SchemaResources,
 	StudentAbilities,
 };
+use Tutor\Mcp\Support\AbilityFactory;
 use Tutor\Mcp\Support\Permissions;
 use WP\MCP\Core\McpAdapter;
 use WP\MCP\Infrastructure\ErrorHandling\ErrorLogMcpErrorHandler;
@@ -126,6 +127,15 @@ class Registrar {
 	 * @var SchemaResources
 	 */
 	private SchemaResources $schema;
+
+	/**
+	 * Whether AbilityFactory::tool() has indexed core (+ Pro) tools this request.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @var bool
+	 */
+	private static $tools_indexed = false;
 
 	/**
 	 * Constructor.
@@ -363,21 +373,83 @@ class Registrar {
 	}
 
 	/**
-	 * Build a catalog tool entry.
+	 * Build a catalog tool entry from AbilityFactory registrations.
+	 *
+	 * Label and risk come from AbilityFactory::tool() so the admin catalog cannot
+	 * drift from registered abilities. Optional $label/$risk are fallbacks only.
 	 *
 	 * @since 4.3.0
 	 *
 	 * @param string $id    Tool ability ID.
-	 * @param string $label Admin label.
-	 * @param string $risk  read|write|destructive.
+	 * @param string $label Optional fallback label if the tool is not indexed.
+	 * @param string $risk  Optional fallback risk if the tool is not indexed.
 	 * @return array{n:string,l:string,r:string}
 	 */
-	public static function catalog_tool( string $id, string $label, string $risk ): array {
+	public static function catalog_tool( string $id, string $label = '', string $risk = '' ): array {
+		self::ensure_tools_indexed();
+
+		$meta = AbilityFactory::tool_meta( $id );
+		if ( null !== $meta ) {
+			return array(
+				'n' => $id,
+				'l' => $meta['label'],
+				'r' => $meta['risk'],
+			);
+		}
+
 		return array(
 			'n' => $id,
-			'l' => $label,
-			'r' => $risk,
+			'l' => '' !== $label ? $label : $id,
+			'r' => '' !== $risk ? $risk : 'read',
 		);
+	}
+
+	/**
+	 * Ensure AbilityFactory has indexed every core (+ Pro) tool for catalog hydration.
+	 *
+	 * Safe when MCP is disabled: AbilityFactory::tool() indexes without calling
+	 * wp_register_ability. Idempotent per request.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @return void
+	 */
+	public static function ensure_tools_indexed(): void {
+		if ( self::$tools_indexed ) {
+			return;
+		}
+
+		self::$tools_indexed = true;
+
+		$registrar = new self();
+		$registrar->register_all_tools();
+	}
+
+	/**
+	 * Run all ability register() methods (index + optional WP registration).
+	 *
+	 * @since 4.3.0
+	 *
+	 * @return void
+	 */
+	private function register_all_tools(): void {
+		$this->health->register();
+		$this->courses->register();
+		$this->curriculum->register();
+		$this->quiz_attempts->register();
+		$this->students->register();
+		$this->finance->register();
+		$this->engagement->register();
+		$this->commerce->register();
+		$this->media->register();
+		$this->schema->register();
+
+		/**
+		 * Register additional MCP abilities (e.g. Tutor Pro tools).
+		 *
+		 * @since 4.3.0
+		 */
+		do_action( 'tutor_mcp_register_abilities' );
 	}
 
 	/**
@@ -542,6 +614,10 @@ class Registrar {
 	/**
 	 * Admin UI catalog grouped like Tools → MCP → Abilities.
 	 *
+	 * Group/ability structure and tool IDs live here. Tool labels and risk are
+	 * hydrated from AbilityFactory::tool() via catalog_tool() so they cannot
+	 * drift from registered abilities.
+	 *
 	 * @since 4.3.0
 	 *
 	 * @return array<int, array{id:string,name:string,abilities:array<int,array{id:string,name:string,desc:string,pro?:bool,tools:array<int,array{n:string,l:string,r:string}>}>}>
@@ -559,12 +635,12 @@ class Registrar {
 						'name'  => __( 'Course Management', 'tutor' ),
 						'desc'  => __( 'Create, update, publish, trash and retrieve courses.', 'tutor' ),
 						'tools' => array(
-							$t( 'tutor-mcp/get-course', __( 'Get course details', 'tutor' ), 'read' ),
-							$t( 'tutor-mcp/search-courses', __( 'Search courses', 'tutor' ), 'read' ),
-							$t( 'tutor-mcp/create-course', __( 'Create course', 'tutor' ), 'write' ),
-							$t( 'tutor-mcp/update-course', __( 'Update course', 'tutor' ), 'write' ),
-							$t( 'tutor-mcp/set-course-status', __( 'Set course status', 'tutor' ), 'write' ),
-							$t( 'tutor-mcp/trash-course', __( 'Trash course', 'tutor' ), 'destructive' ),
+							$t( 'tutor-mcp/get-course' ),
+							$t( 'tutor-mcp/search-courses' ),
+							$t( 'tutor-mcp/create-course' ),
+							$t( 'tutor-mcp/update-course' ),
+							$t( 'tutor-mcp/set-course-status' ),
+							$t( 'tutor-mcp/trash-course' ),
 						),
 					),
 					array(
@@ -572,10 +648,10 @@ class Registrar {
 						'name'  => __( 'Curriculum Builder', 'tutor' ),
 						'desc'  => __( 'Add and remove topics', 'tutor' ),
 						'tools' => array(
-							$t( 'tutor-mcp/get-course-contents', __( 'Get course contents', 'tutor' ), 'read' ),
-							$t( 'tutor-mcp/create-topic', __( 'Create topic', 'tutor' ), 'write' ),
-							$t( 'tutor-mcp/update-topic', __( 'Update topic', 'tutor' ), 'write' ),
-							$t( 'tutor-mcp/delete-topic', __( 'Delete topic', 'tutor' ), 'destructive' ),
+							$t( 'tutor-mcp/get-course-contents' ),
+							$t( 'tutor-mcp/create-topic' ),
+							$t( 'tutor-mcp/update-topic' ),
+							$t( 'tutor-mcp/delete-topic' ),
 						),
 					),
 					array(
@@ -583,11 +659,11 @@ class Registrar {
 						'name'  => __( 'Lesson Content', 'tutor' ),
 						'desc'  => __( 'Write lesson content, attach videos, and manage lessons.', 'tutor' ),
 						'tools' => array(
-							$t( 'tutor-mcp/get-lesson', __( 'Get lesson', 'tutor' ), 'read' ),
-							$t( 'tutor-mcp/create-lesson', __( 'Create lesson', 'tutor' ), 'write' ),
-							$t( 'tutor-mcp/update-lesson', __( 'Update lesson', 'tutor' ), 'write' ),
-							$t( 'tutor-mcp/attach-lesson-video', __( 'Attach lesson video', 'tutor' ), 'write' ),
-							$t( 'tutor-mcp/delete-lesson', __( 'Delete lesson', 'tutor' ), 'destructive' ),
+							$t( 'tutor-mcp/get-lesson' ),
+							$t( 'tutor-mcp/create-lesson' ),
+							$t( 'tutor-mcp/update-lesson' ),
+							$t( 'tutor-mcp/attach-lesson-video' ),
+							$t( 'tutor-mcp/delete-lesson' ),
 						),
 					),
 				),
@@ -601,14 +677,14 @@ class Registrar {
 						'name'  => __( 'Quiz Builder', 'tutor' ),
 						'desc'  => __( 'Create quizzes and questions, and configure quiz settings.', 'tutor' ),
 						'tools' => array(
-							$t( 'tutor-mcp/list-quizzes', __( 'List quizzes', 'tutor' ), 'read' ),
-							$t( 'tutor-mcp/get-quiz', __( 'Get quiz', 'tutor' ), 'read' ),
-							$t( 'tutor-mcp/create-quiz', __( 'Create quiz', 'tutor' ), 'write' ),
-							$t( 'tutor-mcp/update-quiz', __( 'Update quiz', 'tutor' ), 'write' ),
-							$t( 'tutor-mcp/add-quiz-question', __( 'Add quiz question', 'tutor' ), 'write' ),
-							$t( 'tutor-mcp/update-quiz-question', __( 'Update quiz question', 'tutor' ), 'write' ),
-							$t( 'tutor-mcp/delete-quiz-question', __( 'Delete quiz question', 'tutor' ), 'destructive' ),
-							$t( 'tutor-mcp/delete-quiz', __( 'Delete quiz', 'tutor' ), 'destructive' ),
+							$t( 'tutor-mcp/list-quizzes' ),
+							$t( 'tutor-mcp/get-quiz' ),
+							$t( 'tutor-mcp/create-quiz' ),
+							$t( 'tutor-mcp/update-quiz' ),
+							$t( 'tutor-mcp/add-quiz-question' ),
+							$t( 'tutor-mcp/update-quiz-question' ),
+							$t( 'tutor-mcp/delete-quiz-question' ),
+							$t( 'tutor-mcp/delete-quiz' ),
 						),
 					),
 					array(
@@ -616,10 +692,10 @@ class Registrar {
 						'name'  => __( 'Quiz & Assessment Tools', 'tutor' ),
 						'desc'  => __( 'List, review, and delete quiz attempts.', 'tutor' ),
 						'tools' => array(
-							$t( 'tutor-mcp/list-quiz-attempts', __( 'List attempts', 'tutor' ), 'read' ),
-							$t( 'tutor-mcp/get-quiz-attempt', __( 'Get attempt', 'tutor' ), 'read' ),
-							$t( 'tutor-mcp/review-quiz-attempt', __( 'Review attempt', 'tutor' ), 'write' ),
-							$t( 'tutor-mcp/delete-quiz-attempt', __( 'Delete attempt', 'tutor' ), 'destructive' ),
+							$t( 'tutor-mcp/list-quiz-attempts' ),
+							$t( 'tutor-mcp/get-quiz-attempt' ),
+							$t( 'tutor-mcp/review-quiz-attempt' ),
+							$t( 'tutor-mcp/delete-quiz-attempt' ),
 						),
 					),
 				),
@@ -633,9 +709,9 @@ class Registrar {
 						'name'  => __( 'Students', 'tutor' ),
 						'desc'  => __( 'List students, view profiles, and unenroll from courses.', 'tutor' ),
 						'tools' => array(
-							$t( 'tutor-mcp/list-students', __( 'List students', 'tutor' ), 'read' ),
-							$t( 'tutor-mcp/get-student', __( 'Get student', 'tutor' ), 'read' ),
-							$t( 'tutor-mcp/unenroll-student', __( 'Unenroll student', 'tutor' ), 'destructive' ),
+							$t( 'tutor-mcp/list-students' ),
+							$t( 'tutor-mcp/get-student' ),
+							$t( 'tutor-mcp/unenroll-student' ),
 						),
 					),
 					array(
@@ -643,7 +719,7 @@ class Registrar {
 						'name'  => __( 'Progress & Completion', 'tutor' ),
 						'desc'  => __( 'Check course progress for students.', 'tutor' ),
 						'tools' => array(
-							$t( 'tutor-mcp/get-course-progress', __( 'Get course progress', 'tutor' ), 'read' ),
+							$t( 'tutor-mcp/get-course-progress' ),
 						),
 					),
 				),
@@ -657,8 +733,8 @@ class Registrar {
 						'name'  => __( 'Earnings & Withdrawals', 'tutor' ),
 						'desc'  => __( 'View instructor earnings and withdrawal requests (read-only).', 'tutor' ),
 						'tools' => array(
-							$t( 'tutor-mcp/get-earnings', __( 'Get earnings', 'tutor' ), 'read' ),
-							$t( 'tutor-mcp/list-withdrawals', __( 'List withdrawals', 'tutor' ), 'read' ),
+							$t( 'tutor-mcp/get-earnings' ),
+							$t( 'tutor-mcp/list-withdrawals' ),
 						),
 					),
 				),
@@ -672,11 +748,11 @@ class Registrar {
 						'name'  => __( 'Announcements', 'tutor' ),
 						'desc'  => __( 'Draft, update, and delete course announcements.', 'tutor' ),
 						'tools' => array(
-							$t( 'tutor-mcp/list-announcements', __( 'List announcements', 'tutor' ), 'read' ),
-							$t( 'tutor-mcp/get-announcement', __( 'Get announcement', 'tutor' ), 'read' ),
-							$t( 'tutor-mcp/create-announcement', __( 'Create announcement', 'tutor' ), 'write' ),
-							$t( 'tutor-mcp/update-announcement', __( 'Update announcement', 'tutor' ), 'write' ),
-							$t( 'tutor-mcp/delete-announcement', __( 'Delete announcement', 'tutor' ), 'destructive' ),
+							$t( 'tutor-mcp/list-announcements' ),
+							$t( 'tutor-mcp/get-announcement' ),
+							$t( 'tutor-mcp/create-announcement' ),
+							$t( 'tutor-mcp/update-announcement' ),
+							$t( 'tutor-mcp/delete-announcement' ),
 						),
 					),
 					array(
@@ -684,9 +760,9 @@ class Registrar {
 						'name'  => __( 'Q&A', 'tutor' ),
 						'desc'  => __( 'Find student questions, reply, and set flags.', 'tutor' ),
 						'tools' => array(
-							$t( 'tutor-mcp/list-questions', __( 'List questions', 'tutor' ), 'read' ),
-							$t( 'tutor-mcp/reply-to-question', __( 'Reply to question', 'tutor' ), 'write' ),
-							$t( 'tutor-mcp/set-question-flags', __( 'Set question flags', 'tutor' ), 'write' ),
+							$t( 'tutor-mcp/list-questions' ),
+							$t( 'tutor-mcp/reply-to-question' ),
+							$t( 'tutor-mcp/set-question-flags' ),
 						),
 					),
 					array(
@@ -694,7 +770,7 @@ class Registrar {
 						'name'  => __( 'Reviews', 'tutor' ),
 						'desc'  => __( 'List course reviews.', 'tutor' ),
 						'tools' => array(
-							$t( 'tutor-mcp/list-reviews', __( 'List reviews', 'tutor' ), 'read' ),
+							$t( 'tutor-mcp/list-reviews' ),
 						),
 					),
 				),
@@ -708,9 +784,9 @@ class Registrar {
 						'name'  => __( 'Orders', 'tutor' ),
 						'desc'  => __( 'List orders, view details, and mark as paid. No refunds.', 'tutor' ),
 						'tools' => array(
-							$t( 'tutor-mcp/list-orders', __( 'List orders', 'tutor' ), 'read' ),
-							$t( 'tutor-mcp/get-order', __( 'Get order', 'tutor' ), 'read' ),
-							$t( 'tutor-mcp/mark-order-paid', __( 'Mark order paid', 'tutor' ), 'write' ),
+							$t( 'tutor-mcp/list-orders' ),
+							$t( 'tutor-mcp/get-order' ),
+							$t( 'tutor-mcp/mark-order-paid' ),
 						),
 					),
 					array(
@@ -718,9 +794,9 @@ class Registrar {
 						'name'  => __( 'Coupons', 'tutor' ),
 						'desc'  => __( 'Create and update discount coupons (set coupon_status to expired via update).', 'tutor' ),
 						'tools' => array(
-							$t( 'tutor-mcp/list-coupons', __( 'List coupons', 'tutor' ), 'read' ),
-							$t( 'tutor-mcp/create-coupon', __( 'Create coupon', 'tutor' ), 'write' ),
-							$t( 'tutor-mcp/update-coupon', __( 'Update coupon', 'tutor' ), 'write' ),
+							$t( 'tutor-mcp/list-coupons' ),
+							$t( 'tutor-mcp/create-coupon' ),
+							$t( 'tutor-mcp/update-coupon' ),
 						),
 					),
 					array(
@@ -728,8 +804,8 @@ class Registrar {
 						'name'  => __( 'Pricing', 'tutor' ),
 						'desc'  => __( 'Get and set native course prices.', 'tutor' ),
 						'tools' => array(
-							$t( 'tutor-mcp/get-course-price', __( 'Get course price', 'tutor' ), 'read' ),
-							$t( 'tutor-mcp/set-course-price', __( 'Set course price', 'tutor' ), 'write' ),
+							$t( 'tutor-mcp/get-course-price' ),
+							$t( 'tutor-mcp/set-course-price' ),
 						),
 					),
 				),
@@ -743,8 +819,8 @@ class Registrar {
 						'name'  => __( 'Media library', 'tutor' ),
 						'desc'  => __( 'List existing attachments and import images into WordPress Media Library.', 'tutor' ),
 						'tools' => array(
-							$t( 'tutor-mcp/list-media', __( 'List media', 'tutor' ), 'read' ),
-							$t( 'tutor-mcp/import-media', __( 'Import media', 'tutor' ), 'write' ),
+							$t( 'tutor-mcp/list-media' ),
+							$t( 'tutor-mcp/import-media' ),
 						),
 					),
 				),
@@ -758,7 +834,7 @@ class Registrar {
 						'name'  => __( 'Site Health', 'tutor' ),
 						'desc'  => __( 'WP + Tutor versions and addon flags. No secrets.', 'tutor' ),
 						'tools' => array(
-							$t( 'tutor-mcp/health-check', __( 'Health check', 'tutor' ), 'read' ),
+							$t( 'tutor-mcp/health-check' ),
 						),
 					),
 				),
@@ -920,23 +996,10 @@ class Registrar {
 			return;
 		}
 
-		$this->health->register();
-		$this->courses->register();
-		$this->curriculum->register();
-		$this->quiz_attempts->register();
-		$this->students->register();
-		$this->finance->register();
-		$this->engagement->register();
-		$this->commerce->register();
-		$this->media->register();
-		$this->schema->register();
-
-		/**
-		 * Register additional MCP abilities (e.g. Tutor Pro tools).
-		 *
-		 * @since 4.3.0
-		 */
-		do_action( 'tutor_mcp_register_abilities' );
+		AbilityFactory::allow_wp_registration( true );
+		$this->register_all_tools();
+		AbilityFactory::allow_wp_registration( false );
+		self::$tools_indexed = true;
 	}
 
 	/**
