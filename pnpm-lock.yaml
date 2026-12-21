@@ -203,14 +203,14 @@ importers:
         specifier: ^4.2.6
         version: 4.2.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@videojs/html':
-        specifier: 10.7.1
-        version: 10.7.1(@videojs/vimeo-video@10.7.1)(@videojs/youtube-video@10.7.1)(react@18.3.1)
+        specifier: 10.10.0
+        version: 10.10.0(@videojs/vimeo-video@10.10.0)(@videojs/youtube-video@10.10.0)(react@18.3.1)
       '@videojs/vimeo-video':
-        specifier: 10.7.1
-        version: 10.7.1
+        specifier: 10.10.0
+        version: 10.10.0
       '@videojs/youtube-video':
-        specifier: 10.7.1
-        version: 10.7.1
+        specifier: 10.10.0
+        version: 10.10.0
       '@wordpress/block-editor':
         specifier: ^17.1.0
         version: 17.1.0(@date-fns/tz@1.5.0)(@emotion/is-prop-valid@1.4.0)(@types/react-dom@18.3.1)(@types/react@18.3.1)(esbuild@0.28.2)(lightningcss@1.33.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(stylelint@17.16.0(supports-color@10.2.2)(typescript@6.0.3))(supports-color@10.2.2)(vite@8.4.1(@types/node@25.9.11)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
@@ -3228,35 +3228,36 @@ packages:
     peerDependencies:
       react: '>= 16.8.0'
 
-  '@videojs/core@10.7.1':
-    resolution: {integrity: sha512-zXLqxrPi19pE1pXSl1MlmRFEjivjuphRAqfBSni/7duVpLybU1vD81FepPlnfmWhirnFXgqlzvQ2MsNc3wwQzg==}
+  '@videojs/core@10.10.0':
+    resolution: {integrity: sha512-0ckQTOrWyWwKnR5wH6Etdi1XOiJBWyVKhVVVU6AdKRvJkk6FPXi4cw5hFbba9jrL2S8tzsPTZIw72rbOfzX4QA==}
 
-  '@videojs/element@10.7.1':
-    resolution: {integrity: sha512-mLoXKF8SAKhkFIOGZLmZ7vbtMD/T8PeXBIP1igh0FfuEU4xq3AK0pevf5n2y6jVdhnHdr8tENYawk/RaqEEwIA==}
+  '@videojs/element@10.10.0':
+    resolution: {integrity: sha512-ZRNrNz+0NR48LolbsWMrd2hQqzJRMP6YElxtg/y1UHN4mqDdymMChS3GDpZsoXasdcIFpQLw5hRER/tmMo4o3g==}
 
-  '@videojs/html@10.7.1':
-    resolution: {integrity: sha512-4ZWWHDjfx85IDke7V1bPLhE480zOfd8Hau2n1W+44nRprpgjsRHBF55BmKeiPxkmSKyHMuHRn/0e3rW8tCG7tw==}
+  '@videojs/html@10.10.0':
+    resolution: {integrity: sha512-jMR26zn9sXF3koZKtL8gCKfhPltyyxctlcqLZnv0PlNL9tvZ0Zal8JAXcOQdX0lCHfG2fJzKpDCWIq8535jC6w==}
     peerDependencies:
-      '@videojs/cloudflare-video': 10.7.1
-      '@videojs/dailymotion-video': 10.7.1
-      '@videojs/dash-video': 10.7.1
-      '@videojs/google-analytics': 10.7.1
-      '@videojs/google-cast': 10.7.1
-      '@videojs/hlsjs-video': 10.7.1
-      '@videojs/hyperframes-video': 10.7.1
-      '@videojs/mixcloud-audio': 10.7.1
-      '@videojs/mux-audio': 10.7.1
-      '@videojs/mux-data': 10.7.1
-      '@videojs/mux-video': 10.7.1
-      '@videojs/playerjs-video': 10.7.1
-      '@videojs/shaka-video': 10.7.1
-      '@videojs/soundcloud-audio': 10.7.1
-      '@videojs/spotify-audio': 10.7.1
-      '@videojs/tiktok-video': 10.7.1
-      '@videojs/twitch-video': 10.7.1
-      '@videojs/vimeo-video': 10.7.1
-      '@videojs/wistia-video': 10.7.1
-      '@videojs/youtube-video': 10.7.1
+      '@videojs/cloudflare-video': 10.10.0
+      '@videojs/dailymotion-video': 10.10.0
+      '@videojs/dash-video': 10.10.0
+      '@videojs/google-analytics': 10.10.0
+      '@videojs/google-cast': 10.10.0
+      '@videojs/hlsjs-video': 10.10.0
+      '@videojs/hyperframes-video': 10.10.0
+      '@videojs/mixcloud-audio': 10.10.0
+      '@videojs/mux-audio': 10.10.0
+      '@videojs/mux-data': 10.10.0
+      '@videojs/mux-video': 10.10.0
+      '@videojs/playerjs-video': 10.10.0
+      '@videojs/shaka-video': 10.10.0
+      '@videojs/soundcloud-audio': 10.10.0
+      '@videojs/spotify-audio': 10.10.0
+      '@videojs/tiktok-video': 10.10.0
+      '@videojs/twitch-video': 10.10.0
+      '@videojs/vidyard-video': 10.10.0
+      '@videojs/vimeo-video': 10.10.0
+      '@videojs/wistia-video': 10.10.0
+      '@videojs/youtube-video': 10.10.0
     peerDependenciesMeta:
       '@videojs/cloudflare-video':
         optional: true
@@ -3292,6 +3293,8 @@ packages:
         optional: true
       '@videojs/twitch-video':
         optional: true
+      '@videojs/vidyard-video':
+        optional: true
       '@videojs/vimeo-video':
         optional: true
       '@videojs/wistia-video':
@@ -3299,19 +3302,19 @@ packages:
       '@videojs/youtube-video':
         optional: true
 
-  '@videojs/media@10.7.1':
-    resolution: {integrity: sha512-hR2zSbxhvgsDo+G8LLt6EK45YaNfg0QsUYjuUiZ1Zyl8YXVFKlOjgznEWIvOkO5syuEb15p+nqWpJJrV2q0yjw==}
+  '@videojs/media@10.10.0':
+    resolution: {integrity: sha512-mA1rAAVM5XWAtkAWHD0C2YGrsNjeFqG+c2EguogozAljDL6ftKGs1DyphCbpZ9TLqhXlR5wPq/vpYcEXw7Gtkw==}
 
-  '@videojs/native-hls-video@10.7.1':
-    resolution: {integrity: sha512-LOGBF5FMapZJ8mBuUoLvVCQzjjzB8sm/dIAREKeXuwm4ojB/eXllsA8QZVY6DLakNsnVkkGEHoBsjXYV0r1Z5A==}
+  '@videojs/native-hls-video@10.10.0':
+    resolution: {integrity: sha512-nKmk4hpjPWnfG5Jot1pPbGXpJ7zGXhyCJTPxvv1vA0JWrGWZVoQJ/tiCQLW9B5NuUe4i2lHwQgz2rmX7PS7czA==}
 
-  '@videojs/spf@10.7.1':
-    resolution: {integrity: sha512-7mGrc56AtJYexfQMpSvvYAj3sB3LQlNXbgEveHfotrx2engXGxKlR///I41T3qNVPOJ5lLJDCpHBKmzSpvh0dg==}
+  '@videojs/spf@10.10.0':
+    resolution: {integrity: sha512-modkIhEdw0MI5QIx2iirpFlf5bd74CMSdTTF4qSFl3Vf7TGEjXJjsAkY/pxrNkfG9Iyf2g6rNNj+SK+lzLYIfw==}
 
-  '@videojs/store@10.7.1':
-    resolution: {integrity: sha512-4Dz9L+SzswM+gp06huidmpY9ZxWeXPOf2F8AwyOjhQkDzUQoJLnQTeGBABe2yR8IerO+tmyJv/KSTJRnWyxUtw==}
+  '@videojs/store@10.10.0':
+    resolution: {integrity: sha512-iYhCazSBxJ03108WuX7Wz1taClI780HhCggVxXmkf7oz1CgHaP/pMfNpq7SGnOJpSmyFDlBGsPgw4ZqEa5PwPQ==}
     peerDependencies:
-      '@videojs/element': 10.7.1
+      '@videojs/element': 10.10.0
       react: ^18.0.0 || ^19.0.0
     peerDependenciesMeta:
       '@videojs/element':
@@ -3319,14 +3322,14 @@ packages:
       react:
         optional: true
 
-  '@videojs/utils@10.7.1':
-    resolution: {integrity: sha512-FNV9Q+8jLmIjnLN0WKOczzJn+5yxsK06+pMuf1z8CTwaLN8sOGVm3C7o+572uXrKOSuOz0+rVfaDvqz8XTayuw==}
+  '@videojs/utils@10.10.0':
+    resolution: {integrity: sha512-et1KMR3BJirWFpDkyUFbVmTGbFQ2x3N3RRl5o45MyGNr3ifAHt+WuvdHaAC6dyF9ElFgFjF868nu66UPCaURBA==}
 
-  '@videojs/vimeo-video@10.7.1':
-    resolution: {integrity: sha512-Jpq+lM2AE1yhY6dhK2EgXsB+wTBHzG6Qf+l+O93BHSUD67G2g38gxnekRVLlF2mLmnhaewI9DbCIXaIP9J9E3g==}
+  '@videojs/vimeo-video@10.10.0':
+    resolution: {integrity: sha512-wF3/EtZJYmp1k2Ngz/c633NxKvyCq5ble+bpdGvNLq0crv69L/iXZEPY4idI8wSQYs2IuioNmN5mjVtZnCt6wQ==}
 
-  '@videojs/youtube-video@10.7.1':
-    resolution: {integrity: sha512-oe8PkIM2rLZdoDG18PJRaB1Qb1e7yBW0RQjCEMNd6p7ndjAMesFx5NuIiaXfIFG1GXdqZNdgoh3yfPZJHmVDBw==}
+  '@videojs/youtube-video@10.10.0':
+    resolution: {integrity: sha512-15PYkerwGL4h3fuC6S9T+nY4qyL1NfeXcjijeFtdsVSp30kWB33E7vQRvOaLY8r8zaIWQ5EVKgJlY7Sejn6iQw==}
 
   '@vimeo/player@2.30.3':
     resolution: {integrity: sha512-3skwNetfstLG/KvbfrwhUDms3Cd68LfqbN2DNYijcMV+oPGf5GzekVBxNCrxbeLXyVZMNZCXWV0DQQAwcQJ/iA==}
@@ -7626,8 +7629,8 @@ packages:
     resolution: {integrity: sha512-BNGbWLfd0eUPabhkXUVm0j8uuvREyTh5ovRa/dyow/BqAbZJyC+5fU+IzQOzmAKzYqYRAISoRhdQr3eIZ/PXqg==}
     engines: {node: '>= 0.8'}
 
-  video.js@10.7.1:
-    resolution: {integrity: sha512-mH1rZLqDzmEUNRexxbPa85JvnP0Tf/YRCHEwq5hEX9Qzs8pAIOttbkG1TeiwmK7SKzuFSfiDBKhgntstUNrc4A==}
+  video.js@10.10.0:
+    resolution: {integrity: sha512-cjOEzhiyYkK5lngmEbjm1LZYFm0F4nC3DN0tmIh9RCyQgF/1yGnZ0XrQjZswfmacr66TpSGTuS/Df4JPzhoeng==}
 
   vinyl-contents@2.0.0:
     resolution: {integrity: sha512-cHq6NnGyi2pZ7xwdHSW1v4Jfnho4TEGtxZHw01cmnc8+i7jgR6bRnED/LbrKan/Q7CvVLbnvA5OepnhbpjBZ5Q==}
@@ -10655,73 +10658,73 @@ snapshots:
       '@use-gesture/core': 10.3.1
       react: 18.3.1
 
-  '@videojs/core@10.7.1(@videojs/element@10.7.1)(react@18.3.1)':
+  '@videojs/core@10.10.0(@videojs/element@10.10.0)(react@18.3.1)':
     dependencies:
-      '@videojs/media': 10.7.1
-      '@videojs/store': 10.7.1(@videojs/element@10.7.1)(react@18.3.1)
-      '@videojs/utils': 10.7.1
-      video.js: 10.7.1
+      '@videojs/media': 10.10.0
+      '@videojs/store': 10.10.0(@videojs/element@10.10.0)(react@18.3.1)
+      '@videojs/utils': 10.10.0
+      video.js: 10.10.0
     transitivePeerDependencies:
       - '@videojs/element'
       - react
 
-  '@videojs/element@10.7.1':
+  '@videojs/element@10.10.0':
     dependencies:
       '@lit/context': 1.1.6
-      '@videojs/utils': 10.7.1
+      '@videojs/utils': 10.10.0
 
-  '@videojs/html@10.7.1(@videojs/vimeo-video@10.7.1)(@videojs/youtube-video@10.7.1)(react@18.3.1)':
+  '@videojs/html@10.10.0(@videojs/vimeo-video@10.10.0)(@videojs/youtube-video@10.10.0)(react@18.3.1)':
     dependencies:
-      '@videojs/core': 10.7.1(@videojs/element@10.7.1)(react@18.3.1)
-      '@videojs/element': 10.7.1
-      '@videojs/media': 10.7.1
-      '@videojs/native-hls-video': 10.7.1
-      '@videojs/spf': 10.7.1
-      '@videojs/store': 10.7.1(@videojs/element@10.7.1)(react@18.3.1)
-      '@videojs/utils': 10.7.1
+      '@videojs/core': 10.10.0(@videojs/element@10.10.0)(react@18.3.1)
+      '@videojs/element': 10.10.0
+      '@videojs/media': 10.10.0
+      '@videojs/native-hls-video': 10.10.0
+      '@videojs/spf': 10.10.0
+      '@videojs/store': 10.10.0(@videojs/element@10.10.0)(react@18.3.1)
+      '@videojs/utils': 10.10.0
     optionalDependencies:
-      '@videojs/vimeo-video': 10.7.1
-      '@videojs/youtube-video': 10.7.1
+      '@videojs/vimeo-video': 10.10.0
+      '@videojs/youtube-video': 10.10.0
     transitivePeerDependencies:
       - react
 
-  '@videojs/media@10.7.1':
+  '@videojs/media@10.10.0':
     dependencies:
-      '@videojs/utils': 10.7.1
+      '@videojs/utils': 10.10.0
 
-  '@videojs/native-hls-video@10.7.1':
+  '@videojs/native-hls-video@10.10.0':
     dependencies:
-      '@videojs/media': 10.7.1
-      '@videojs/spf': 10.7.1
-      '@videojs/utils': 10.7.1
+      '@videojs/media': 10.10.0
+      '@videojs/spf': 10.10.0
+      '@videojs/utils': 10.10.0
 
-  '@videojs/spf@10.7.1':
+  '@videojs/spf@10.10.0':
     dependencies:
       '@svta/cml-error-codes': 0.1.2(@svta/cml-utils@1.8.0)
       '@svta/cml-utils': 1.8.0
-      '@videojs/media': 10.7.1
-      '@videojs/utils': 10.7.1
+      '@videojs/media': 10.10.0
+      '@videojs/utils': 10.10.0
       signal-polyfill: 0.2.3
 
-  '@videojs/store@10.7.1(@videojs/element@10.7.1)(react@18.3.1)':
+  '@videojs/store@10.10.0(@videojs/element@10.10.0)(react@18.3.1)':
     dependencies:
-      '@videojs/utils': 10.7.1
+      '@videojs/utils': 10.10.0
     optionalDependencies:
-      '@videojs/element': 10.7.1
+      '@videojs/element': 10.10.0
       react: 18.3.1
 
-  '@videojs/utils@10.7.1': {}
+  '@videojs/utils@10.10.0': {}
 
-  '@videojs/vimeo-video@10.7.1':
+  '@videojs/vimeo-video@10.10.0':
     dependencies:
-      '@videojs/media': 10.7.1
-      '@videojs/utils': 10.7.1
+      '@videojs/media': 10.10.0
+      '@videojs/utils': 10.10.0
       '@vimeo/player': 2.30.3
 
-  '@videojs/youtube-video@10.7.1':
+  '@videojs/youtube-video@10.10.0':
     dependencies:
-      '@videojs/media': 10.7.1
-      '@videojs/utils': 10.7.1
+      '@videojs/media': 10.10.0
+      '@videojs/utils': 10.10.0
 
   '@vimeo/player@2.30.3':
     dependencies:
@@ -15781,7 +15784,7 @@ snapshots:
 
   vary@1.1.2: {}
 
-  video.js@10.7.1: {}
+  video.js@10.10.0: {}
 
   vinyl-contents@2.0.0:
     dependencies:
