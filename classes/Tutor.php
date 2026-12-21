@@ -744,11 +744,6 @@ final class Tutor extends Singleton {
 			update_option( 'tutor_version', TUTOR_VERSION );
 		}
 
-		// Set Schedule.
-		if ( ! wp_next_scheduled( 'tutor_once_in_day_run_schedule' ) ) {
-			wp_schedule_event( tutor_time(), 'twicedaily', 'tutor_once_in_day_run_schedule' );
-		}
-
 		/**
 		 * Backward Compatibility for version < 1.2.0
 		 */
@@ -791,7 +786,7 @@ final class Tutor extends Singleton {
 	 * @return void
 	 */
 	public static function tutor_deactivation() {
-		wp_clear_scheduled_hook( 'tutor_once_in_day_run_schedule' );
+		// Do something on deactivation.
 	}
 
 	/**
