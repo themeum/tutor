@@ -49,6 +49,8 @@ export const getPercentage = (value: number, total: number): number => {
   return 0;
 };
 
+const NUMERIC_KEYS = ['best_watch_time', 'required_percentage', 'video_duration', 'post_id'] as const;
+
 export const readPlayerData = (document: Document): PlayerData => {
   const element = document.getElementById('tutor_video_tracking_information');
 
@@ -57,9 +59,18 @@ export const readPlayerData = (document: Document): PlayerData => {
   }
 
   try {
-    const data = JSON.parse(element.value) as PlayerData | null;
+    const data = JSON.parse(element.value) as Record<string, unknown> | null;
     // Video templates have shipped value="null" since before the migration; treat it as absent.
-    return data && typeof data === 'object' ? data : {};
+    if (!data || typeof data !== 'object') {
+      return {};
+    }
+    // Meta values arrive as strings (best_watch_time "0.666892"); coerce once, here.
+    for (const key of NUMERIC_KEYS) {
+      if (key in data) {
+        data[key] = Number(data[key]) || 0;
+      }
+    }
+    return data as PlayerData;
   } catch {
     return {};
   }
@@ -209,8 +220,8 @@ export class LessonPlaybackController {
   #onReady = (): void => {
     this.#syncTime();
 
-    // Localized as a string (e.g. "0.666892"); under a second there is nothing to resume.
-    const bestWatchTime = Math.floor(Number(this.#data.best_watch_time) || 0);
+    // Under a second there is nothing to resume.
+    const bestWatchTime = Math.floor(this.#data.best_watch_time || 0);
 
     if (this.#env.proActive && bestWatchTime > 0) {
       this.#player.seek(bestWatchTime);
@@ -418,7 +429,7 @@ export class LessonPlaybackController {
 
   #disableCompleteLessonBtn(): void {
     const { best_watch_time = 0, video_duration = 0, required_percentage = 0 } = this.#data;
-    const completedPercentage = getPercentage(Number(best_watch_time), Number(video_duration));
+    const completedPercentage = getPercentage(best_watch_time, video_duration);
 
     if (completedPercentage >= required_percentage) {
       return;
@@ -438,7 +449,7 @@ export class LessonPlaybackController {
     const message = sprintf(
       /* translators: %s is the required watch percentage (e.g., 80) */
       __('Watch at least %s%% to complete the lesson.', 'tutor'),
-      Number(required_percentage),
+      required_percentage,
     );
 
     if (

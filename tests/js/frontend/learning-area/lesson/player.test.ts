@@ -97,6 +97,20 @@ describe('readPlayerData', () => {
     expect(readPlayerData(document)).toEqual({ post_id: 3, strict_mode: true });
   });
 
+  it('coerces numeric fields localized as strings', () => {
+    const input = document.createElement('input');
+    input.id = 'tutor_video_tracking_information';
+    input.value = JSON.stringify({ best_watch_time: '0.666892', video_duration: '61', post_id: 3, lesson_title: '7' });
+    document.body.append(input);
+
+    expect(readPlayerData(document)).toEqual({
+      best_watch_time: 0.666892,
+      video_duration: 61,
+      post_id: 3,
+      lesson_title: '7',
+    });
+  });
+
   it('returns an empty object when missing or invalid', () => {
     expect(readPlayerData(document)).toEqual({});
 
@@ -260,8 +274,8 @@ describe('LessonPlaybackController resume', () => {
 
   it('does not seek for a localized best watch time under a second', () => {
     const { player, emit } = createFakePlayer();
-    // PHP localizes it as a string; a seek to 0 would only hide the native poster.
-    const data = { best_watch_time: '0.666892' as unknown as number, post_id: 1 };
+    // A seek to 0 would only hide the native poster.
+    const data = { best_watch_time: 0.666892, post_id: 1 };
     const controller = new LessonPlaybackController(player, data, createEnvironment());
     controller.start();
 
