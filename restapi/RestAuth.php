@@ -1893,8 +1893,11 @@ class RestAuth {
 	 *
 	 * Matches Template::load_single_lesson_template: enrolled / instructor-admin,
 	 * or a public course that is not purchasable (guest-readable lessons).
+	 * In MCP context, requires can_user_edit_course for the course (not merely
+	 * a logged-in user) so RestBridge callers cannot leak paid content.
 	 *
 	 * @since 4.2.0
+	 * @since 4.3.0 MCP context requires course edit access.
 	 *
 	 * @param int $course_id course id.
 	 * @param int $user_id user id.
@@ -1907,8 +1910,8 @@ class RestAuth {
 			return false;
 		}
 
-		if ( self::in_mcp_context() && static::has_authenticated_user() ) {
-			return true;
+		if ( self::in_mcp_context() ) {
+			return (bool) tutor_utils()->can_user_edit_course( get_current_user_id(), $course_id );
 		}
 
 		$user_id = tutor_utils()->get_user_id( $user_id );
