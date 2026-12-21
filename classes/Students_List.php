@@ -144,8 +144,10 @@ class Students_List {
 
 			if ( is_array( $enrollments ) && count( $enrollments ) ) {
 				foreach ( $enrollments as $enrollment ) {
-					EnrollmentModel::unenroll_student( $student_id, (int) $enrollment->post_parent );
+					EnrollmentModel::unenroll_student( $student_id, (int) $enrollment->post_parent, false );
 				}
+
+				EnrollmentModel::clear_student_meta_if_unenrolled( $student_id );
 			}
 		}
 
