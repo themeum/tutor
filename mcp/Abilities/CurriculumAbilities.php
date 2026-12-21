@@ -15,14 +15,12 @@ defined( 'ABSPATH' ) || exit;
 use Tutor\Models\QuizModel;
 use Tutor\Mcp\Support\AbilityFactory;
 use Tutor\Mcp\Support\Permissions;
-use Tutor\Mcp\Support\RestBridge;
 use Tutor\Helpers\QueryHelper;
 use TUTOR\Course;
 use TUTOR\Lesson;
 use TUTOR\Quiz;
 use TUTOR\QuizBuilder;
 use TUTOR\REST_Lesson;
-use TUTOR\REST_Quiz;
 
 /**
  * Topic, lesson, and quiz tool registration and execute handlers.
@@ -196,7 +194,7 @@ class CurriculumAbilities {
 			'tutor-mcp/get-quiz',
 			'tutor-mcp-curriculum',
 			__( 'Get Quiz', 'tutor' ),
-			__( 'Fetch a published quiz by ID (same as REST quiz; answers gated).', 'tutor' ),
+			__( 'Fetch a published quiz by ID, including saved question answers.', 'tutor' ),
 			array(
 				'type'       => 'object',
 				'required'   => array( 'quiz_id' ),
@@ -1249,7 +1247,19 @@ class CurriculumAbilities {
 	}
 
 	/**
-	 * Get quiz (answer keys gated by REST).
+	 * Get quiz for a course editor, including saved question answers.
+	 *
+	 * MCP get-quiz is an editor tool: permission is already limited to users
+	 * who can edit the parent course. Those callers need the stored answer
+	 * rows to inspect fill-in-the-blank, matching, and ordering questions.
+	 *
+	 * REST GET /quizzes/{id} is a learner endpoint. It redacts answer keys
+	 * unless RestAuth::can_reveal_quiz_answers() allows them, which for
+	 * instructors and admins depends on Course Content Access
+	 * (course_content_access_for_ia). Reusing that REST handler here hid
+	 * saved answers from MCP editors whenever that setting was off, and
+	 * emptied question_answers for non-choice types. This method loads the
+	 * quiz payload directly so REST redaction stays unchanged.
 	 *
 	 * @since 4.3.0
 	 *
@@ -1258,18 +1268,41 @@ class CurriculumAbilities {
 	 */
 	public function get_quiz( array $input ) {
 		$quiz_id = absint( $input['quiz_id'] ?? 0 );
-		$request = new \WP_REST_Request( 'GET' );
-		$request->set_param( 'id', $quiz_id );
+		$post    = get_post( $quiz_id );
 
-		$data = RestBridge::unwrap_call(
-			static function () use ( $request ) {
-				return ( new REST_Quiz() )->get_quiz( $request );
-			}
-		);
-		if ( is_wp_error( $data ) ) {
+		if ( ! $post instanceof \WP_Post || tutor()->quiz_post_type !== $post->post_type || 'publish' !== $post->post_status ) {
 			return new \WP_Error( 'tutor_mcp_not_found', __( 'Quiz not found.', 'tutor' ) );
 		}
 
-		return $data;
+		$questions = QueryHelper::get_all(
+			'tutor_quiz_questions',
+			array( 'quiz_id' => $quiz_id ),
+			'question_id',
+			-1,
+			'ASC'
+		);
+
+		$quiz_questions = array();
+		foreach ( (array) $questions as $question ) {
+			$answers          = QuizModel::get_question_answers( (int) $question->question_id, $question->question_type );
+			$quiz_questions[] = array(
+				'question_id'          => (int) $question->question_id,
+				'question_title'       => (string) $question->question_title,
+				'question_description' => (string) $question->question_description,
+				'question_type'        => (string) $question->question_type,
+				'question_mark'        => $question->question_mark,
+				'question_settings'    => $question->question_settings,
+				'question_answers'     => json_decode( wp_json_encode( $answers ), true ),
+			);
+		}
+
+		return array(
+			'ID'             => (int) $post->ID,
+			'post_title'     => $post->post_title,
+			'post_content'   => $post->post_content,
+			'post_name'      => $post->post_name,
+			'quiz_settings'  => get_post_meta( $post->ID, 'tutor_quiz_option', false ),
+			'quiz_questions' => $quiz_questions,
+		);
 	}
 }
