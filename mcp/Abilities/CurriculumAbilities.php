@@ -645,9 +645,16 @@ class CurriculumAbilities {
 			? array_replace_recursive( $existing_option, $submitted_opt )
 			: $existing_option;
 
-		$questions = $this->normalize_quiz_questions(
+		$questions        = $this->normalize_quiz_questions(
 			isset( $input['questions'] ) && is_array( $input['questions'] ) ? $input['questions'] : array()
 		);
+		$attachment_error = $this->validate_quiz_answer_attachments(
+			$questions,
+			$this->get_quiz_answer_image_ids( $quiz_id )
+		);
+		if ( is_wp_error( $attachment_error ) ) {
+			return $attachment_error;
+		}
 
 		$payload = array(
 			'post_title'   => array_key_exists( 'title', $input )
@@ -859,6 +866,93 @@ class CurriculumAbilities {
 	}
 
 	/**
+	 * Reject quiz answers that reuse attachments the caller cannot access.
+	 *
+	 * Image IDs already stored on the quiz stay allowed so co-instructors can
+	 * resave dashboard-equivalent payloads. Newly added IDs still require
+	 * {@see Permissions::can_use_attachment()}.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param array $questions        Questions with question_answers.
+	 * @param array $already_attached Image IDs already saved on the quiz.
+	 * @return true|\WP_Error
+	 */
+	private function validate_quiz_answer_attachments( array $questions, array $already_attached = array() ) {
+		$already_attached = array_map( 'absint', $already_attached );
+
+		foreach ( $questions as $question ) {
+			if ( ! is_array( $question ) ) {
+				continue;
+			}
+
+			$answers = isset( $question['question_answers'] ) && is_array( $question['question_answers'] )
+				? $question['question_answers']
+				: array();
+
+			foreach ( $answers as $answer ) {
+				if ( ! is_array( $answer ) ) {
+					continue;
+				}
+
+				$image_id = absint( $answer['image_id'] ?? 0 );
+				if ( ! $image_id ) {
+					continue;
+				}
+
+				if ( 'attachment' !== get_post_type( $image_id ) || ! wp_attachment_is_image( $image_id ) ) {
+					return new \WP_Error( 'tutor_mcp_invalid', __( 'Invalid quiz answer image attachment ID.', 'tutor' ) );
+				}
+
+				if ( in_array( $image_id, $already_attached, true ) ) {
+					continue;
+				}
+
+				if ( ! Permissions::can_use_attachment( $image_id ) ) {
+					return new \WP_Error( 'tutor_mcp_forbidden', __( 'You do not have permission to use this attachment.', 'tutor' ) );
+				}
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * Image attachment IDs currently stored on a quiz's answers.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param int $quiz_id Quiz ID.
+	 * @return int[]
+	 */
+	private function get_quiz_answer_image_ids( int $quiz_id ): array {
+		if ( ! $quiz_id ) {
+			return array();
+		}
+
+		$questions = QueryHelper::get_all(
+			'tutor_quiz_questions',
+			array( 'quiz_id' => $quiz_id ),
+			'question_id',
+			-1,
+			'ASC'
+		);
+		$image_ids = array();
+
+		foreach ( (array) $questions as $question ) {
+			$answers = QuizModel::get_question_answers( (int) $question->question_id, $question->question_type );
+			foreach ( (array) $answers as $answer ) {
+				$image_id = absint( $answer->image_id ?? 0 );
+				if ( $image_id ) {
+					$image_ids[] = $image_id;
+				}
+			}
+		}
+
+		return array_values( array_unique( $image_ids ) );
+	}
+
+	/**
 	 * Attach a video source to a lesson.
 	 *
 	 * @since 4.3.0
@@ -1027,6 +1121,14 @@ class CurriculumAbilities {
 			return new \WP_Error( 'tutor_mcp_invalid', __( 'Invalid or unsupported question type for MCP.', 'tutor' ) );
 		}
 
+		$attachment_error = $this->validate_quiz_answer_attachments(
+			$normalized,
+			$this->get_quiz_answer_image_ids( $quiz_id )
+		);
+		if ( is_wp_error( $attachment_error ) ) {
+			return $attachment_error;
+		}
+
 		$types_requiring_answers = array(
 			QuizModel::QUESTION_TYPE_TRUE_FALSE,
 			QuizModel::QUESTION_TYPE_SINGLE_CHOICE,
@@ -1127,6 +1229,14 @@ class CurriculumAbilities {
 				$answers[ $index ] = $answer;
 			}
 			$question['question_answers'] = array_values( $answers );
+
+			$attachment_error = $this->validate_quiz_answer_attachments(
+				array( $question ),
+				$this->get_quiz_answer_image_ids( $quiz_id )
+			);
+			if ( is_wp_error( $attachment_error ) ) {
+				return $attachment_error;
+			}
 		}
 
 		try {
