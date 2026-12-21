@@ -8,8 +8,7 @@
  * addons and third-party code without touching each call site.
  *
  * Which keys are per-site is decided by TUTOR_USER_METAS below (extendable with
- * the `tutor_user_metas` filter). The prefix itself is added by the reusable
- * Tutor\Helpers\UserMetaHelper::key().
+ * the `tutor_user_metas` filter).
  *
  * On a single site nothing is hooked and key() returns the key unchanged, so no
  * migration is needed there.
@@ -25,8 +24,6 @@
  */
 
 namespace TUTOR;
-
-use Tutor\Helpers\UserMetaHelper;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -161,7 +158,7 @@ class UserMeta {
 	 * `delete_metadata()` etc.
 	 *
 	 * - Single site, or a key not in TUTOR_USER_METAS: returned unchanged.
-	 * - Multisite + matched key: prefixed by UserMetaHelper::key(),
+	 * - Multisite + matched key: prefixed with `{blog_prefix}`,
 	 *   e.g. `wp_2__tutor_instructor_status`.
 	 *
 	 * Passing an already-prefixed key returns it unchanged (it no longer
@@ -180,7 +177,8 @@ class UserMeta {
 			return $meta_key;
 		}
 
-		return UserMetaHelper::key( $meta_key, $blog_id );
+		global $wpdb;
+		return $wpdb->get_blog_prefix( $blog_id ) . $meta_key;
 	}
 
 	/**

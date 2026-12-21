@@ -17,7 +17,6 @@ use TUTOR\Backend_Page_Trait;
 use Tutor\Cache\TutorCache;
 use Tutor\Core\Input;
 use Tutor\Helpers\QueryHelper;
-use Tutor\Helpers\UserMetaHelper;
 
 /**
  * Instructors_List class
@@ -92,7 +91,7 @@ class Instructors_List {
 	/**
 	 * Get the user meta key used to store instructor status.
 	 *
-	 * Thin wrapper around UserMetaHelper::key(): the legacy key on a single
+	 * Thin wrapper around UserMeta::key(): the legacy key on a single
 	 * site, `{blog_prefix}_tutor_instructor_status` on multisite.
 	 *
 	 * @since 4.3.0
@@ -102,7 +101,7 @@ class Instructors_List {
 	 * @return string
 	 */
 	public static function get_status_meta_key( $blog_id = null ): string {
-		return UserMetaHelper::key( self::INSTRUCTOR_STATUS_META_KEY, $blog_id );
+		return UserMeta::key( self::INSTRUCTOR_STATUS_META_KEY, $blog_id );
 	}
 
 	/**
@@ -498,7 +497,7 @@ class Instructors_List {
 
 		$params        = array( self::get_status_meta_key() );
 		$blog_join     = self::get_multisite_blog_join( $params );
-		$params[]      = UserMetaHelper::key( '_tutor_instructor_course_id' );
+		$params[]      = UserMeta::key( '_tutor_instructor_course_id' );
 		$search_clause = '%' . $wpdb->esc_like( $search ) . '%';
 
 		$params[] = $search_clause;
@@ -592,7 +591,7 @@ class Instructors_List {
 
 		$params        = array( self::get_status_meta_key() );
 		$blog_join     = self::get_multisite_blog_join( $params );
-		$params[]      = UserMetaHelper::key( '_tutor_instructor_course_id' );
+		$params[]      = UserMeta::key( '_tutor_instructor_course_id' );
 		$search_clause = '%' . $wpdb->esc_like( $search ) . '%';
 
 		$params[] = $search_clause;
