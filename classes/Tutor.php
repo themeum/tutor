@@ -574,11 +574,12 @@ final class Tutor extends Singleton {
 		/**
 		 * Multisite manager
 		 *
-		 * @since 4.3.0
+		 * @since 4.2.5
 		 */
-		if ( is_multisite() ) {
-			new Multisite();
-		}
+		// @TODO - init multisite.
+		// if ( is_multisite() ) {
+		// new Multisite();
+		// }
 
 		/**
 		 * Run Method
@@ -706,7 +707,7 @@ final class Tutor extends Singleton {
 	 * Do some task during plugin activation.
 	 *
 	 * @since 4.0.0 Flush rewrite rules on activation.
-	 * @since 4.3.0 Param $network_wide added for multisite.
+	 * @since 4.2.5 Param $network_wide added for multisite.
 	 *
 	 * @param bool $network_wide If true, network-wide activation.
 	 *
@@ -797,7 +798,7 @@ final class Tutor extends Singleton {
 	 * Create database
 	 *
 	 * @since 1.0.0
-	 * @since 4.3.0 Database table creation delegated to TableManager.
+	 * @since 4.2.5 Database table creation delegated to TableManager.
 	 *
 	 * @return void
 	 */
@@ -1037,7 +1038,7 @@ final class Tutor extends Singleton {
 	 * Handle plugin un-installation
 	 *
 	 * @since 2.6.2
-	 * @since 4.3.0 Added multisite support to erase data across all subsites.
+	 * @since 4.2.5 Added multisite support to erase data across all subsites.
 	 *
 	 * @return void
 	 */
@@ -1055,7 +1056,7 @@ final class Tutor extends Singleton {
 	 * Erase tutor data
 	 *
 	 * @since 2.6.2
-	 * @since 4.3.0 Added optional $should_erase_data parameter added.
+	 * @since 4.2.5 Added optional $should_erase_data parameter added.
 	 *
 	 * @param bool $should_erase_data Whether to erase all the data related to tutor.
 	 *

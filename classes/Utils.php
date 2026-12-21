@@ -4307,7 +4307,7 @@ class Utils {
 		}
 
 		if ( ! empty( $args['comment_approved'] ) ) {
-			$extra_where_clause = ' AND ' . QueryHelper::prepare_where_clause( array( 'comment_approved' => $args['comment_approved'] ) );
+			$extra_where_clause .= ' AND ' . QueryHelper::prepare_where_clause( array( 'comment_approved' => $args['comment_approved'] ) );
 		}
 
 		if ( '' !== $course_id && absint( $course_id ) > 0 ) {
@@ -5600,7 +5600,8 @@ class Utils {
 			return $this->is_tutor_frontend_dashboard( $subpage );
 		}
 
-		$has_shortcode = has_shortcode( get_the_content(), 'tutor_dashboard' );
+		$post          = get_post( get_the_ID() );
+		$has_shortcode = $post && has_shortcode( $post->post_content, 'tutor_dashboard' );
 		if ( $has_shortcode ) {
 			return true;
 		}
@@ -10179,14 +10180,14 @@ class Utils {
 			);
 		}
 
-		if ( is_plugin_active( 'droip/droip.php' ) ) {
-			$name             = 'droip';
+		if ( is_plugin_active( 'kirki/kirki.php' ) ) {
+			$name             = 'kirki';
 			$editors[ $name ] = array(
 				'name'  => $name,
-				'label' => __( 'Droip', 'tutor' ),
+				'label' => __( 'Kirki', 'tutor' ),
 				'link'  => add_query_arg(
 					array(
-						'action'  => 'droip',
+						'action'  => 'kirki',
 						'post_id' => $post_id,
 					),
 					get_permalink( $post_id )
@@ -10242,8 +10243,8 @@ class Utils {
 			$name = 'elementor';
 		}
 
-		if ( 'droip' === get_post_meta( $post_id, 'droip_editor_mode', true ) ) {
-			$name = 'droip';
+		if ( 'kirki' === get_post_meta( $post_id, 'kirki_editor_mode', true ) ) {
+			$name = 'kirki';
 		}
 
 		$editor_list = $this->get_editor_list( $post_id );
