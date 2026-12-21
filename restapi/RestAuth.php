@@ -211,7 +211,7 @@ class RestAuth {
 		}
 
 		$results = DB::table( 'usermeta' )
-			->where( 'meta_key', static::KEYS_USER_META_KEY )
+			->where( 'meta_key', UserMeta::key( static::KEYS_USER_META_KEY ) )
 			->order_by( 'umeta_id', 'DESC' )
 			->get();
 
@@ -591,6 +591,7 @@ class RestAuth {
 				'secret_hash' => self::hash_api_secret( $api_secret ),
 				'permission'  => $permission,
 				'description' => $description,
+				'blog_id'     => get_current_blog_id(),
 			)
 		);
 
@@ -651,10 +652,11 @@ class RestAuth {
 			);
 		}
 
-		$info = DB::table( 'usermeta' )
+		$meta_key = UserMeta::key( static::KEYS_USER_META_KEY );
+		$info     = DB::table( 'usermeta' )
 			->where( 'umeta_id', $meta_id )
 			->first();
-		if ( ! is_object( $info ) || static::KEYS_USER_META_KEY !== $info->meta_key ) {
+		if ( ! is_object( $info ) || $meta_key !== $info->meta_key ) {
 			tutor_utils()->json_response(
 				__( 'Invalid API key record.', 'tutor' ),
 				null,
@@ -672,6 +674,15 @@ class RestAuth {
 			);
 		}
 
+		if ( is_multisite() && isset( $meta_value->blog_id ) && (int) $meta_value->blog_id !== get_current_blog_id() ) {
+			tutor_utils()->json_response(
+				__( 'Invalid API key record.', 'tutor' ),
+				null,
+				HttpHelper::STATUS_FORBIDDEN
+			);
+			return;
+		}
+
 		$meta_value              = self::normalize_api_key_meta( $meta_value );
 		$meta_value->permission  = $permission;
 		$meta_value->description = $description;
@@ -679,7 +690,7 @@ class RestAuth {
 		try {
 			DB::table( 'usermeta' )
 				->where( 'umeta_id', $meta_id )
-				->where( 'meta_key', static::KEYS_USER_META_KEY )
+				->where( 'meta_key', $meta_key )
 				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- Primary-key update by umeta_id; writing the column, not querying by it.
 				->update( array( 'meta_value' => wp_json_encode( $meta_value ) ) );
 
@@ -729,10 +740,11 @@ class RestAuth {
 			);
 		}
 
-		$info = DB::table( 'usermeta' )
+		$meta_key = UserMeta::key( static::KEYS_USER_META_KEY );
+		$info     = DB::table( 'usermeta' )
 			->where( 'umeta_id', $meta_id )
 			->first();
-		if ( ! is_object( $info ) || static::KEYS_USER_META_KEY !== $info->meta_key ) {
+		if ( ! is_object( $info ) || $meta_key !== $info->meta_key ) {
 			tutor_utils()->json_response(
 				__( 'Invalid API key record.', 'tutor' ),
 				null,
@@ -740,9 +752,18 @@ class RestAuth {
 			);
 		}
 
+		$meta_value = json_decode( $info->meta_value );
+		if ( is_multisite() && is_object( $meta_value ) && isset( $meta_value->blog_id ) && (int) $meta_value->blog_id !== get_current_blog_id() ) {
+			tutor_utils()->json_response(
+				__( 'Invalid API key record.', 'tutor' ),
+				null,
+				HttpHelper::STATUS_FORBIDDEN
+			);
+		}
+
 		$deleted = DB::table( 'usermeta' )
 			->where( 'umeta_id', $meta_id )
-			->where( 'meta_key', static::KEYS_USER_META_KEY )
+			->where( 'meta_key', $meta_key )
 			->delete();
 
 		if ( ! $deleted ) {
@@ -788,7 +809,7 @@ class RestAuth {
 
 		// where_like() auto-wraps with % and applies esc_like.
 		$results = DB::table( 'usermeta' )
-			->where( 'meta_key', static::KEYS_USER_META_KEY )
+			->where( 'meta_key', UserMeta::key( static::KEYS_USER_META_KEY ) )
 			// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- Narrowed by meta_key first; public key substring match (no secret scan).
 			->where_like( 'meta_value', '"key":"' . $api_key . '"' )
 			->order_by( 'umeta_id', 'DESC' )
@@ -803,6 +824,15 @@ class RestAuth {
 			$obj = json_decode( $result->meta_value );
 			if ( ! is_object( $obj ) || empty( $obj->key ) ) {
 				continue;
+			}
+
+			if ( is_multisite() ) {
+				if ( isset( $obj->blog_id ) && (int) $obj->blog_id !== get_current_blog_id() ) {
+					continue;
+				}
+				if ( ! is_user_member_of_blog( (int) $result->user_id ) && ! is_super_admin( (int) $result->user_id ) ) {
+					continue;
+				}
 			}
 
 			if ( ! hash_equals( (string) $obj->key, $api_key ) ) {
@@ -888,7 +918,7 @@ class RestAuth {
 
 		DB::table( 'usermeta' )
 			->where( 'umeta_id', $umeta_id )
-			->where( 'meta_key', static::KEYS_USER_META_KEY )
+			->where( 'meta_key', UserMeta::key( static::KEYS_USER_META_KEY ) )
 			// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- Primary-key update by umeta_id; writing the column, not querying by it.
 			->update( array( 'meta_value' => wp_json_encode( $meta ) ) );
 	}
@@ -941,7 +971,7 @@ class RestAuth {
 
 		DB::table( 'usermeta' )
 			->where( 'umeta_id', $umeta_id )
-			->where( 'meta_key', static::KEYS_USER_META_KEY )
+			->where( 'meta_key', UserMeta::key( static::KEYS_USER_META_KEY ) )
 			// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- Primary-key update by umeta_id; writing the column, not querying by it.
 			->update( array( 'meta_value' => $after ) );
 
@@ -1011,8 +1041,18 @@ class RestAuth {
 		$record = DB::table( 'usermeta' )
 			->where( 'umeta_id', $kid )
 			->first();
-		if ( ! is_object( $record ) || static::KEYS_USER_META_KEY !== $record->meta_key ) {
+		if ( ! is_object( $record ) || UserMeta::key( static::KEYS_USER_META_KEY ) !== $record->meta_key ) {
 			return '';
+		}
+
+		$meta = json_decode( $record->meta_value );
+		if ( is_multisite() ) {
+			if ( is_object( $meta ) && isset( $meta->blog_id ) && (int) $meta->blog_id !== get_current_blog_id() ) {
+				return '';
+			}
+			if ( ! is_user_member_of_blog( (int) $record->user_id ) && ! is_super_admin( (int) $record->user_id ) ) {
+				return '';
+			}
 		}
 
 		return self::permission_from_key_meta( $record->meta_value );
@@ -2127,6 +2167,15 @@ class RestAuth {
 			);
 		}
 
+		if ( is_multisite() && ! is_user_member_of_blog( $user->ID ) && ! is_super_admin( $user->ID ) ) {
+			return $responder->response(
+				'tutor_auth_login',
+				__( 'You are not a member of this site.', 'tutor' ),
+				'',
+				HttpHelper::STATUS_FORBIDDEN
+			);
+		}
+
 		return $responder->response(
 			'tutor_auth_login',
 			__( 'Login successful.', 'tutor' ),
@@ -2170,6 +2219,15 @@ class RestAuth {
 			return $responder->response(
 				'tutor_auth_refresh',
 				__( 'API key has been revoked.', 'tutor' ),
+				'',
+				HttpHelper::STATUS_FORBIDDEN
+			);
+		}
+
+		if ( is_multisite() && ! is_user_member_of_blog( (int) $session['user_id'] ) && ! is_super_admin( (int) $session['user_id'] ) ) {
+			return $responder->response(
+				'tutor_auth_refresh',
+				__( 'You are not a member of this site.', 'tutor' ),
 				'',
 				HttpHelper::STATUS_FORBIDDEN
 			);
@@ -2407,6 +2465,10 @@ class RestAuth {
 			'kid' => $kid,
 		);
 
+		if ( is_multisite() ) {
+			$claims['blog_id'] = get_current_blog_id();
+		}
+
 		if ( $access_ttl > static::TTL_UNLIMITED ) {
 			$claims['exp'] = $now + $access_ttl;
 		}
@@ -2446,6 +2508,15 @@ class RestAuth {
 		$user    = get_userdata( $user_id );
 		if ( ! $user || ! $user->exists() ) {
 			return 0;
+		}
+
+		if ( is_multisite() ) {
+			if ( isset( $payload->blog_id ) && (int) $payload->blog_id !== get_current_blog_id() ) {
+				return 0;
+			}
+			if ( ! is_user_member_of_blog( $user_id ) && ! is_super_admin( $user_id ) ) {
+				return 0;
+			}
 		}
 
 		if ( function_exists( 'is_user_spammy' ) && is_user_spammy( $user ) ) {

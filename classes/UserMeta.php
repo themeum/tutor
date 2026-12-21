@@ -47,9 +47,6 @@ class UserMeta {
 	 *
 	 * Deliberately NOT listed (they stay network-global):
 	 * - `description`: WordPress core profile field, read un-prefixed by core.
-	 * - `RestAuth::KEYS_USER_META_KEY` / `REFRESH_META_KEY`: API credentials that
-	 *   RestAuth looks up with raw SQL; add them via the `tutor_user_metas` filter
-	 *   only after those queries use key().
 	 *
 	 * @since 4.3.0
 	 */
@@ -89,6 +86,11 @@ class UserMeta {
 		// Withdraw settings (the withdraw tables are per-site).
 		'_tutor_withdraw_selected_method',
 		'_tutor_withdraw_method_data',
+
+		// REST API credentials and tokens (per-site on multisite).
+		RestAuth::KEYS_USER_META_KEY,
+		RestAuth::REFRESH_META_KEY,
+		RestAuth::TOKEN_VERSION_META,
 	);
 
 	/**
