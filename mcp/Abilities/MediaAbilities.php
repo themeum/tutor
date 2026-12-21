@@ -328,11 +328,17 @@ class MediaAbilities {
 			);
 		}
 
+		/*
+		 * `limit_response_size` stops the transfer once the limit is passed,
+		 * so an oversized remote file is never loaded into memory in full.
+		 * One byte over the ceiling is enough to fail the size check below.
+		 */
 		$response = wp_safe_remote_get(
 			$validated,
 			array(
-				'timeout'     => 20,
-				'redirection' => 3,
+				'timeout'             => 20,
+				'redirection'         => 3,
+				'limit_response_size' => $max_bytes + 1,
 			)
 		);
 
