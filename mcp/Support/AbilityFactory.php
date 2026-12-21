@@ -64,6 +64,12 @@ class AbilityFactory {
 	 * Permissions::allow_write(). Pass 'require_confirm' => true in $options
 	 * to reject execute calls without confirm=true.
 	 *
+	 * Every tool requires Permissions::can_connect() before $perm runs.
+	 * mcp.public stays false so the MCP Adapter default server cannot list or
+	 * execute these tools. That server only requires a logged-in user with the
+	 * read capability and never calls can_connect(). Enabled tools are already
+	 * registered on the Tutor MCP server, which does.
+	 *
 	 * @since 4.3.0
 	 *
 	 * @param string                   $id          Ability ID.
@@ -71,7 +77,7 @@ class AbilityFactory {
 	 * @param string                   $label       Label.
 	 * @param string                   $desc        Description.
 	 * @param array                    $schema      Input schema.
-	 * @param callable|null            $perm        Permission callback, or null to default to Permissions::can_connect().
+	 * @param callable|null            $perm        Extra permission callback. Null allows any user who passes can_connect().
 	 * @param callable                 $exec        Execute callback.
 	 * @param array<string, bool>|null $annotations Optional MCP annotation overrides.
 	 * @param array                    $options     Optional gates: require_confirm (bool), confirm_message (string).
@@ -88,7 +94,6 @@ class AbilityFactory {
 		$confirm_message = isset( $options['confirm_message'] ) && is_string( $options['confirm_message'] )
 			? $options['confirm_message']
 			: __( 'This action requires confirm=true.', 'tutor' );
-		$tool_enabled    = Registrar::is_tool_enabled( $id );
 
 		wp_register_ability(
 			$id,
@@ -98,12 +103,12 @@ class AbilityFactory {
 				'category'            => $category,
 				'input_schema'        => self::normalize_input_schema( $schema ),
 				'permission_callback' => static function ( $input = null ) use ( $id, $perm ) {
-					if ( ! Registrar::is_tool_enabled( $id ) ) {
+					if ( ! Registrar::is_tool_enabled( $id ) || ! Permissions::can_connect() ) {
 						return false;
 					}
 
 					if ( null === $perm ) {
-						return Permissions::can_connect();
+						return true;
 					}
 
 					return call_user_func( $perm, $input );
@@ -133,7 +138,7 @@ class AbilityFactory {
 				},
 				'meta'                => array(
 					'mcp'         => array(
-						'public' => $tool_enabled,
+						'public' => false,
 						'type'   => 'tool',
 					),
 					'annotations' => $default_annotations,
@@ -145,13 +150,17 @@ class AbilityFactory {
 	/**
 	 * Register a resource ability.
 	 *
+	 * Requires Permissions::can_connect() before $perm runs. mcp.public stays
+	 * false for the same reason as tools: a public resource is auto-registered
+	 * on the MCP Adapter default server, which does not call can_connect().
+	 *
 	 * @since 4.3.0
 	 *
 	 * @param string        $id     Ability ID.
 	 * @param string        $uri    Resource URI.
 	 * @param string        $label  Label.
 	 * @param callable      $exec   Execute.
-	 * @param callable|null $perm   Permission.
+	 * @param callable|null $perm   Extra permission callback. Null uses Permissions::course_list().
 	 * @param array|null    $schema Input schema.
 	 * @return void
 	 */
@@ -168,7 +177,14 @@ class AbilityFactory {
 						'properties' => self::empty_object_schema(),
 					)
 				),
-				'permission_callback' => $perm ? $perm : Permissions::course_list(),
+				'permission_callback' => static function ( $input = null ) use ( $perm ) {
+					if ( ! Permissions::can_connect() ) {
+						return false;
+					}
+
+					$callback = $perm ? $perm : Permissions::course_list();
+					return call_user_func( $callback, $input );
+				},
 				'execute_callback'    => static function ( $input = array() ) use ( $exec ) {
 					$input = is_array( $input ) ? $input : array();
 					return call_user_func( $exec, $input );
@@ -176,7 +192,7 @@ class AbilityFactory {
 				'meta'                => array(
 					'uri' => $uri,
 					'mcp' => array(
-						'public' => true,
+						'public' => false,
 						'type'   => 'resource',
 					),
 				),
