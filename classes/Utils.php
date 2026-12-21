@@ -1148,6 +1148,24 @@ class Utils {
 	}
 
 	/**
+	 * Check admin capability.
+	 *
+	 * On multisite, only network administrators are allowed.
+	 * Otherwise, validate the current user's admin capability.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @return void JSON response.
+	 */
+	public function check_admin_capability() {
+		if ( is_multisite() && ! is_super_admin() ) {
+			$this->json_response( __( 'Only network admin can perform this action!', 'tutor' ), null, HttpHelper::STATUS_UNAUTHORIZED );
+		}
+
+		$this->check_current_user_capability();
+	}
+
+	/**
 	 * Check is course purchaseable.
 	 *
 	 * @since 1.0.0
