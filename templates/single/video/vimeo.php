@@ -18,6 +18,9 @@ $disable_default_player_vimeo = tutor_utils()->get_option( 'disable_default_play
 $video_info = tutor_utils()->get_video_info();
 $video_info = $video_info ? (array) $video_info : array();
 $video_url  = tutor_utils()->avalue_dot( 'source_vimeo', $video_info );
+$poster     = tutor_utils()->avalue_dot( 'poster', $video_info );
+// No video thumbnail (the builder has none for YouTube/Vimeo): the lesson's featured image stands in.
+$poster_url = $poster ? wp_get_attachment_url( $poster ) : (string) get_the_post_thumbnail_url( get_the_ID(), 'full' );
 $video_id   = '';
 $video_hash = '';
 
@@ -48,7 +51,7 @@ do_action( 'tutor_lesson/single/before/video/vimeo' );
 		<?php else : ?>
 			<tutor-video-player>
 				<video-skin>
-					<vimeo-video src="<?php echo esc_url( $tutor_player_vimeo_url ); ?>"></vimeo-video>
+					<vimeo-video src="<?php echo esc_url( $tutor_player_vimeo_url ); ?>"<?php echo $poster_url ? ' poster="' . esc_url( $poster_url ) . '"' : ''; ?>></vimeo-video>
 					<?php do_action( 'tutor_video_player/inside_skin' ); ?>
 				</video-skin>
 			</tutor-video-player>

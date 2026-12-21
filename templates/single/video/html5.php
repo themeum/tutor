@@ -17,7 +17,8 @@ $video_info       = tutor_utils()->get_video_info();
 $video_info_array = $video_info ? (array) $video_info : array();
 
 $poster     = tutor_utils()->avalue_dot( 'poster', $video_info_array );
-$poster_url = $poster ? wp_get_attachment_url( $poster ) : '';
+// No video thumbnail: the lesson's featured image stands in.
+$poster_url = $poster ? wp_get_attachment_url( $poster ) : (string) get_the_post_thumbnail_url( get_the_ID(), 'full' );
 $video_url  = ( $video_info && $video_info->source_video_id ) ? wp_get_attachment_url( $video_info->source_video_id ) : null;
 
 do_action( 'tutor_lesson/single/before/video/html5' );
