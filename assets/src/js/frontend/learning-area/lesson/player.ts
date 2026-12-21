@@ -555,13 +555,37 @@ const createEnvironment = (document: Document): LessonEnvironment => {
   };
 };
 
-export const initializeLessonPlayer = (): void => {
+/**
+ * Boots the player on a lesson's video element and attaches the playback controller once the
+ * engine script has loaded. Shared by the Learning Area and the legacy single-lesson page.
+ */
+export const startLessonPlayer = (
+  target: HTMLElement,
+  createEnv: (data: PlayerData, document: Document) => LessonEnvironment,
+): void => {
   if (!window.TutorCore?.player) {
-    // The engine is a classic script that loads after this IIFE bundle.
-    window.addEventListener(TUTOR_CUSTOM_EVENTS.PLAYER_ENGINE_READY, initializeLessonPlayer, { once: true });
+    // The engine is a classic script that can load after the calling bundle.
+    window.addEventListener(TUTOR_CUSTOM_EVENTS.PLAYER_ENGINE_READY, () => startLessonPlayer(target, createEnv), {
+      once: true,
+    });
     return;
   }
 
+  let player: TutorPlayer;
+  try {
+    player = window.TutorCore.player.create(target);
+  } catch (error) {
+    // eslint-disable-next-line no-console
+    console.warn('[tutor] player: skipped an unplayable element', target, error);
+    (target.closest('.tutor-video-player') ?? target.parentElement)?.querySelector('.loading-spinner')?.remove();
+    return;
+  }
+
+  const data = readPlayerData(document);
+  new LessonPlaybackController(player, data, createEnv(data, document)).start();
+};
+
+export const initializeLessonPlayer = (): void => {
   // Declarative element first; `.tutorPlayer` is legacy markup from older templates and themes.
   const target = document.querySelector(
     '.tutor-lesson-video-wrapper tutor-video-player, .tutor-lesson-video-wrapper .tutorPlayer',
@@ -572,17 +596,5 @@ export const initializeLessonPlayer = (): void => {
     return;
   }
 
-  const playerContainer = target.closest('.tutor-video-player') ?? target.parentElement;
-
-  let player: TutorPlayer;
-  try {
-    player = window.TutorCore.player.create(target);
-  } catch (error) {
-    // eslint-disable-next-line no-console
-    console.warn('[tutor] player: skipped an unplayable element', target, error);
-    playerContainer?.querySelector('.loading-spinner')?.remove();
-    return;
-  }
-
-  new LessonPlaybackController(player, readPlayerData(document), createEnvironment(document)).start();
+  startLessonPlayer(target, (_data, doc) => createEnvironment(doc));
 };

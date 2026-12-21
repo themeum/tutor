@@ -1,5 +1,5 @@
 import { TUTOR_CUSTOM_EVENTS } from '@Core/ts/constant';
-import { LessonPlaybackController, readPlayerData } from '@LearningArea/lesson/player';
+import { startLessonPlayer } from '@LearningArea/lesson/player';
 
 import '../admin-dashboard/segments/filter';
 import '../admin-dashboard/segments/lib';
@@ -161,43 +161,8 @@ jQuery(document).ready(function($) {
 		};
 	};
 
-	const videoPlayer = {
-		init: function(element) {
-			const start = () => {
-				if (typeof window.TutorCore === 'undefined' || typeof window.TutorCore.player === 'undefined') {
-					return;
-				}
-
-				const videoData = readPlayerData(document);
-				let player;
-
-				try {
-					player = window.TutorCore.player.create(element);
-				} catch (error) {
-					// A legacy element with nothing the engine can read must not stop the
-					// remaining ready handlers in this bundle.
-					// eslint-disable-next-line no-console
-					console.warn('[tutor] player: skipped an unplayable element', element, error);
-					return;
-				}
-
-				new LessonPlaybackController(player, videoData, createLegacyPlayerEnvironment(videoData)).start();
-			};
-
-			if (window.TutorCore && window.TutorCore.player) {
-				start();
-			} else {
-				window.addEventListener(TUTOR_CUSTOM_EVENTS.PLAYER_ENGINE_READY, start, { once: true });
-			}
-		},
-	};
-
-	/**
-	 * Fire TUTOR video
-	 * @since v.1.0.0
-	 */
 	$('tutor-video-player, .tutorPlayer').each(function() {
-		videoPlayer.init(this);
+		startLessonPlayer(this, createLegacyPlayerEnvironment);
 	});
 
 	$(document).on('change keyup paste', '.tutor_user_name', function() {
