@@ -19,8 +19,6 @@
 
 import fs from 'node:fs';
 
-import { rspack } from '@rspack/core';
-
 const FN = '__|_n|_x|_nx';
 // Matches minified calls like `return(0, i.__)(` or `(0, i.__)(` and bare names like `__(` or `i18n.__(`.
 const CALL = new RegExp(
@@ -122,7 +120,8 @@ const eachCall = function* (code, from = 0) {
 
 const fileCache = new Map();
 
-const extractSourceComments = (files) => {
+/** Maps each gettext key to its comment. Comments that belong to no call are added to `misplaced` as `file:line`. */
+export const extractSourceComments = (files, misplaced = []) => {
   const map = new Map();
   for (const file of files) {
     let stat;
@@ -148,9 +147,13 @@ const extractSourceComments = (files) => {
         for (const m of code.matchAll(TRANSLATORS)) {
           const commentEnd = m.index + m[0].length;
           const call = eachCall(code, commentEnd).next().value;
-          if (!call) continue;
-          const gap = code.slice(commentEnd, call.start);
-          if (gap.length > 250 || /\n\s*\n/.test(gap) || fileMap.has(call.key)) continue;
+          const gap = call && code.slice(commentEnd, call.start);
+          // `;`, `,`, `)` or `}` means the comment belongs to earlier code, not to this call.
+          if (!call || gap.length > 250 || /[;,)}]|\n\s*\n/.test(gap)) {
+            misplaced.push(`${file}:${code.slice(0, m.index).split('\n').length}`);
+            continue;
+          }
+          if (fileMap.has(call.key)) continue;
           const raw = m[0].trim();
           fileMap.set(call.key, raw.startsWith('//') ? `/* ${raw.replace(/^\/\/\s*/, '')} */` : raw);
         }
@@ -169,7 +172,7 @@ const extractSourceComments = (files) => {
 const oneLine = (c) => c.replace(/\s*[\r\n]+\s*/g, ' ');
 
 /** Single pass over one bundle. Returns { code, restored } */
-const restore = (code, commentMap, restored) => {
+export const restore = (code, commentMap, restored) => {
   const chunks = [];
   let last = 0;
   for (const { key, start } of eachCall(code)) {
@@ -187,16 +190,39 @@ const restore = (code, commentMap, restored) => {
   return chunks.join('');
 };
 
+/** Matches `id` as a whole string literal, whichever way the minifier quoted or escaped it. */
+export const literalPattern = (id) => {
+  const chars = id.split('').map((c) => {
+    if (/[\w ]/.test(c)) return c;
+    const hex = c
+      .charCodeAt(0)
+      .toString(16)
+      .replace(/[a-f]/g, (h) => `[${h}${h.toUpperCase()}]`);
+    const pad = (length) => '0'.repeat(Math.max(0, length - c.charCodeAt(0).toString(16).length)) + hex;
+    const named = { '\n': '|\\\\n', '\r': '|\\\\r', '\t': '|\\\\t' }[c] || '';
+    return `(?:\\\\?\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}|\\\\x${pad(2)}|\\\\u${pad(4)}|\\\\u\\{${hex}\\}${named})`;
+  });
+  return new RegExp(`(["'\`])${chars.join('')}\\1`);
+};
+
 export class RestoreCommentsPlugin {
   apply = (compiler) => {
     compiler.hooks.compilation.tap('RestoreCommentsPlugin', (compilation) => {
       compilation.hooks.processAssets.tap(
-        { name: 'RestoreCommentsPlugin', stage: rspack.Compilation.PROCESS_ASSETS_STAGE_SUMMARIZE },
+        { name: 'RestoreCommentsPlugin', stage: compiler.rspack.Compilation.PROCESS_ASSETS_STAGE_SUMMARIZE },
         (assets) => {
           const files = [...compilation.fileDependencies].filter(
             (f) => /\.[jt]sx?$/.test(f) && !f.endsWith('.d.ts') && !f.includes('node_modules'),
           );
-          const commentMap = extractSourceComments(files);
+          const misplaced = [];
+          const commentMap = extractSourceComments(files, misplaced);
+          for (const location of misplaced) {
+            compilation.warnings.push(
+              new Error(
+                `RestoreCommentsPlugin: translator comment is not directly before a gettext call at ${location}`,
+              ),
+            );
+          }
           if (!commentMap.size) return;
 
           const restored = new Set();
@@ -209,7 +235,7 @@ export class RestoreCommentsPlugin {
             const sourceStr = asset.source.source().toString();
             const next = restore(sourceStr, commentMap, restored);
             if (next) {
-              compilation.updateAsset(name, new rspack.sources.RawSource(next));
+              compilation.updateAsset(name, new compiler.rspack.sources.RawSource(next));
               outputs.push(next);
             } else {
               outputs.push(sourceStr);
@@ -220,9 +246,8 @@ export class RestoreCommentsPlugin {
             if (restored.has(key)) continue;
             const [ctx, rest] = key.split('\u0004');
             const id = rest.split('\u0003')[0];
-            const risky = /[\\"'\n\r\t\u0080-\uffff]/.test(id);
-            const variants = [JSON.stringify(id), `'${id.replace(/'/g, "\\'")}'`];
-            const present = risky || outputs.some((c) => variants.some((v) => c.includes(v)));
+            const pattern = literalPattern(id);
+            const present = outputs.some((c) => pattern.test(c));
             if (present) {
               compilation.warnings.push(
                 new Error(

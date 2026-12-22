@@ -64,6 +64,8 @@ const createSwcLoaderOptions = (isDevelopment) => ({
 
 const createConfig = (env, options) => {
   const mode = options.mode || 'development';
+  // Emotion reads NODE_ENV to decide on debug labels, and a shell-level value would otherwise win over --mode.
+  process.env.NODE_ENV = mode;
   const isDevelopment = mode === 'development';
   const isMakePot = env?.['make-pot'];
 
@@ -228,6 +230,28 @@ const createConfig = (env, options) => {
     performance: {
       hints: false,
     },
+    optimization: {
+      splitChunks: {
+        cacheGroups: {
+          default: false,
+          defaultVendors: false,
+          // Must stay registered as a dependency of both scripts in classes/Assets.php.
+          settings: {
+            name: 'tutor-settings-shared',
+            chunks: (chunk) => chunk.name in settingsEntries,
+            minChunks: 2,
+            enforce: true,
+          },
+          // Vendor code only: strings in an unnamed lazy chunk would not get translations.
+          courseBuilderVendors: !isDevelopment && {
+            test: /[\\/]node_modules[\\/]/,
+            chunks: (chunk) => chunk.name?.startsWith('tutor-course-builder-'),
+            minChunks: 2,
+            enforce: true,
+          },
+        },
+      },
+    },
     output: {
       path: path.resolve('./assets'),
       filename: createOutputFileName,
@@ -247,11 +271,11 @@ const createConfig = (env, options) => {
 
   if ('production' === mode) {
     baseConfig.optimization = {
-      splitChunks: false,
+      ...baseConfig.optimization,
       minimize: true,
       minimizer: [
         new rspack.SwcJsMinimizerRspackPlugin({
-          extractComments: false,
+          extractComments: true,
           minimizerOptions: {
             compress: {
               conditionals: false,
@@ -261,7 +285,8 @@ const createConfig = (env, options) => {
               reserved: ['__', '_x', '_n', '_nx'],
             },
             format: {
-              comments: /translators/i,
+              // Translator comments are re-added after minification by RestoreCommentsPlugin.
+              comments: false,
             },
           },
         }),
@@ -300,6 +325,12 @@ const createConfig = (env, options) => {
   return baseConfig;
 };
 
+// Always loaded on the same page, so they share a chunk.
+const settingsEntries = {
+  'tutor-tax-settings': './assets/src/js/v3/entries/tax-settings/index.tsx',
+  'tutor-payment-settings': './assets/src/js/v3/entries/payment-settings/index.tsx',
+};
+
 const jsEntries = {
   tutor: './assets/src/js/v2/common.js',
   'tutor-core': './assets/core/ts/index.ts',
@@ -314,8 +345,7 @@ const jsEntries = {
   'tutor-course-builder': './assets/src/js/v3/entries/course-builder/index.tsx',
   'tutor-order-details': './assets/src/js/v3/entries/order-details/index.tsx',
   'tutor-coupon': './assets/src/js/v3/entries/coupon-details/index.tsx',
-  'tutor-tax-settings': './assets/src/js/v3/entries/tax-settings/index.tsx',
-  'tutor-payment-settings': './assets/src/js/v3/entries/payment-settings/index.tsx',
+  ...settingsEntries,
   'tutor-addon-list': './assets/src/js/v3/entries/addon-list/index.tsx',
   'tutor-import-export': './assets/src/js/v3/entries/import-export/index.tsx',
   'tutor-dashboard': './assets/src/js/frontend/dashboard/index.ts',
@@ -384,12 +414,15 @@ export default (env, options) => {
   const allEntries = { ...jsEntries, ...scssEntries };
 
   if (isDevelopment) {
-    return Object.entries(allEntries).map(([entryKey, entryPath]) => ({
+    // The settings entries share a chunk, so they must be compiled together.
+    const separateEntries = Object.entries(allEntries)
+      .filter(([name]) => !(name in settingsEntries))
+      .map(([name, entryPath]) => ({ [name]: entryPath }));
+
+    return [settingsEntries, ...separateEntries].map((entry) => ({
       ...baseConfig,
-      name: entryKey,
-      entry: {
-        [entryKey]: entryPath,
-      },
+      name: Object.keys(entry).join('+'),
+      entry,
     }));
   }
 

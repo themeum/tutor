@@ -74,13 +74,13 @@ sequenceDiagram
 3. **Proximity & Line-Adjacency Rule**:
    To ensure comments strictly associate with their target gettext call rather than neighboring code, the source scanner enforces:
    - Comment must directly precede the gettext call within **250 characters**.
-   - No blank lines (`/\n\s*\n/`) or intervening statements between comment and call site.
+   - No blank line, `;`, `,`, `)` or `}` between comment and call site, so a comment never carries over to a later call.
    - Single-line comments (`// translators: ...`) are automatically normalized to block format (`/* translators: ... */`) so inline injection into minified single-line statements does not comment out remaining code.
 4. **Single-Pass Linear $O(N)$ String Assembly**:
    Call sites are discovered via a generator (`eachCall`). The emitted bundle is assembled in a single linear pass by collecting untouched code spans in a `chunks` array and appending comments before target calls, culminating in a single `chunks.join('')`. This avoids quadratic string concatenation and regex replacement performance overhead. Existing comments directly preceding calls are detected and preserved without duplication.
 5. **Dual-State Tree-Shaken Orphan Separation**:
    When source files contain translatable strings that are eliminated during bundling (e.g. tree-shaken dead code), the plugin checks whether the string appears anywhere in the emitted output:
-   - **Cleanly tree-shaken string**: Logged at `info` level (`Skipped tree-shaken string "..."`) to keep compilation logs clean.
+   - **Cleanly tree-shaken string**: Logged at `debug` level (`Skipped tree-shaken string "..."`) to keep compilation logs clean.
    - **Missed restoration**: If the string exists in the emitted bundle but its call site was not matched, a compiler warning is emitted to alert developers immediately.
 6. **Query-String Agnostic Asset Matching**:
    Handles versioned chunk asset paths (e.g. `js/lazy-chunks/coupon.js?ver=4.2.1`) emitted by Rspack.

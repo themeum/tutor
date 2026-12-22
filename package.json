@@ -19,7 +19,7 @@
     "tutor-droip": "cd includes/droip && npm run build && cp -r dist/* ../../includes/droip",
     "tutor-kirki": "cd includes/kirki && npm run build && cp -r dist/* ../../includes/kirki",
     "test": "pnpm test:unit && pnpm test:e2e",
-    "test:unit": "composer test:unit",
+    "test:unit": "node --test scripts/restore-comments.test.mjs && composer test:unit",
     "test:setup": "composer test:install && playwright install chromium",
     "test:uninstall": "composer test:uninstall",
     "test:e2e": "php tests/support/preflight.php && playwright test -c tests/e2e/playwright.config.ts",

@@ -156,7 +156,7 @@ const CountrySelectModal = ({ form, closeModal, title }: CountrySelectModalProps
                             {
                               /* translators: %1$s is the number of selected provinces, and %2$s is the total number of provinces */
                               sprintf(
-                                '%1$s of %2$s provinces',
+                                __('%1$s of %2$s provinces', 'tutor'),
                                 selectedCountries[country.value]?.length || 0,
                                 getStatesByCountryAsOptions(country.value).length,
                               )
