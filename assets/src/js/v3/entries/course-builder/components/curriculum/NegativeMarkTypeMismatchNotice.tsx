@@ -29,13 +29,13 @@ const NegativeMarkTypeMismatchModalContent = ({
   const descriptionHtml = isSwitchingToPoints
     ? sprintf(
         // translators: 1: current penalty percentage (e.g. 15%), 2: new penalty placeholder ({new penalty})
-        __('The penalty per wrong answer will change from %1$s to <strong>%2$s</strong> points.', 'tutor'),
+        __('The penalty per question will change from %1$s to <strong>%2$s</strong> points.', 'tutor'),
         `${currentPenalty}%`,
         adminNegativeMarkValue,
       )
     : sprintf(
         // translators: 1: current penalty points (e.g. 15), 2: new penalty placeholder ({new penalty})
-        __('The penalty per wrong answer will change from %1$s points to <strong>%2$s</strong>%%.', 'tutor'),
+        __('The penalty per question will change from %1$s points to <strong>%2$s</strong>%%.', 'tutor'),
         currentPenalty,
         adminNegativeMarkValue,
       );
@@ -80,15 +80,12 @@ const NegativeMarkTypeMismatchNotice = () => {
   const mismatchNoticeText = isSwitchingToPoints
     ? sprintf(
         // translators: %s is the current percentage penalty, e.g. 15
-        __('The default penalty unit is now points. This quiz still uses a %s%% penalty per wrong answer.', 'tutor'),
+        __('The default penalty unit is now points. This quiz still uses a %s%% penalty per question.', 'tutor'),
         negativeMarkValue ?? 0,
       )
     : sprintf(
         // translators: %s is the current points penalty, e.g. 15
-        __(
-          'The default penalty unit is now percentage. This quiz still uses a %s pts penalty per wrong answer.',
-          'tutor',
-        ),
+        __('The default penalty unit is now percentage. This quiz still uses a %s pts penalty per question.', 'tutor'),
         negativeMarkValue ?? 0,
       );
 

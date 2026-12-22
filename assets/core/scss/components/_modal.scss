@@ -107,6 +107,17 @@
     padding: $tutor-spacing-5 $tutor-spacing-7;
     border-top: 1px solid $tutor-border-idle;
   }
+
+  &-confirmation-actions {
+    display: flex;
+    flex-wrap: wrap;
+
+    > * {
+      flex: 1 1 calc(50% - #{$tutor-spacing-4 * 0.5});
+      max-width: 100%;
+      white-space: nowrap;
+    }
+  }
 }
 
 @include tutor-breakpoint-down(md) {

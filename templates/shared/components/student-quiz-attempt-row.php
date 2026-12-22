@@ -109,34 +109,7 @@ $hide_quiz_details = Quiz_Attempts_List::is_attempt_details_hidden();
 
 	<div class="tutor-quiz-item-marks">
 		<?php Quiz_Attempts_List::render_quiz_attempt_marks_percentage( $attempt['result'], $attempt['marks_percent'] ); ?>
-		<div class="tutor-quiz-marks-breakdown">
-			<div class="tutor-quiz-marks-correct">
-				<?php
-				$correct_answers = $attempt['correct_answers'] ?? 0;
-
-				echo esc_html(
-					sprintf(
-						/* translators: %d: number of correct answers */
-						_n( '%d correct', '%d correct', $correct_answers, 'tutor' ),
-						$correct_answers
-					)
-				);
-				?>
-			</div>
-			<div class="tutor-quiz-marks-incorrect">
-				<?php
-				$incorrect_answers = $attempt['incorrect_answers'] ?? 0;
-
-				echo esc_html(
-					sprintf(
-						/* translators: %d: number of incorrect answers */
-						_n( '%d incorrect', '%d incorrect', $incorrect_answers, 'tutor' ),
-						$incorrect_answers
-					)
-				);
-				?>
-			</div>
-		</div>
+		<?php Quiz_Attempts_List::render_quiz_attempt_stats( $attempt ); ?>
 	</div>
 
 	<div class="tutor-quiz-item-time">

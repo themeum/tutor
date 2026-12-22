@@ -641,6 +641,60 @@ class Quiz_Attempts_List {
 	}
 
 	/**
+	 * Render quiz attempt stats items.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param array $attempt Formatted quiz attempt data.
+	 *
+	 * @return void
+	 */
+	public static function render_quiz_attempt_stats( array $attempt ): void {
+		$correct_answers   = (int) ( $attempt['correct_answers'] ?? 0 );
+		$incorrect_answers = (int) ( $attempt['incorrect_answers'] ?? 0 );
+
+		$items = array(
+			'correct'   => array(
+				'class' => 'tutor-quiz-marks-correct',
+				'label' => sprintf(
+					/* translators: %d: number of correct answers */
+					_n( '%d correct', '%d correct', $correct_answers, 'tutor' ),
+					$correct_answers
+				),
+			),
+			'incorrect' => array(
+				'class' => 'tutor-quiz-marks-incorrect',
+				'label' => sprintf(
+					/* translators: %d: number of incorrect answers */
+					_n( '%d incorrect', '%d incorrect', $incorrect_answers, 'tutor' ),
+					$incorrect_answers
+				),
+			),
+		);
+
+		/**
+		 * Filters the stats items rendered in quiz attempt history.
+		 *
+		 * @since 4.3.0
+		 *
+		 * @param array $items   Associative array of `key => [ 'class' => string, 'label' => string ]`.
+		 * @param array $attempt Formatted quiz attempt data.
+		 */
+		$items = apply_filters( 'tutor_quiz_attempt_stats', $items, $attempt );
+		?>
+		<div class="tutor-quiz-marks-breakdown">
+			<?php foreach ( $items as $item ) : ?>
+				<?php if ( is_array( $item ) && ! empty( $item['label'] ) ) : ?>
+					<div class="<?php echo esc_attr( $item['class'] ?? '' ); ?>">
+						<?php echo esc_html( $item['label'] ); ?>
+					</div>
+				<?php endif; ?>
+			<?php endforeach; ?>
+		</div>
+		<?php
+	}
+
+	/**
 	 * Get quiz attempt summary statics in render order.
 	 *
 	 * @since 4.1.0
@@ -651,7 +705,9 @@ class Quiz_Attempts_List {
 	 * @return array
 	 */
 	public static function get_quiz_attempt_summary_statics( $attempt_data, $answers ) {
-		$answer_counts = QuizModel::get_attempt_answer_counts( $answers );
+		$total_questions = is_object( $attempt_data ) ? (int) ( $attempt_data->total_questions ?? 0 ) : 0;
+		$answer_counts   = QuizModel::get_attempt_answer_counts( $answers, $total_questions );
+		$skipped_count   = (int) ( $answer_counts['skipped'] ?? 0 );
 
 		/**
 		 * Build a count label with the number wrapped in markup,
@@ -686,11 +742,20 @@ class Quiz_Attempts_List {
 				),
 				'count' => (int) $answer_counts['incorrect'],
 			),
+			'skipped'   => array(
+				'class' => 'skipped',
+				'label' => $format_count_label(
+					$skipped_count,
+					/* translators: %1$s: number of skipped questions, wrapped in markup. */
+					_n( '%1$s skipped', '%1$s skipped', $skipped_count, 'tutor' )
+				),
+				'count' => $skipped_count,
+			),
 			'total'     => array(
 				'class' => 'total',
 				/* translators: %1$s: total number of questions, wrapped in markup. */
-				'label' => $format_count_label( $attempt_data->total_questions, __( '%1$s total', 'tutor' ) ),
-				'count' => (int) $attempt_data->total_questions,
+				'label' => $format_count_label( $total_questions, __( '%1$s total', 'tutor' ) ),
+				'count' => $total_questions,
 			),
 		);
 
@@ -721,7 +786,14 @@ class Quiz_Attempts_List {
 		 *
 		 * @return array Ordered associative array of `key => item` pairs.
 		 */
-		return apply_filters( 'tutor_quiz_attempt_summary_statics', $static_items, $attempt_data, $answers );
+		$static_items = apply_filters( 'tutor_quiz_attempt_summary_statics', $static_items, $attempt_data, $answers );
+
+		return array_filter(
+			$static_items,
+			static function ( $item ) {
+				return is_array( $item ) && (int) ( $item['count'] ?? 0 ) > 0;
+			}
+		);
 	}
 
 	/**
