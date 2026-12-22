@@ -195,7 +195,7 @@ $order_num   = (string) ( $order_info['number'] ?? $wc_order->get_order_number()
 
 						<div class="receipt-row">
 							<span class="label tutor-text-tiny-2 tutor-text-secondary"><?php esc_html_e( 'Status', 'tutor' ); ?></span>
-							<span class="status paid tutor-text-tiny">
+							<span class="status <?php echo esc_attr( (string) ( $order_info['status'] ?? '' ) ); ?> tutor-text-tiny">
 								<?php echo esc_html( (string) ( $order_info['status_label'] ?? '' ) ); ?>
 							</span>
 						</div>
@@ -272,7 +272,7 @@ $order_num   = (string) ( $order_info['number'] ?? $wc_order->get_order_number()
 							$is_total_row = 'order_total' === $row_key;
 							$row_label    = wp_strip_all_tags( (string) ( $total_row['label'] ?? '' ) );
 							if ( 'discount' === $row_key && ! empty( $coupon_codes ) ) {
-								$row_label .= ' (' . implode( ', ', $coupon_codes ) . ')';
+								$row_label = rtrim( $row_label, ': ' ) . ' (' . implode( ', ', $coupon_codes ) . '):';
 							}
 							?>
 							<div class="<?php echo $is_total_row ? 'tutor-border-t tutor-mt-5' : ''; ?>">
@@ -305,15 +305,14 @@ $order_num   = (string) ( $order_info['number'] ?? $wc_order->get_order_number()
 								<?php echo wp_kses( (string) ( $order_info['formatted_total'] ?? '' ), tutor_price_allowed_html() ); ?>
 							</strong>
 						</div>
-					<?php endif; ?>
-
-					<?php if ( ! empty( $order_info['total_refunded'] ) ) : ?>
-						<div>
-							<div class="tutor-text-tiny tutor-text-secondary tutor-font-regular"><?php esc_html_e( 'Net Paid', 'tutor' ); ?></div>
-							<strong class="tutor-text-tiny tutor-text-primary tutor-font-bold">
-								<?php echo wp_kses( (string) ( $order_info['formatted_net_total'] ?? '' ), tutor_price_allowed_html() ); ?>
-							</strong>
-						</div>
+						<?php if ( ! empty( $order_info['total_refunded'] ) ) : ?>
+							<div>
+								<div class="tutor-text-tiny tutor-text-secondary tutor-font-regular"><?php esc_html_e( 'Net Paid', 'tutor' ); ?></div>
+								<strong class="tutor-text-tiny tutor-text-primary tutor-font-bold">
+									<?php echo wp_kses( (string) ( $order_info['formatted_net_total'] ?? '' ), tutor_price_allowed_html() ); ?>
+								</strong>
+							</div>
+						<?php endif; ?>
 					<?php endif; ?>
 				</div>
 

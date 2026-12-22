@@ -115,7 +115,7 @@ if ( empty( $titles ) ) {
 
 				Button::make()
 					->tag( 'button' )
-					->label( __( 'Purchase History', 'tutor' ) )
+					->label( __( 'Export CSV', 'tutor' ) )
 					->icon( Icon::CSV )
 					->variant( Variant::LINK_GRAY )
 					->size( Size::X_SMALL )
