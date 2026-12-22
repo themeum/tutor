@@ -129,18 +129,17 @@ class AbilityFactory {
 	 * @param string                   $id          Ability ID.
 	 * @param string                   $label       Label.
 	 * @param array<string, bool>|null $annotations Optional annotation overrides.
-	 * @return void
+	 * @return array<string, bool> Merged annotations used for risk.
 	 */
-	public static function index_tool( string $id, string $label, $annotations = null ): void {
-		$merged = self::READ_HINTS;
-		if ( is_array( $annotations ) ) {
-			$merged = array_merge( $merged, $annotations );
-		}
+	public static function index_tool( string $id, string $label, $annotations = null ): array {
+		$merged = self::with_read_hints( $annotations );
 
 		self::$tool_index[ $id ] = array(
 			'label' => $label,
 			'risk'  => self::risk_from_annotations( $merged ),
 		);
+
+		return $merged;
 	}
 
 	/**
@@ -185,21 +184,11 @@ class AbilityFactory {
 	 * @return void
 	 */
 	public static function tool( string $id, string $category, string $label, string $desc, array $schema, $perm, $exec, $annotations = null, array $options = array() ): void {
-		$default_annotations = self::READ_HINTS;
-		if ( is_array( $annotations ) ) {
-			$default_annotations = array_merge( $default_annotations, $annotations );
-		}
+		$default_annotations = self::index_tool( $id, $label, $annotations );
 
-		self::index_tool( $id, $label, $default_annotations );
-
-		if ( ! self::$allow_wp_registration || ! function_exists( 'wp_register_ability' ) || ! Registrar::is_enabled() ) {
+		if ( ! self::claim_wp_registration( $id ) ) {
 			return;
 		}
-
-		if ( isset( self::$wp_registered[ $id ] ) ) {
-			return;
-		}
-		self::$wp_registered[ $id ] = true;
 
 		$is_write        = empty( $default_annotations['readOnlyHint'] );
 		$require_confirm = ! empty( $options['require_confirm'] );
@@ -277,14 +266,9 @@ class AbilityFactory {
 	 * @return void
 	 */
 	public static function resource( string $id, string $uri, string $label, $exec, $perm = null, $schema = null ): void {
-		if ( ! self::$allow_wp_registration || ! function_exists( 'wp_register_ability' ) || ! Registrar::is_enabled() ) {
+		if ( ! self::claim_wp_registration( $id ) ) {
 			return;
 		}
-
-		if ( isset( self::$wp_registered[ $id ] ) ) {
-			return;
-		}
-		self::$wp_registered[ $id ] = true;
 
 		wp_register_ability(
 			$id,
@@ -319,6 +303,47 @@ class AbilityFactory {
 				),
 			)
 		);
+	}
+
+	/**
+	 * Merge caller annotations onto the default read-only hints.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param array<string, bool>|null $annotations Optional annotation overrides.
+	 * @return array<string, bool>
+	 */
+	private static function with_read_hints( $annotations ): array {
+		if ( ! is_array( $annotations ) ) {
+			return self::READ_HINTS;
+		}
+
+		return array_merge( self::READ_HINTS, $annotations );
+	}
+
+	/**
+	 * Claim WordPress ability registration for this ID in the current request.
+	 *
+	 * Returns false when registration is not allowed, the Abilities API is missing,
+	 * MCP is disabled, or the ID was already registered.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param string $id Ability ID.
+	 * @return bool True when the caller should call wp_register_ability().
+	 */
+	private static function claim_wp_registration( string $id ): bool {
+		if ( ! self::$allow_wp_registration || ! function_exists( 'wp_register_ability' ) || ! Registrar::is_enabled() ) {
+			return false;
+		}
+
+		if ( isset( self::$wp_registered[ $id ] ) ) {
+			return false;
+		}
+
+		self::$wp_registered[ $id ] = true;
+
+		return true;
 	}
 
 	/**
