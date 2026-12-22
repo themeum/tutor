@@ -5,7 +5,7 @@
  * @package TUTOR
  * @author Themeum <support@themeum.com>
  * @link https://themeum.com
- * @since 4.3.0
+ * @since 4.2.5
  */
 
 namespace TUTOR;
@@ -17,14 +17,14 @@ use Tutor\Database\TableManager;
 /**
  * Class Multisite
  *
- * @since 4.3.0
+ * @since 4.2.5
  */
 class Multisite {
 
 	/**
 	 * Constructor.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 */
 	public function __construct() {
 		if ( ! is_multisite() ) {
@@ -40,7 +40,7 @@ class Multisite {
 	/**
 	 * Initialize Tutor on a newly created subsite.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param \WP_Site $site New site object.
 	 * @param array    $args Setup arguments.
@@ -77,7 +77,7 @@ class Multisite {
 	/**
 	 * Clean up tables on subsite deletion.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param \WP_Site $site Site being uninitialized.
 	 *
@@ -112,7 +112,7 @@ class Multisite {
 	 * provisioned on their first request via {@see maybe_provision_current_site()}
 	 * to avoid timeouts on large networks.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @return void
 	 */
@@ -123,7 +123,7 @@ class Multisite {
 	/**
 	 * Network uninstall runner to erase Tutor data across all sites in the network.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param bool $should_erase_data Whether to erase all the data related to tutor.
 	 *
@@ -157,7 +157,7 @@ class Multisite {
 	 * Covers existing subsites after network activation as well as sites created
 	 * while the plugin was inactive.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @return void
 	 */
@@ -177,7 +177,7 @@ class Multisite {
 	/**
 	 * Ensure administrator users have required Tutor capabilities on the subsite.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @return void
 	 */
@@ -198,7 +198,7 @@ class Multisite {
 	 * Default options, roles and pages are seeded only on a fresh install,
 	 * so existing settings are never overwritten.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @return void
 	 */
@@ -229,7 +229,7 @@ class Multisite {
 	/**
 	 * Run a callback in the context of a given site, always restoring the previous one.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param int      $blog_id  Blog ID.
 	 * @param callable $callback Callback to run.

@@ -5,7 +5,7 @@
  * @package Tutor\Database\Tables
  * @author Themeum <support@themeum.com>
  * @link https://themeum.com
- * @since 4.3.0
+ * @since 4.2.5
  */
 
 namespace Tutor\Database\Tables;
@@ -15,14 +15,14 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Class CustomersTable
  *
- * @since 4.3.0
+ * @since 4.2.5
  */
 class CustomersTable extends Table {
 
 	/**
 	 * Base table name.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @var string
 	 */
@@ -31,7 +31,7 @@ class CustomersTable extends Table {
 	/**
 	 * Get CREATE TABLE SQL DDL schema.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param bool $include_constraints Whether to include foreign key constraints.
 	 *
