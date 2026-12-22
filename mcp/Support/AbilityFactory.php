@@ -162,7 +162,8 @@ class AbilityFactory {
 	 *
 	 * Write tools (readOnlyHint === false) automatically enforce
 	 * Permissions::allow_write(). Pass 'require_confirm' => true in $options
-	 * to reject execute calls without confirm=true.
+	 * to reject execute calls without confirm=true. That flag also injects
+	 * the confirm input property, required key, and default error message.
 	 *
 	 * Every tool requires Permissions::can_connect() before $perm runs.
 	 * mcp.public stays false so the MCP Adapter default server cannot list or
@@ -195,6 +196,10 @@ class AbilityFactory {
 		$confirm_message = isset( $options['confirm_message'] ) && is_string( $options['confirm_message'] )
 			? $options['confirm_message']
 			: __( 'This action requires confirm=true.', 'tutor' );
+
+		if ( $require_confirm ) {
+			$schema = self::with_confirm_input( $schema );
+		}
 
 		wp_register_ability(
 			$id,
@@ -303,6 +308,38 @@ class AbilityFactory {
 				),
 			)
 		);
+	}
+
+	/**
+	 * Add the shared confirm property and required key to a tool schema.
+	 *
+	 * Caller-defined confirm properties are preserved so tools can keep a
+	 * custom description. confirm is always appended to required when missing.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param array $schema Input schema.
+	 * @return array Schema with confirm property and required key.
+	 */
+	private static function with_confirm_input( array $schema ): array {
+		if ( ! isset( $schema['properties'] ) || $schema['properties'] instanceof \stdClass ) {
+			$schema['properties'] = array();
+		}
+
+		if ( is_array( $schema['properties'] ) && ! isset( $schema['properties']['confirm'] ) ) {
+			$schema['properties']['confirm'] = array(
+				'type'    => 'boolean',
+				'default' => false,
+			);
+		}
+
+		$required = isset( $schema['required'] ) && is_array( $schema['required'] ) ? $schema['required'] : array();
+		if ( ! in_array( 'confirm', $required, true ) ) {
+			$required[] = 'confirm';
+		}
+		$schema['required'] = $required;
+
+		return $schema;
 	}
 
 	/**

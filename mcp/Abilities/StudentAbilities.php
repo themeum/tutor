@@ -105,7 +105,7 @@ class StudentAbilities {
 			__( 'Unenroll a student from a course and clear progress. Same as Students_List admin delete — administrator only. Requires confirm=true.', 'tutor' ),
 			array(
 				'type'       => 'object',
-				'required'   => array( 'course_id', 'student_id', 'confirm' ),
+				'required'   => array( 'course_id', 'student_id' ),
 				'properties' => array(
 					'course_id'  => array(
 						'type'    => 'integer',
@@ -114,10 +114,6 @@ class StudentAbilities {
 					'student_id' => array(
 						'type'    => 'integer',
 						'minimum' => 1,
-					),
-					'confirm'    => array(
-						'type'    => 'boolean',
-						'default' => false,
 					),
 				),
 			),

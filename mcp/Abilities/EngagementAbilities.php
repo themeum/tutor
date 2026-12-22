@@ -152,15 +152,11 @@ class EngagementAbilities {
 			__( 'Delete announcement(s). Requires confirm=true.', 'tutor' ),
 			array(
 				'type'       => 'object',
-				'required'   => array( 'announcement_id', 'confirm' ),
+				'required'   => array( 'announcement_id' ),
 				'properties' => array(
 					'announcement_id' => array(
 						'type'    => 'integer',
 						'minimum' => 1,
-					),
-					'confirm'         => array(
-						'type'    => 'boolean',
-						'default' => false,
 					),
 				),
 			),

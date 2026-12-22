@@ -301,15 +301,11 @@ class CurriculumAbilities {
 			__( 'Delete a topic (orphans children). Requires confirm=true.', 'tutor' ),
 			array(
 				'type'       => 'object',
-				'required'   => array( 'topic_id', 'confirm' ),
+				'required'   => array( 'topic_id' ),
 				'properties' => array(
 					'topic_id' => array(
 						'type'    => 'integer',
 						'minimum' => 1,
-					),
-					'confirm'  => array(
-						'type'    => 'boolean',
-						'default' => false,
 					),
 				),
 			),
@@ -329,15 +325,11 @@ class CurriculumAbilities {
 			__( 'Permanently delete a lesson. Requires confirm=true.', 'tutor' ),
 			array(
 				'type'       => 'object',
-				'required'   => array( 'lesson_id', 'confirm' ),
+				'required'   => array( 'lesson_id' ),
 				'properties' => array(
 					'lesson_id' => array(
 						'type'    => 'integer',
 						'minimum' => 1,
-					),
-					'confirm'   => array(
-						'type'    => 'boolean',
-						'default' => false,
 					),
 				),
 			),
@@ -440,15 +432,11 @@ class CurriculumAbilities {
 			__( 'Delete one quiz question and its answers (same as course builder). Requires confirm=true.', 'tutor' ),
 			array(
 				'type'       => 'object',
-				'required'   => array( 'question_id', 'confirm' ),
+				'required'   => array( 'question_id' ),
 				'properties' => array(
 					'question_id' => array(
 						'type'    => 'integer',
 						'minimum' => 1,
-					),
-					'confirm'     => array(
-						'type'    => 'boolean',
-						'default' => false,
 					),
 				),
 			),
@@ -468,15 +456,11 @@ class CurriculumAbilities {
 			__( 'Delete a quiz and its questions/attempts. Requires confirm=true.', 'tutor' ),
 			array(
 				'type'       => 'object',
-				'required'   => array( 'quiz_id', 'confirm' ),
+				'required'   => array( 'quiz_id' ),
 				'properties' => array(
 					'quiz_id' => array(
 						'type'    => 'integer',
 						'minimum' => 1,
-					),
-					'confirm' => array(
-						'type'    => 'boolean',
-						'default' => false,
 					),
 				),
 			),

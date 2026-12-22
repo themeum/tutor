@@ -82,17 +82,13 @@ class CommerceAbilities {
 			__( 'Mark a native order as paid (may enroll, create earnings, send email). Requires confirm=true.', 'tutor' ),
 			array(
 				'type'       => 'object',
-				'required'   => array( 'order_id', 'confirm' ),
+				'required'   => array( 'order_id' ),
 				'properties' => array(
 					'order_id' => array(
 						'type'    => 'integer',
 						'minimum' => 1,
 					),
 					'note'     => array( 'type' => 'string' ),
-					'confirm'  => array(
-						'type'    => 'boolean',
-						'default' => false,
-					),
 				),
 			),
 			Permissions::admin(),

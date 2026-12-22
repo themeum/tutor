@@ -140,15 +140,11 @@ class QuizAttemptAbilities {
 			__( 'Delete a quiz attempt. Requires confirm=true.', 'tutor' ),
 			array(
 				'type'       => 'object',
-				'required'   => array( 'attempt_id', 'confirm' ),
+				'required'   => array( 'attempt_id' ),
 				'properties' => array(
 					'attempt_id' => array(
 						'type'    => 'integer',
 						'minimum' => 1,
-					),
-					'confirm'    => array(
-						'type'    => 'boolean',
-						'default' => false,
 					),
 				),
 			),

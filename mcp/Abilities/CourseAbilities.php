@@ -215,15 +215,11 @@ class CourseAbilities {
 			__( 'Move a course to trash. Requires confirm=true. Does NOT permanently delete.', 'tutor' ),
 			array(
 				'type'       => 'object',
-				'required'   => array( 'course_id', 'confirm' ),
+				'required'   => array( 'course_id' ),
 				'properties' => array(
 					'course_id' => array(
 						'type'    => 'integer',
 						'minimum' => 1,
-					),
-					'confirm'   => array(
-						'type'    => 'boolean',
-						'default' => false,
 					),
 				),
 			),
