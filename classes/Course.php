@@ -2143,7 +2143,7 @@ class Course extends Tutor_Base {
 		if ( ! $attached && ! tutor_utils()->is_addon_enabled( 'tutor-multi-instructors' ) ) {
 			CourseModel::update_course_content_author( $post_ID, (int) $author_id );
 			// Remove all existing instructors from the course and add the new one.
-			delete_metadata( 'user', 0, UserMeta::key( '_tutor_instructor_course_id' ), $post_ID, true );
+			delete_metadata( 'user', 0, '_tutor_instructor_course_id', $post_ID, true );
 			add_user_meta( $author_id, '_tutor_instructor_course_id', $post_ID );
 		}
 
