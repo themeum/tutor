@@ -172,12 +172,7 @@ class Registrar {
 	 * @return bool
 	 */
 	public static function is_read_only(): bool {
-		$stored = get_option( self::OPTION_READ_ONLY, null );
-		if ( null === $stored ) {
-			return true;
-		}
-
-		return (bool) $stored;
+		return (bool) get_option( self::OPTION_READ_ONLY, true );
 	}
 
 	/**
@@ -238,16 +233,7 @@ class Registrar {
 			$tools = $catalog_tools;
 		}
 
-		$normalized = array();
-		foreach ( $tools as $tool_id ) {
-			$tool_id = sanitize_text_field( (string) $tool_id );
-			if ( '' === $tool_id ) {
-				continue;
-			}
-			$normalized[] = $tool_id;
-		}
-
-		return array_values( array_unique( $normalized ) );
+		return self::normalize_ability_ids( $tools );
 	}
 
 	/**
@@ -263,13 +249,25 @@ class Registrar {
 			$resources = self::RESOURCES;
 		}
 
+		return self::normalize_ability_ids( $resources );
+	}
+
+	/**
+	 * Sanitize, drop empty, and unique a list of ability IDs.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param array $ids Raw ability IDs.
+	 * @return string[]
+	 */
+	private static function normalize_ability_ids( array $ids ): array {
 		$normalized = array();
-		foreach ( $resources as $resource_id ) {
-			$resource_id = sanitize_text_field( (string) $resource_id );
-			if ( '' === $resource_id ) {
+		foreach ( $ids as $id ) {
+			$id = sanitize_text_field( (string) $id );
+			if ( '' === $id ) {
 				continue;
 			}
-			$normalized[] = $resource_id;
+			$normalized[] = $id;
 		}
 
 		return array_values( array_unique( $normalized ) );
