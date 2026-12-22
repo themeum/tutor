@@ -702,12 +702,12 @@ class Registrar {
 			),
 			array(
 				'id'        => 'students',
-				'name'      => __( 'Students & Enrollment', 'tutor' ),
+				'name'      => __( 'Students', 'tutor' ),
 				'abilities' => array(
 					array(
 						'id'    => 'student_enrollment',
 						'name'  => __( 'Students', 'tutor' ),
-						'desc'  => __( 'List students, view profiles, and unenroll from courses.', 'tutor' ),
+						'desc'  => __( 'List students, view profiles, and remove students from courses.', 'tutor' ),
 						'tools' => array(
 							$t( 'tutor-mcp/list-students' ),
 							$t( 'tutor-mcp/get-student' ),

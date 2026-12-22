@@ -130,19 +130,66 @@ class MediaAbilities {
 					),
 				),
 			),
-			static function ( array $input ): bool {
-				if ( ! Permissions::can_manage_courses() || ! current_user_can( 'upload_files' ) ) {
-					return false;
-				}
-				$post_id = absint( $input['post_id'] ?? 0 );
-				if ( $post_id && ! User::is_admin() && ! current_user_can( 'edit_post', $post_id ) ) {
-					return false;
-				}
-				return true;
-			},
+			array( $this, 'can_import_media' ),
 			array( $this, 'import_media' ),
 			AbilityFactory::WRITE_HINTS
 		);
+	}
+
+	/**
+	 * Permission callback for importing media.
+	 *
+	 * Instructors may import into their library. When `post_id` is set, the
+	 * parent must resolve to a course the current user can edit.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param array $input Tool input.
+	 * @return bool
+	 */
+	public function can_import_media( array $input ): bool {
+		if ( ! Permissions::can_manage_courses() || ! current_user_can( 'upload_files' ) ) {
+			return false;
+		}
+
+		$post_id = absint( $input['post_id'] ?? 0 );
+		if ( ! $post_id ) {
+			return true;
+		}
+
+		return Permissions::can_edit_course( $this->course_id_from_parent_post( $post_id ) );
+	}
+
+	/**
+	 * Resolve a Tutor course ID from a course or content post ID.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param int $post_id Course or content post ID.
+	 * @return int Course ID, or 0 when the post is not course content.
+	 */
+	private function course_id_from_parent_post( int $post_id ): int {
+		$post_type = get_post_type( $post_id );
+		if ( ! $post_type ) {
+			return 0;
+		}
+
+		if ( tutor()->course_post_type === $post_type ) {
+			return $post_id;
+		}
+
+		$content_types = array(
+			tutor()->lesson_post_type,
+			tutor()->quiz_post_type,
+			tutor()->topics_post_type,
+			tutor()->assignment_post_type,
+		);
+
+		if ( ! in_array( $post_type, $content_types, true ) ) {
+			return 0;
+		}
+
+		return (int) tutor_utils()->get_course_id_by_content( $post_id );
 	}
 
 	/**
