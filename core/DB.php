@@ -64,7 +64,7 @@ class DB {
 	/**
 	 * Whether the primary FROM source is a derived table subquery.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @var bool
 	 */
@@ -208,7 +208,7 @@ class DB {
 	/**
 	 * Supported comparison operators for column-to-column and scalar comparisons.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @var string[]
 	 */
@@ -268,7 +268,7 @@ class DB {
 	 * compiled eagerly when passed.
 	 *
 	 * @since 4.2.0
-	 * @since 4.3.0 Added subquery and alias support.
+	 * @since 4.2.5 Added subquery and alias support.
 	 *
 	 * @param string|Closure|self $table Table name or subquery.
 	 * @param string|null         $alias Optional table alias.
@@ -287,7 +287,7 @@ class DB {
 	 * Alias for setting the table on an existing instance, commonly used
 	 * inside subquery closures: function( $q ) { $q->from('orders'); }
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param string|Closure|self $table Table name or subquery.
 	 * @param string|null         $alias Optional table alias.
@@ -331,7 +331,7 @@ class DB {
 	/**
 	 * Set a derived table subquery as the FROM source.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param Closure|self $subquery Subquery closure or DB instance.
 	 * @param string       $alias    Alias for the derived table.
@@ -401,7 +401,7 @@ class DB {
 	/**
 	 * Internal helper to validate and append a single SELECT column or alias.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param string $column Column name or aliased expression.
 	 *
@@ -442,7 +442,7 @@ class DB {
 	/**
 	 * Add a subquery expression to the SELECT columns.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param Closure|self $subquery Subquery closure or DB instance.
 	 * @param string       $alias    Column alias.
@@ -559,7 +559,7 @@ class DB {
 	 *
 	 * Supports standard 4-argument syntax or a closure for multiple ON conditions.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param Closure|self   $subquery Subquery closure or DB instance.
 	 * @param string         $alias    Alias for the subquery table.
@@ -581,7 +581,7 @@ class DB {
 	 *
 	 * Supports standard 4-argument syntax or a closure for multiple ON conditions.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param Closure|self   $subquery Subquery closure or DB instance.
 	 * @param string         $alias    Alias for the subquery table.
@@ -600,7 +600,7 @@ class DB {
 	 *
 	 * Supports standard 4-argument syntax or a closure for multiple ON conditions.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param Closure|self   $subquery Subquery closure or DB instance.
 	 * @param string         $alias    Alias for the subquery table.
@@ -617,7 +617,7 @@ class DB {
 	/**
 	 * Add a CROSS JOIN subquery clause.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param Closure|self $subquery Subquery closure or DB instance.
 	 * @param string       $alias    Alias for the subquery table.
@@ -818,7 +818,7 @@ class DB {
 	/**
 	 * Internal method to add a JOIN subquery clause.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param string         $type     Join type (INNER, LEFT, RIGHT, CROSS).
 	 * @param Closure|self   $subquery Subquery closure or DB instance.
@@ -896,7 +896,7 @@ class DB {
 	 * Useful for correlated subqueries where an inner subquery column is compared
 	 * to an outer table column: where_column('o.user_id', '=', 'u.id').
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param string      $first              First column name.
 	 * @param string      $operator_or_second Operator (if 3 args) or second column (if 2 args).
@@ -911,7 +911,7 @@ class DB {
 	/**
 	 * Add an OR WHERE condition comparing two columns.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param string      $first              First column name.
 	 * @param string      $operator_or_second Operator (if 3 args) or second column (if 2 args).
@@ -927,7 +927,7 @@ class DB {
 	 * Add a WHERE IN condition or subquery.
 	 *
 	 * @since 4.2.0
-	 * @since 4.3.0 Added subquery support.
+	 * @since 4.2.5 Added subquery support.
 	 *
 	 * @param string             $column Column name.
 	 * @param array|Closure|self $values Array of values, Closure, or DB subquery.
@@ -1041,7 +1041,7 @@ class DB {
 	/**
 	 * Internal helper to add an IS NULL / IS NOT NULL condition.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param string $column  Column name.
 	 * @param string $null_op 'IS NULL' or 'IS NOT NULL'.
@@ -1067,7 +1067,7 @@ class DB {
 	/**
 	 * Add a WHERE EXISTS subquery condition.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param Closure|self $subquery Subquery closure or DB instance.
 	 *
@@ -1080,7 +1080,7 @@ class DB {
 	/**
 	 * Add an OR WHERE EXISTS subquery condition.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param Closure|self $subquery Subquery closure or DB instance.
 	 *
@@ -1093,7 +1093,7 @@ class DB {
 	/**
 	 * Add a WHERE NOT EXISTS subquery condition.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param Closure|self $subquery Subquery closure or DB instance.
 	 *
@@ -1106,7 +1106,7 @@ class DB {
 	/**
 	 * Add an OR WHERE NOT EXISTS subquery condition.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param Closure|self $subquery Subquery closure or DB instance.
 	 *
@@ -1515,7 +1515,7 @@ class DB {
 	/**
 	 * Get the sum of a column's values matching the query.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param string $column Column name to sum.
 	 *
@@ -1534,7 +1534,7 @@ class DB {
 	/**
 	 * Get the minimum value of a column matching the query.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param string $column Column name.
 	 *
@@ -1551,7 +1551,7 @@ class DB {
 	/**
 	 * Get the maximum value of a column matching the query.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param string $column Column name.
 	 *
@@ -1568,7 +1568,7 @@ class DB {
 	/**
 	 * Get the average value of a column matching the query.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param string $column Column name.
 	 *
@@ -1587,7 +1587,7 @@ class DB {
 	/**
 	 * Execute an aggregate SQL function (COUNT, SUM, MIN, MAX, AVG).
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param string $function SQL aggregate function name.
 	 * @param string $column   Column name (or '*' for COUNT).
@@ -1956,7 +1956,7 @@ class DB {
 	 * NULL values produce `SET column = NULL`.
 	 *
 	 * @since 4.2.0
-	 * @since 4.3.0 Added $allow_all parameter.
+	 * @since 4.2.5 Added $allow_all parameter.
 	 *
 	 * @param array $data      Assoc array of column => value pairs to update.
 	 * @param bool  $allow_all Explicit opt-in to update all rows when no WHERE conditions are set.
@@ -2026,7 +2026,7 @@ class DB {
 	 * Delete rows matching the accumulated WHERE conditions.
 	 *
 	 * @since 4.2.0
-	 * @since 4.3.0 Added $allow_all parameter.
+	 * @since 4.2.5 Added $allow_all parameter.
 	 *
 	 * @param bool $allow_all Explicit opt-in to delete all rows when no WHERE conditions are set.
 	 *
@@ -2106,7 +2106,7 @@ class DB {
 	 *
 	 * Supports both associative column-value pairs and numeric array triples/tuples.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param array  $conditions Array of conditions.
 	 * @param string $boolean    Boolean connector (AND or OR).
@@ -2185,7 +2185,7 @@ class DB {
 	/**
 	 * Internal dispatcher for where() and or_where().
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param mixed  $column            Column name, array of conditions, Closure, or LHS subquery.
 	 * @param mixed  $operator_or_value Operator or value.
@@ -2244,7 +2244,7 @@ class DB {
 	/**
 	 * Internal method to add a WHERE condition with a subquery on the left-hand side.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param Closure|self $subquery          Subquery closure or DB instance.
 	 * @param mixed        $operator_or_value Operator or value.
@@ -2289,7 +2289,7 @@ class DB {
 	/**
 	 * Shared helper to format and append a WHERE condition for a validated LHS expression.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param string $lhs              Validated column or parenthesized subquery.
 	 * @param mixed  $operator_or_value Operator or value.
@@ -2411,7 +2411,7 @@ class DB {
 	/**
 	 * Internal method to add WHERE EXISTS / NOT EXISTS condition.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param Closure|self $subquery Subquery closure or DB instance.
 	 * @param string       $type     EXISTS or NOT EXISTS.
@@ -2434,7 +2434,7 @@ class DB {
 	/**
 	 * Internal method to add a WHERE condition comparing two columns.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param string      $first              First column name.
 	 * @param string      $operator_or_second Operator or second column if 2 args.
@@ -2558,7 +2558,7 @@ class DB {
 	/**
 	 * Prepare a raw SQL expression with optional bindings.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param string $expression Raw SQL expression.
 	 * @param array  $bindings   Optional values to bind.
@@ -2846,7 +2846,7 @@ class DB {
 	 * WordPress allows table prefixes starting with digits (`wpdb::set_prefix()`
 	 * permits `[a-z0-9_]`), so table name validation must accept leading digits.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param string $table_name Table name to validate.
 	 *
@@ -2872,7 +2872,7 @@ class DB {
 	/**
 	 * Check whether a comparison operator is valid for column-to-column comparisons.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param string $operator SQL operator.
 	 *
@@ -2913,7 +2913,7 @@ class DB {
 	 * Keeps wpdb placeholder escapes intact via build_select_query() so
 	 * outer prepare() calls or wpdb->query() cannot misinterpret '%' in values.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param mixed $query       Closure or DB instance.
 	 * @param bool  $allow_limit Whether LIMIT is allowed inside this subquery.
@@ -3012,7 +3012,7 @@ class DB {
 	 * Supports both single-site and multisite installations.
 	 *
 	 * @since 4.2.0
-	 * @since 4.3.0 Added multisite base prefix support.
+	 * @since 4.2.5 Added multisite base prefix support.
 	 *
 	 * @param string $table Table name.
 	 *

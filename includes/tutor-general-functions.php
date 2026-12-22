@@ -129,7 +129,7 @@ if ( ! function_exists( 'tutor_esc_attr_no_shortcodes' ) ) {
 	/**
 	 * Escape an HTML attribute value and prevent later shortcode parsing.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param string $text Attribute value.
 	 * @return string

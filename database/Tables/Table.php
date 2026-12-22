@@ -8,7 +8,7 @@
  * @package Tutor\Core
  * @author Themeum <support@themeum.com>
  * @link https://themeum.com
- * @since 4.3.0
+ * @since 4.2.5
  */
 
 namespace Tutor\Database\Tables;
@@ -20,14 +20,14 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Abstract Class Table
  *
- * @since 4.3.0
+ * @since 4.2.5
  */
 abstract class Table {
 
 	/**
 	 * Base table name without prefix (e.g. 'tutor_orders').
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @var string
 	 */
@@ -36,7 +36,7 @@ abstract class Table {
 	/**
 	 * Get the un-prefixed base table name (e.g. 'tutor_orders').
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @return string
 	 */
@@ -48,7 +48,7 @@ abstract class Table {
 	 * Get the prefixed table name for the active blog context.
 	 * Resolves global tables to base_prefix and subsite tables to blog prefix.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @return string
 	 */
@@ -65,7 +65,7 @@ abstract class Table {
 	/**
 	 * Get the database charset collate.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @return string
 	 */
@@ -77,7 +77,7 @@ abstract class Table {
 	/**
 	 * Get CREATE TABLE SQL DDL schema.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param bool $include_constraints Whether to include foreign key constraints.
 	 * @return string
@@ -87,7 +87,7 @@ abstract class Table {
 	/**
 	 * Helper to generate a unique foreign key constraint name per blog prefix (<= 64 chars).
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param string $name Constraint base name.
 	 * @return string
@@ -101,7 +101,7 @@ abstract class Table {
 	/**
 	 * Create or update this table using dbDelta.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param bool $include_constraints Whether to include foreign key constraints.
 	 * @return void
@@ -121,7 +121,7 @@ abstract class Table {
 	/**
 	 * Drop this table if it exists.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @return void
 	 */
@@ -135,7 +135,7 @@ abstract class Table {
 	/**
 	 * Check if this table exists in the database.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @return bool
 	 */
