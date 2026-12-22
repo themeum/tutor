@@ -88,6 +88,7 @@ function copy() {
         '!docs/**',
         '!svgo.config.ts',
         '!scripts/**',
+        '!stylelint.config.ts',
       ],
       {
         allowEmpty: true,
