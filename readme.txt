@@ -338,7 +338,7 @@ Tutor LMS allows you to offer certificates to your students upon course completi
 
 == Changelog ==
 
-= 4.2.5 - 21 Dec, 2026
+= 4.2.5 - 22 Dec, 2026
 
 Improvement: Added Vimeo Player URL support in Course Builder.
 Improvement: Enhanced checkout data validation.
