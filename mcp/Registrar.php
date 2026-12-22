@@ -59,74 +59,24 @@ class Registrar {
 	);
 
 	/**
-	 * Health abilities.
+	 * Core ability registrar classes, in registration order.
 	 *
-	 * @var HealthAbility
-	 */
-	private HealthAbility $health;
-
-	/**
-	 * Course abilities.
+	 * @since 4.3.0
 	 *
-	 * @var CourseAbilities
+	 * @var array<class-string>
 	 */
-	private CourseAbilities $courses;
-
-	/**
-	 * Curriculum abilities.
-	 *
-	 * @var CurriculumAbilities
-	 */
-	private CurriculumAbilities $curriculum;
-
-	/**
-	 * Quiz attempt abilities.
-	 *
-	 * @var QuizAttemptAbilities
-	 */
-	private QuizAttemptAbilities $quiz_attempts;
-
-	/**
-	 * Student abilities.
-	 *
-	 * @var StudentAbilities
-	 */
-	private StudentAbilities $students;
-
-	/**
-	 * Finance abilities.
-	 *
-	 * @var FinanceAbilities
-	 */
-	private FinanceAbilities $finance;
-
-	/**
-	 * Engagement abilities.
-	 *
-	 * @var EngagementAbilities
-	 */
-	private EngagementAbilities $engagement;
-
-	/**
-	 * Commerce abilities.
-	 *
-	 * @var CommerceAbilities
-	 */
-	private CommerceAbilities $commerce;
-
-	/**
-	 * Media abilities.
-	 *
-	 * @var MediaAbilities
-	 */
-	private MediaAbilities $media;
-
-	/**
-	 * Schema resources.
-	 *
-	 * @var SchemaResources
-	 */
-	private SchemaResources $schema;
+	const ABILITY_CLASSES = array(
+		HealthAbility::class,
+		CourseAbilities::class,
+		CurriculumAbilities::class,
+		QuizAttemptAbilities::class,
+		StudentAbilities::class,
+		FinanceAbilities::class,
+		EngagementAbilities::class,
+		CommerceAbilities::class,
+		MediaAbilities::class,
+		SchemaResources::class,
+	);
 
 	/**
 	 * Whether AbilityFactory::tool() has indexed core (+ Pro) tools this request.
@@ -136,24 +86,6 @@ class Registrar {
 	 * @var bool
 	 */
 	private static $tools_indexed = false;
-
-	/**
-	 * Constructor.
-	 *
-	 * @since 4.3.0
-	 */
-	public function __construct() {
-		$this->health        = new HealthAbility();
-		$this->courses       = new CourseAbilities();
-		$this->curriculum    = new CurriculumAbilities();
-		$this->quiz_attempts = new QuizAttemptAbilities();
-		$this->students      = new StudentAbilities();
-		$this->finance       = new FinanceAbilities();
-		$this->engagement    = new EngagementAbilities();
-		$this->commerce      = new CommerceAbilities();
-		$this->media         = new MediaAbilities();
-		$this->schema        = new SchemaResources();
-	}
 
 	/**
 	 * Wire hooks.
@@ -433,16 +365,9 @@ class Registrar {
 	 * @return void
 	 */
 	private function register_all_tools(): void {
-		$this->health->register();
-		$this->courses->register();
-		$this->curriculum->register();
-		$this->quiz_attempts->register();
-		$this->students->register();
-		$this->finance->register();
-		$this->engagement->register();
-		$this->commerce->register();
-		$this->media->register();
-		$this->schema->register();
+		foreach ( self::ABILITY_CLASSES as $class ) {
+			( new $class() )->register();
+		}
 
 		/**
 		 * Register additional MCP abilities (e.g. Tutor Pro tools).
