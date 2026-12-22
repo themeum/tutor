@@ -86,11 +86,7 @@ class MediaAbilities {
 						'type'        => 'string',
 						'description' => 'Optional image alt text.',
 					),
-					'post_id'  => array(
-						'type'        => 'integer',
-						'minimum'     => 1,
-						'description' => 'Optional parent post/course ID to attach the media to.',
-					),
+					'post_id'  => AbilityFactory::id_schema( 'Optional parent post/course ID to attach the media to.' ),
 				),
 			),
 			array( $this, 'can_import_media' ),

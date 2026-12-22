@@ -43,10 +43,7 @@ class StudentAbilities {
 				'type'       => 'object',
 				'properties' => array_merge(
 					array(
-						'course_id' => array(
-							'type'    => 'integer',
-							'minimum' => 1,
-						),
+						'course_id' => AbilityFactory::id_schema(),
 						'search'    => array( 'type' => 'string' ),
 					),
 					Pagination::schema_properties()
@@ -65,10 +62,7 @@ class StudentAbilities {
 				'type'       => 'object',
 				'required'   => array( 'student_id' ),
 				'properties' => array(
-					'student_id' => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
+					'student_id' => AbilityFactory::id_schema(),
 				),
 			),
 			Permissions::course_list(),
@@ -84,14 +78,8 @@ class StudentAbilities {
 				'type'       => 'object',
 				'required'   => array( 'course_id', 'student_id' ),
 				'properties' => array(
-					'course_id'  => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
-					'student_id' => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
+					'course_id'  => AbilityFactory::id_schema(),
+					'student_id' => AbilityFactory::id_schema(),
 				),
 			),
 			Permissions::course_editor(),
@@ -107,14 +95,8 @@ class StudentAbilities {
 				'type'       => 'object',
 				'required'   => array( 'course_id', 'student_id' ),
 				'properties' => array(
-					'course_id'  => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
-					'student_id' => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
+					'course_id'  => AbilityFactory::id_schema(),
+					'student_id' => AbilityFactory::id_schema(),
 				),
 			),
 			Permissions::admin(),

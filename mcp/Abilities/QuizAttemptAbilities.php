@@ -42,14 +42,8 @@ class QuizAttemptAbilities {
 				'type'       => 'object',
 				'properties' => array_merge(
 					array(
-						'course_id' => array(
-							'type'    => 'integer',
-							'minimum' => 1,
-						),
-						'quiz_id'   => array(
-							'type'    => 'integer',
-							'minimum' => 1,
-						),
+						'course_id' => AbilityFactory::id_schema(),
+						'quiz_id'   => AbilityFactory::id_schema(),
 					),
 					Pagination::schema_properties()
 				),
@@ -81,10 +75,7 @@ class QuizAttemptAbilities {
 				'type'       => 'object',
 				'required'   => array( 'attempt_id' ),
 				'properties' => array(
-					'attempt_id' => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
+					'attempt_id' => AbilityFactory::id_schema(),
 				),
 			),
 			static function ( array $input ): bool {
@@ -103,10 +94,7 @@ class QuizAttemptAbilities {
 				'type'       => 'object',
 				'required'   => array( 'attempt_id', 'review_statuses' ),
 				'properties' => array(
-					'attempt_id'        => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
+					'attempt_id'        => AbilityFactory::id_schema(),
 					'review_statuses'   => array(
 						'type'        => 'object',
 						'description' => 'Object keyed by question_id with values "correct" or "incorrect". Works for all question types, including auto-graded ones.',
@@ -142,10 +130,7 @@ class QuizAttemptAbilities {
 				'type'       => 'object',
 				'required'   => array( 'attempt_id' ),
 				'properties' => array(
-					'attempt_id' => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
+					'attempt_id' => AbilityFactory::id_schema(),
 				),
 			),
 			static function ( array $input ): bool {

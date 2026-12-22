@@ -41,10 +41,7 @@ class FinanceAbilities {
 			array(
 				'type'       => 'object',
 				'properties' => array(
-					'user_id' => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
+					'user_id' => AbilityFactory::id_schema(),
 				),
 			),
 			Permissions::course_list(),
@@ -60,10 +57,7 @@ class FinanceAbilities {
 				'type'       => 'object',
 				'properties' => array_merge(
 					array(
-						'user_id' => array(
-							'type'    => 'integer',
-							'minimum' => 1,
-						),
+						'user_id' => AbilityFactory::id_schema(),
 						'status'  => array(
 							'type' => 'string',
 							'enum' => array( 'pending', 'approved', 'rejected' ),

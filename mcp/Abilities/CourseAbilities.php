@@ -45,10 +45,7 @@ class CourseAbilities {
 				'type'       => 'object',
 				'required'   => array( 'course_id' ),
 				'properties' => array(
-					'course_id' => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
+					'course_id' => AbilityFactory::id_schema(),
 				),
 			),
 			Permissions::course_editor(),
@@ -70,10 +67,7 @@ class CourseAbilities {
 							'enum' => array( 'publish', 'draft', 'pending', 'private', 'trash', 'any' ),
 						),
 						'search'     => array( 'type' => 'string' ),
-						'author'     => array(
-							'type'    => 'integer',
-							'minimum' => 1,
-						),
+						'author'     => AbilityFactory::id_schema(),
 						'order'      => array(
 							'type' => 'string',
 							'enum' => array( 'ASC', 'DESC', 'asc', 'desc' ),
@@ -106,10 +100,7 @@ class CourseAbilities {
 				'type'       => 'object',
 				'required'   => array( 'course_id' ),
 				'properties' => array(
-					'course_id' => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
+					'course_id' => AbilityFactory::id_schema(),
 				),
 			),
 			Permissions::course_editor(),
@@ -144,10 +135,7 @@ class CourseAbilities {
 				'type'       => 'object',
 				'required'   => array( 'course_id' ),
 				'properties' => array(
-					'course_id'         => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
+					'course_id'         => AbilityFactory::id_schema(),
 					'title'             => array( 'type' => 'string' ),
 					'content'           => array( 'type' => 'string' ),
 					'excerpt'           => array( 'type' => 'string' ),
@@ -179,10 +167,7 @@ class CourseAbilities {
 				'type'       => 'object',
 				'required'   => array( 'course_id', 'status' ),
 				'properties' => array(
-					'course_id' => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
+					'course_id' => AbilityFactory::id_schema(),
 					'status'    => array(
 						'type' => 'string',
 						'enum' => array(
@@ -217,10 +202,7 @@ class CourseAbilities {
 				'type'       => 'object',
 				'required'   => array( 'course_id' ),
 				'properties' => array(
-					'course_id' => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
+					'course_id' => AbilityFactory::id_schema(),
 				),
 			),
 			static function ( array $input ): bool {

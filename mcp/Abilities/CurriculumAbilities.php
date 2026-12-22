@@ -88,10 +88,7 @@ class CurriculumAbilities {
 				'type'       => 'object',
 				'required'   => array( 'course_id', 'title' ),
 				'properties' => array(
-					'course_id' => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
+					'course_id' => AbilityFactory::id_schema(),
 					'title'     => array( 'type' => 'string' ),
 					'summary'   => array( 'type' => 'string' ),
 				),
@@ -110,10 +107,7 @@ class CurriculumAbilities {
 				'type'       => 'object',
 				'required'   => array( 'topic_id' ),
 				'properties' => array(
-					'topic_id' => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
+					'topic_id' => AbilityFactory::id_schema(),
 					'title'    => array( 'type' => 'string' ),
 					'summary'  => array( 'type' => 'string' ),
 				),
@@ -132,10 +126,7 @@ class CurriculumAbilities {
 				'type'       => 'object',
 				'required'   => array( 'lesson_id' ),
 				'properties' => array(
-					'lesson_id' => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
+					'lesson_id' => AbilityFactory::id_schema(),
 				),
 			),
 			Permissions::content_editor( 'lesson', 'lesson_id' ),
@@ -151,10 +142,7 @@ class CurriculumAbilities {
 				'type'       => 'object',
 				'required'   => array( 'topic_id', 'title' ),
 				'properties' => array(
-					'topic_id' => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
+					'topic_id' => AbilityFactory::id_schema(),
 					'title'    => array( 'type' => 'string' ),
 					'content'  => array( 'type' => 'string' ),
 				),
@@ -173,14 +161,8 @@ class CurriculumAbilities {
 				'type'       => 'object',
 				'required'   => array( 'lesson_id' ),
 				'properties' => array(
-					'lesson_id' => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
-					'topic_id'  => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
+					'lesson_id' => AbilityFactory::id_schema(),
+					'topic_id'  => AbilityFactory::id_schema(),
 					'title'     => array( 'type' => 'string' ),
 					'content'   => array( 'type' => 'string' ),
 				),
@@ -199,10 +181,7 @@ class CurriculumAbilities {
 				'type'       => 'object',
 				'required'   => array( 'quiz_id' ),
 				'properties' => array(
-					'quiz_id' => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
+					'quiz_id' => AbilityFactory::id_schema(),
 				),
 			),
 			Permissions::content_editor( 'quiz', 'quiz_id' ),
@@ -218,10 +197,7 @@ class CurriculumAbilities {
 				'type'       => 'object',
 				'required'   => array( 'topic_id', 'title' ),
 				'properties' => array(
-					'topic_id'    => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
+					'topic_id'    => AbilityFactory::id_schema(),
 					'title'       => array( 'type' => 'string' ),
 					'content'     => array( 'type' => 'string' ),
 					'quiz_option' => array( 'type' => 'object' ),
@@ -242,14 +218,8 @@ class CurriculumAbilities {
 				'type'       => 'object',
 				'required'   => array( 'quiz_id' ),
 				'properties' => array(
-					'quiz_id'     => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
-					'topic_id'    => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
+					'quiz_id'     => AbilityFactory::id_schema(),
+					'topic_id'    => AbilityFactory::id_schema(),
 					'title'       => array( 'type' => 'string' ),
 					'content'     => array( 'type' => 'string' ),
 					'quiz_option' => array( 'type' => 'object' ),
@@ -270,20 +240,14 @@ class CurriculumAbilities {
 				'type'       => 'object',
 				'required'   => array( 'lesson_id', 'source' ),
 				'properties' => array(
-					'lesson_id'           => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
+					'lesson_id'           => AbilityFactory::id_schema(),
 					'source'              => array(
 						'type' => 'string',
 						'enum' => array( 'youtube', 'vimeo', 'html5', 'external_url', 'embedded', 'shortcode' ),
 					),
 					'source_youtube'      => array( 'type' => 'string' ),
 					'source_vimeo'        => array( 'type' => 'string' ),
-					'source_html5'        => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
+					'source_html5'        => AbilityFactory::id_schema(),
 					'source_external_url' => array( 'type' => 'string' ),
 					'source_embedded'     => array( 'type' => 'string' ),
 					'source_shortcode'    => array( 'type' => 'string' ),
@@ -303,10 +267,7 @@ class CurriculumAbilities {
 				'type'       => 'object',
 				'required'   => array( 'topic_id' ),
 				'properties' => array(
-					'topic_id' => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
+					'topic_id' => AbilityFactory::id_schema(),
 				),
 			),
 			Permissions::content_editor( 'topic', 'topic_id' ),
@@ -327,10 +288,7 @@ class CurriculumAbilities {
 				'type'       => 'object',
 				'required'   => array( 'lesson_id' ),
 				'properties' => array(
-					'lesson_id' => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
+					'lesson_id' => AbilityFactory::id_schema(),
 				),
 			),
 			Permissions::content_editor( 'lesson', 'lesson_id' ),
@@ -351,10 +309,7 @@ class CurriculumAbilities {
 				'type'       => 'object',
 				'required'   => array( 'course_id' ),
 				'properties' => array(
-					'course_id' => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
+					'course_id' => AbilityFactory::id_schema(),
 				),
 			),
 			Permissions::course_editor(),
@@ -370,10 +325,7 @@ class CurriculumAbilities {
 				'type'       => 'object',
 				'required'   => array( 'quiz_id', 'question_title', 'question_type' ),
 				'properties' => array(
-					'quiz_id'          => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
+					'quiz_id'          => AbilityFactory::id_schema(),
 					'question_title'   => array(
 						'type'      => 'string',
 						'minLength' => 1,
@@ -404,10 +356,7 @@ class CurriculumAbilities {
 				'type'       => 'object',
 				'required'   => array( 'question_id' ),
 				'properties' => array(
-					'question_id'      => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
+					'question_id'      => AbilityFactory::id_schema(),
 					'question_title'   => array( 'type' => 'string' ),
 					'question_type'    => array(
 						'type' => 'string',
@@ -434,10 +383,7 @@ class CurriculumAbilities {
 				'type'       => 'object',
 				'required'   => array( 'question_id' ),
 				'properties' => array(
-					'question_id' => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
+					'question_id' => AbilityFactory::id_schema(),
 				),
 			),
 			Permissions::quiz_question_editor(),
@@ -458,10 +404,7 @@ class CurriculumAbilities {
 				'type'       => 'object',
 				'required'   => array( 'quiz_id' ),
 				'properties' => array(
-					'quiz_id' => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
+					'quiz_id' => AbilityFactory::id_schema(),
 				),
 			),
 			Permissions::content_editor( 'quiz', 'quiz_id' ),

@@ -65,10 +65,7 @@ class CommerceAbilities {
 				'type'       => 'object',
 				'required'   => array( 'order_id' ),
 				'properties' => array(
-					'order_id' => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
+					'order_id' => AbilityFactory::id_schema(),
 				),
 			),
 			Permissions::admin(),
@@ -84,10 +81,7 @@ class CommerceAbilities {
 				'type'       => 'object',
 				'required'   => array( 'order_id' ),
 				'properties' => array(
-					'order_id' => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
+					'order_id' => AbilityFactory::id_schema(),
 					'note'     => array( 'type' => 'string' ),
 				),
 			),
@@ -154,10 +148,7 @@ class CommerceAbilities {
 				'type'       => 'object',
 				'required'   => array( 'coupon_id' ),
 				'properties' => array(
-					'coupon_id'       => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
+					'coupon_id'       => AbilityFactory::id_schema(),
 					'coupon_title'    => array( 'type' => 'string' ),
 					'discount_type'   => array(
 						'type' => 'string',
@@ -185,10 +176,7 @@ class CommerceAbilities {
 				'type'       => 'object',
 				'required'   => array( 'course_id' ),
 				'properties' => array(
-					'course_id' => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
+					'course_id' => AbilityFactory::id_schema(),
 				),
 			),
 			Permissions::course_editor(),
@@ -204,10 +192,7 @@ class CommerceAbilities {
 				'type'       => 'object',
 				'required'   => array( 'course_id', 'price_type' ),
 				'properties' => array(
-					'course_id'     => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
+					'course_id'     => AbilityFactory::id_schema(),
 					'price_type'    => array(
 						'type' => 'string',
 						'enum' => array( Course::PRICE_TYPE_FREE, Course::PRICE_TYPE_PAID ),

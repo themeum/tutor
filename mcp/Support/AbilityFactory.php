@@ -398,6 +398,27 @@ class AbilityFactory {
 	}
 
 	/**
+	 * Shared integer ID input-schema fragment (minimum 1).
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param string $description Optional property description.
+	 * @return array{type: string, minimum: int, description?: string}
+	 */
+	public static function id_schema( string $description = '' ): array {
+		$schema = array(
+			'type'    => 'integer',
+			'minimum' => 1,
+		);
+
+		if ( '' !== $description ) {
+			$schema['description'] = $description;
+		}
+
+		return $schema;
+	}
+
+	/**
 	 * Ensure object-schema maps encode as JSON objects, not arrays.
 	 *
 	 * @since 4.3.0

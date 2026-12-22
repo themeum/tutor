@@ -43,10 +43,7 @@ class EngagementAbilities {
 				'type'       => 'object',
 				'properties' => array_merge(
 					array(
-						'course_id' => array(
-							'type'    => 'integer',
-							'minimum' => 1,
-						),
+						'course_id' => AbilityFactory::id_schema(),
 					),
 					Pagination::schema_properties()
 				),
@@ -64,10 +61,7 @@ class EngagementAbilities {
 				'type'       => 'object',
 				'required'   => array( 'announcement_id' ),
 				'properties' => array(
-					'announcement_id' => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
+					'announcement_id' => AbilityFactory::id_schema(),
 				),
 			),
 			static function ( array $input ): bool {
@@ -85,10 +79,7 @@ class EngagementAbilities {
 				'type'       => 'object',
 				'required'   => array( 'course_id', 'title', 'content' ),
 				'properties' => array(
-					'course_id'       => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
+					'course_id'       => AbilityFactory::id_schema(),
 					'title'           => array( 'type' => 'string' ),
 					'content'         => array( 'type' => 'string' ),
 					'notify_students' => array(
@@ -114,14 +105,8 @@ class EngagementAbilities {
 				'type'       => 'object',
 				'required'   => array( 'announcement_id' ),
 				'properties' => array(
-					'announcement_id' => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
-					'course_id'       => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
+					'announcement_id' => AbilityFactory::id_schema(),
+					'course_id'       => AbilityFactory::id_schema(),
 					'title'           => array( 'type' => 'string' ),
 					'content'         => array( 'type' => 'string' ),
 					'notify_students' => array(
@@ -154,10 +139,7 @@ class EngagementAbilities {
 				'type'       => 'object',
 				'required'   => array( 'announcement_id' ),
 				'properties' => array(
-					'announcement_id' => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
+					'announcement_id' => AbilityFactory::id_schema(),
 				),
 			),
 			static function ( array $input ): bool {
@@ -180,10 +162,7 @@ class EngagementAbilities {
 				'type'       => 'object',
 				'properties' => array_merge(
 					array(
-						'course_id' => array(
-							'type'    => 'integer',
-							'minimum' => 1,
-						),
+						'course_id' => AbilityFactory::id_schema(),
 					),
 					Pagination::schema_properties()
 				),
@@ -201,10 +180,7 @@ class EngagementAbilities {
 				'type'       => 'object',
 				'required'   => array( 'question_id', 'content' ),
 				'properties' => array(
-					'question_id' => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
+					'question_id' => AbilityFactory::id_schema(),
 					'content'     => array( 'type' => 'string' ),
 				),
 			),
@@ -226,10 +202,7 @@ class EngagementAbilities {
 				'type'       => 'object',
 				'required'   => array( 'question_id', 'action' ),
 				'properties' => array(
-					'question_id' => array(
-						'type'    => 'integer',
-						'minimum' => 1,
-					),
+					'question_id' => AbilityFactory::id_schema(),
 					'action'      => array(
 						'type' => 'string',
 						'enum' => array( 'read', 'important', 'archived' ),
@@ -255,10 +228,7 @@ class EngagementAbilities {
 				'required'   => array( 'course_id' ),
 				'properties' => array_merge(
 					array(
-						'course_id' => array(
-							'type'    => 'integer',
-							'minimum' => 1,
-						),
+						'course_id' => AbilityFactory::id_schema(),
 					),
 					Pagination::schema_properties()
 				),
