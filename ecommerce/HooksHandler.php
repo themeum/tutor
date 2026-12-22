@@ -464,7 +464,16 @@ class HooksHandler {
 					// Insert enrollment.
 					add_filter( 'tutor_enroll_data', fn( $enroll_data ) => array_merge( $enroll_data, array( 'post_status' => 'completed' ) ) );
 
-					$enrollment_id = EnrollmentModel::do_enroll( $object_id, $order_id, $student_id );
+				/**
+				 * A paid order must be fulfilled even when new enrollment is paused or the enrollment period has closed.
+				 *
+				 * @since 4.3.0
+				 */
+				$allow_enrollment = fn() => true;
+				add_filter( 'tutor_allow_course_enrollment', $allow_enrollment );
+				$enrollment_id    = EnrollmentModel::do_enroll( $object_id, $order_id, $student_id );
+				remove_filter( 'tutor_allow_course_enrollment', $allow_enrollment );
+
 				if ( $enrollment_id ) {
 					if ( $this->is_bundle_order( $order, $object_id ) && $this->order_model->is_single_order( $order ) ) {
 						BundleModel::enroll_to_bundle_courses( $object_id, $student_id );
