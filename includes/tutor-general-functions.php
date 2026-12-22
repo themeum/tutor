@@ -1112,19 +1112,12 @@ if ( ! function_exists( 'tutor_log' ) ) {
 	 * @return void
 	 */
 	function tutor_log() {
-		$arg_list = func_get_args();
-
-		foreach ( $arg_list as $data ) {
-			ob_start();
-
-			if ( $data instanceof Exception ) {
-				var_dump( $data->getMessage() );
-				var_dump( $data->getTraceAsString() );
-			} else {
-				var_dump( $data );
+		foreach ( func_get_args() as $data ) {
+			if ( $data instanceof Throwable ) {
+				$data = $data->getMessage() . "\n" . $data->getTraceAsString();
 			}
 
-			error_log( ob_get_clean() );
+			error_log( print_r( $data, true ) );
 		}
 	}
 }
