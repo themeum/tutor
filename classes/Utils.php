@@ -10259,6 +10259,7 @@ class Utils {
 	 * Upload base64 string image.
 	 *
 	 * @since 3.0.0
+	 * @since 4.3.0 Added GIF support and loaded image.php before generating attachment metadata.
 	 *
 	 * @param string $base64_image_str base64 image string.
 	 * @param string $filename          filename.
@@ -10276,6 +10277,7 @@ class Utils {
 			$allowed          = array(
 				IMAGETYPE_PNG  => 'png',
 				IMAGETYPE_JPEG => 'jpg',
+				IMAGETYPE_GIF  => 'gif',
 				IMAGETYPE_WEBP => 'webp',
 			);
 			$max_image_bytes  = 10 * MB_IN_BYTES;
@@ -10353,7 +10355,9 @@ class Utils {
 					'post_status'    => 'inherit',
 				);
 
-				$media_id    = wp_insert_attachment( $attachment, $uploaded['file'] );
+				$media_id = wp_insert_attachment( $attachment, $uploaded['file'] );
+				// wp_generate_attachment_metadata() is defined in wp-admin/includes/image.php.
+				require_once ABSPATH . 'wp-admin/includes/image.php';
 				$attach_data = wp_generate_attachment_metadata( $media_id, $uploaded['file'] );
 				wp_update_attachment_metadata( $media_id, $attach_data );
 			} else {

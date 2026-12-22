@@ -25,43 +25,6 @@ use TUTOR\User;
 class MediaAbilities {
 
 	/**
-	 * Allowed image MIME types (SVG intentionally excluded to prevent stored XSS).
-	 *
-	 * @since 4.3.0
-	 *
-	 * @var array<string, string>
-	 */
-	private const ALLOWED_MIMES = array(
-		'jpg|jpeg|jpe' => 'image/jpeg',
-		'png'          => 'image/png',
-		'gif'          => 'image/gif',
-		'webp'         => 'image/webp',
-	);
-
-	/**
-	 * Default extension per allowed MIME type.
-	 *
-	 * @since 4.3.0
-	 *
-	 * @var array<string, string>
-	 */
-	private const MIME_EXTENSIONS = array(
-		'image/jpeg' => 'jpg',
-		'image/png'  => 'png',
-		'image/gif'  => 'gif',
-		'image/webp' => 'webp',
-	);
-
-	/**
-	 * Maximum import size in bytes (5 MB).
-	 *
-	 * @since 4.3.0
-	 *
-	 * @var int
-	 */
-	private const MAX_BYTES = 5242880;
-
-	/**
 	 * Register media abilities.
 	 *
 	 * @since 4.3.0
@@ -278,70 +241,47 @@ class MediaAbilities {
 			);
 		}
 
-		$wp_max    = (int) wp_max_upload_size();
-		$max_bytes = $wp_max > 0 ? min( $wp_max, self::MAX_BYTES ) : self::MAX_BYTES;
-
-		$binary = '' !== $url
-			? $this->fetch_remote_image( $url, $max_bytes )
-			: $this->decode_base64_image( $base64, $filename, $max_bytes );
-
-		if ( is_wp_error( $binary ) ) {
-			return $binary;
-		}
-
-		$this->load_media_includes();
-
-		$tmp_file = wp_tempnam( '' !== $filename ? $filename : 'tutor-mcp-image' );
-		if ( ! $tmp_file ) {
+		if ( '' !== $base64 && '' === $filename ) {
 			return new \WP_Error(
-				'tutor_mcp_media_temp_failed',
-				__( 'Could not create temporary file for media import.', 'tutor' )
+				'tutor_mcp_media_missing_filename',
+				__( 'filename is required when importing base64 image data.', 'tutor' )
 			);
 		}
 
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
-		$written = file_put_contents( $tmp_file, $binary );
-		if ( false === $written ) {
-			wp_delete_file( $tmp_file );
+		if ( '' === $filename && '' !== $url ) {
+			$path     = (string) wp_parse_url( $url, PHP_URL_PATH );
+			$filename = sanitize_file_name( wp_basename( $path ) );
+		}
+
+		try {
+			$uploaded = tutor_utils()->upload_base64_image(
+				'' !== $url ? $url : $base64,
+				'' !== $filename ? $filename : null
+			);
+		} catch ( \Exception $e ) {
 			return new \WP_Error(
-				'tutor_mcp_media_write_failed',
-				__( 'Could not write image data to temporary file.', 'tutor' )
+				'tutor_mcp_media_import_failed',
+				$e->getMessage()
 			);
 		}
 
-		$real_mime = wp_get_image_mime( $tmp_file );
-		if ( ! $real_mime || ! isset( self::MIME_EXTENSIONS[ $real_mime ] ) ) {
-			wp_delete_file( $tmp_file );
+		$attachment_id = isset( $uploaded->id ) ? (int) $uploaded->id : 0;
+		if ( ! $attachment_id ) {
 			return new \WP_Error(
-				'tutor_mcp_media_invalid_type',
-				__( 'Unsupported image type. Allowed types: JPEG, PNG, GIF, WebP.', 'tutor' )
+				'tutor_mcp_media_import_failed',
+				__( 'Could not save the image to the media library.', 'tutor' )
 			);
 		}
 
-		$resolved_name = $this->resolve_filename( $filename, $url, $real_mime );
-		$checked       = wp_check_filetype_and_ext( $tmp_file, $resolved_name, self::ALLOWED_MIMES );
-		if ( empty( $checked['ext'] ) || empty( $checked['type'] ) ) {
-			wp_delete_file( $tmp_file );
-			return new \WP_Error(
-				'tutor_mcp_media_invalid_file',
-				__( 'File failed WordPress image validation.', 'tutor' )
-			);
-		}
-
-		$file_array = array(
-			'name'     => $resolved_name,
-			'tmp_name' => $tmp_file,
-		);
-
-		$post_data = array();
+		$update = array( 'ID' => $attachment_id );
 		if ( '' !== $title ) {
-			$post_data['post_title'] = $title;
+			$update['post_title'] = $title;
 		}
-
-		$attachment_id = media_handle_sideload( $file_array, $post_id, $title, $post_data );
-		if ( is_wp_error( $attachment_id ) ) {
-			wp_delete_file( $tmp_file );
-			return $attachment_id;
+		if ( $post_id ) {
+			$update['post_parent'] = $post_id;
+		}
+		if ( count( $update ) > 1 ) {
+			wp_update_post( $update );
 		}
 
 		if ( '' !== $alt_text ) {
@@ -349,169 +289,11 @@ class MediaAbilities {
 		}
 
 		return array(
-			'attachment_id' => (int) $attachment_id,
+			'attachment_id' => $attachment_id,
 			'url'           => (string) wp_get_attachment_url( $attachment_id ),
 			'title'         => (string) get_the_title( $attachment_id ),
 			'alt_text'      => (string) get_post_meta( $attachment_id, '_wp_attachment_image_alt', true ),
 			'mime_type'     => (string) get_post_mime_type( $attachment_id ),
 		);
-	}
-
-	/**
-	 * Fetch image bytes from a validated remote URL using wp_safe_remote_get.
-	 *
-	 * @since 4.3.0
-	 *
-	 * @param string $url       Remote image URL.
-	 * @param int    $max_bytes Maximum allowed byte length.
-	 * @return string|\WP_Error
-	 */
-	private function fetch_remote_image( string $url, int $max_bytes ) {
-		$validated = wp_http_validate_url( $url );
-		if ( ! $validated ) {
-			return new \WP_Error(
-				'tutor_mcp_media_invalid_url',
-				__( 'Invalid or disallowed image URL.', 'tutor' )
-			);
-		}
-
-		/*
-		 * `limit_response_size` stops the transfer once the limit is passed,
-		 * so an oversized remote file is never loaded into memory in full.
-		 * One byte over the ceiling is enough to fail the size check below.
-		 */
-		$response = wp_safe_remote_get(
-			$validated,
-			array(
-				'timeout'             => 20,
-				'redirection'         => 3,
-				'limit_response_size' => $max_bytes + 1,
-			)
-		);
-
-		if ( is_wp_error( $response ) ) {
-			return $response;
-		}
-
-		$status = (int) wp_remote_retrieve_response_code( $response );
-		if ( 200 !== $status ) {
-			return new \WP_Error(
-				'tutor_mcp_media_fetch_failed',
-				sprintf(
-					/* translators: %d: HTTP status code. */
-					__( 'Failed to download image (HTTP %d).', 'tutor' ),
-					$status
-				)
-			);
-		}
-
-		$body = (string) wp_remote_retrieve_body( $response );
-		if ( '' === $body ) {
-			return new \WP_Error(
-				'tutor_mcp_media_empty_body',
-				__( 'Downloaded image is empty.', 'tutor' )
-			);
-		}
-
-		if ( strlen( $body ) > $max_bytes ) {
-			return new \WP_Error(
-				'tutor_mcp_media_too_large',
-				sprintf(
-					/* translators: %s: Maximum allowed file size. */
-					__( 'Image exceeds maximum allowed size (%s).', 'tutor' ),
-					size_format( $max_bytes )
-				)
-			);
-		}
-
-		return $body;
-	}
-
-	/**
-	 * Decode a base64 image payload into raw bytes.
-	 *
-	 * @since 4.3.0
-	 *
-	 * @param string $base64    Base64 string (with or without data URI prefix).
-	 * @param string $filename  Sanitized filename.
-	 * @param int    $max_bytes Maximum allowed byte length.
-	 * @return string|\WP_Error
-	 */
-	private function decode_base64_image( string $base64, string $filename, int $max_bytes ) {
-		if ( '' === $filename ) {
-			return new \WP_Error(
-				'tutor_mcp_media_missing_filename',
-				__( 'filename is required when importing base64 image data.', 'tutor' )
-			);
-		}
-
-		if ( preg_match( '/^data:image\/[a-zA-Z0-9.+-]+;base64,(.*)$/s', $base64, $matches ) ) {
-			$base64 = $matches[1];
-		}
-
-		$base64 = preg_replace( '/\s+/', '', $base64 );
-		// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode
-		$binary = base64_decode( (string) $base64, true );
-
-		if ( false === $binary || '' === $binary ) {
-			return new \WP_Error(
-				'tutor_mcp_media_invalid_base64',
-				__( 'Invalid base64 image data.', 'tutor' )
-			);
-		}
-
-		if ( strlen( $binary ) > $max_bytes ) {
-			return new \WP_Error(
-				'tutor_mcp_media_too_large',
-				sprintf(
-					/* translators: %s: Maximum allowed file size. */
-					__( 'Image exceeds maximum allowed size (%s).', 'tutor' ),
-					size_format( $max_bytes )
-				)
-			);
-		}
-
-		return $binary;
-	}
-
-	/**
-	 * Resolve a safe filename with an extension matching the detected MIME type.
-	 *
-	 * @since 4.3.0
-	 *
-	 * @param string $filename  Optional user-supplied filename.
-	 * @param string $url       Optional source URL.
-	 * @param string $real_mime Verified image MIME type.
-	 * @return string
-	 */
-	private function resolve_filename( string $filename, string $url, string $real_mime ): string {
-		$ext = self::MIME_EXTENSIONS[ $real_mime ];
-
-		if ( '' === $filename && '' !== $url ) {
-			$path     = (string) wp_parse_url( $url, PHP_URL_PATH );
-			$filename = sanitize_file_name( wp_basename( $path ) );
-		}
-
-		$stem = '' !== $filename ? (string) pathinfo( $filename, PATHINFO_FILENAME ) : '';
-		if ( '' === $stem ) {
-			$stem = 'tutor-mcp-image-' . wp_generate_password( 8, false, false );
-		}
-
-		return sanitize_file_name( $stem . '.' . $ext );
-	}
-
-	/**
-	 * Load WordPress admin media helpers when running in REST/CLI context.
-	 *
-	 * @since 4.3.0
-	 *
-	 * @return void
-	 */
-	private function load_media_includes(): void {
-		if ( ! function_exists( 'media_handle_sideload' ) ) {
-			require_once ABSPATH . 'wp-admin/includes/file.php';
-			require_once ABSPATH . 'wp-admin/includes/media.php';
-			require_once ABSPATH . 'wp-admin/includes/image.php';
-		}
 	}
 }
