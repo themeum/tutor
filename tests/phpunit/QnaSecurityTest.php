@@ -3,7 +3,7 @@
  * Q&A read endpoint security tests.
  *
  * @package TutorTest
- * @since 4.3.0
+ * @since 4.2.5
  */
 
 namespace TutorTest;

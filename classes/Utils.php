@@ -5600,7 +5600,8 @@ class Utils {
 			return $this->is_tutor_frontend_dashboard( $subpage );
 		}
 
-		$has_shortcode = has_shortcode( get_the_content(), 'tutor_dashboard' );
+		$post          = get_post( get_the_ID() );
+		$has_shortcode = $post && has_shortcode( $post->post_content, 'tutor_dashboard' );
 		if ( $has_shortcode ) {
 			return true;
 		}

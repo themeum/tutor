@@ -474,7 +474,7 @@ class Course extends Tutor_Base {
 	/**
 	 * Check if course is eligible for single purchase.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param int $course_id course id.
 	 *
@@ -949,7 +949,7 @@ class Course extends Tutor_Base {
 	/**
 	 * Meta query for users who can author a course.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @return array
 	 */
@@ -2574,7 +2574,7 @@ class Course extends Tutor_Base {
 	 * a logged-in user (imports, cron) are left untouched.
 	 *
 	 * @since 2.0.0
-	 * @since 4.3.0 Applies to all course saves, not just Gutenberg.
+	 * @since 4.2.5 Applies to all course saves, not just Gutenberg.
 	 *
 	 * @param array $data Sanitized post data.
 	 * @param array $postarr Raw post data.
