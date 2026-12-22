@@ -201,20 +201,29 @@ class Announcements {
 	 * Check if the user can manage announcement
 	 *
 	 * @since 4.2.1
+	 * @since 4.3.0 Added optional $course_id to verify the announcement belongs to that course.
 	 *
-	 * @param int $post_id Announcement id.
-	 * @param int $user_id Optional user id, default is current user id.
+	 * @param int $post_id   Announcement id.
+	 * @param int $user_id   Optional user id, default is current user id.
+	 * @param int $course_id Optional course id. When provided, the announcement must belong to this course.
 	 *
 	 * @return bool
 	 */
-	public static function can_manage_announcement( int $post_id, int $user_id = 0 ): bool {
+	public static function can_manage_announcement( int $post_id, int $user_id = 0, int $course_id = 0 ): bool {
 		if ( ! $post_id ) {
 			return false;
 		}
 
 		$post = get_post( $post_id );
+		if ( ! $post || tutor()->announcement_post_type !== $post->post_type ) {
+			return false;
+		}
 
-		return $post && tutor()->announcement_post_type === $post->post_type && tutor_utils()->can_user_manage( 'announcement', $post_id, $user_id );
+		if ( $course_id && (int) $post->post_parent !== $course_id ) {
+			return false;
+		}
+
+		return tutor_utils()->can_user_manage( 'announcement', $post_id, $user_id );
 	}
 
 	/**
@@ -244,15 +253,13 @@ class Announcements {
 		$announcement_post = null;
 
 		if ( $announcement_id > 0 ) {
-			$announcement_post = get_post( $announcement_id );
-			if ( ! $announcement_post || tutor()->announcement_post_type !== $announcement_post->post_type || ! tutor_utils()->can_user_manage( 'announcement', $announcement_id, $user_id ) ) {
+			if ( ! self::can_manage_announcement( $announcement_id, $user_id, $course_id ) ) {
 				return new \WP_Error( 'forbidden', tutor_utils()->error_message() );
 			}
+
+			$announcement_post = get_post( $announcement_id );
 			if ( ! $course_id ) {
 				$course_id = (int) $announcement_post->post_parent;
-			}
-			if ( (int) $announcement_post->post_parent !== $course_id ) {
-				return new \WP_Error( 'forbidden', tutor_utils()->error_message() );
 			}
 		}
 
