@@ -16,6 +16,7 @@ use Tutor\Models\CourseModel;
 use Tutor\Mcp\Support\AbilityFactory;
 use Tutor\Mcp\Support\Pagination;
 use Tutor\Mcp\Support\Permissions;
+use Tutor\Mcp\Support\Resources;
 use Tutor\Mcp\Support\RestBridge;
 use TUTOR\Course;
 use TUTOR\REST_Course;
@@ -332,8 +333,9 @@ class CourseAbilities {
 	 */
 	public function get_course_contents( array $input ) {
 		$course_id = absint( $input['course_id'] ?? 0 );
-		if ( tutor()->course_post_type !== get_post_type( $course_id ) ) {
-			return new \WP_Error( 'tutor_mcp_not_found', __( 'Course not found.', 'tutor' ) );
+		$missing   = Resources::require_course( $course_id );
+		if ( is_wp_error( $missing ) ) {
+			return $missing;
 		}
 
 		$request = new \WP_REST_Request( 'GET' );
@@ -407,8 +409,9 @@ class CourseAbilities {
 	 */
 	public function update_course( array $input ) {
 		$course_id = absint( $input['course_id'] ?? 0 );
-		if ( tutor()->course_post_type !== get_post_type( $course_id ) ) {
-			return new \WP_Error( 'tutor_mcp_not_found', __( 'Course not found.', 'tutor' ) );
+		$missing   = Resources::require_course( $course_id );
+		if ( is_wp_error( $missing ) ) {
+			return $missing;
 		}
 		if ( 'trash' === get_post_status( $course_id ) ) {
 			return new \WP_Error( 'tutor_mcp_invalid', __( 'Cannot update a trashed course.', 'tutor' ) );
@@ -463,8 +466,9 @@ class CourseAbilities {
 		$course_id = absint( $input['course_id'] ?? 0 );
 		$status    = sanitize_text_field( (string) ( $input['status'] ?? '' ) );
 
-		if ( tutor()->course_post_type !== get_post_type( $course_id ) ) {
-			return new \WP_Error( 'tutor_mcp_not_found', __( 'Course not found.', 'tutor' ) );
+		$missing = Resources::require_course( $course_id );
+		if ( is_wp_error( $missing ) ) {
+			return $missing;
 		}
 
 		if ( in_array( $status, array( CourseModel::STATUS_PUBLISH, CourseModel::STATUS_PRIVATE ), true ) && empty( $input['confirm'] ) ) {
@@ -496,8 +500,9 @@ class CourseAbilities {
 	 */
 	public function trash_course( array $input ) {
 		$course_id = absint( $input['course_id'] ?? 0 );
-		if ( tutor()->course_post_type !== get_post_type( $course_id ) ) {
-			return new \WP_Error( 'tutor_mcp_not_found', __( 'Course not found.', 'tutor' ) );
+		$missing   = Resources::require_course( $course_id );
+		if ( is_wp_error( $missing ) ) {
+			return $missing;
 		}
 
 		$result = CourseModel::delete_course( $course_id, false );

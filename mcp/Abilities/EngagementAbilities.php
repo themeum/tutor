@@ -15,6 +15,7 @@ defined( 'ABSPATH' ) || exit;
 use Tutor\Mcp\Support\AbilityFactory;
 use Tutor\Mcp\Support\Pagination;
 use Tutor\Mcp\Support\Permissions;
+use Tutor\Mcp\Support\Resources;
 use TUTOR\Announcements;
 use TUTOR\Q_And_A;
 use TUTOR\User;
@@ -527,8 +528,9 @@ class EngagementAbilities {
 		$bounds    = Pagination::bounds( $input );
 		$course_id = absint( $input['course_id'] ?? 0 );
 
-		if ( tutor()->course_post_type !== get_post_type( $course_id ) ) {
-			return new \WP_Error( 'tutor_mcp_not_found', __( 'Course not found.', 'tutor' ) );
+		$missing = Resources::require_course( $course_id );
+		if ( is_wp_error( $missing ) ) {
+			return $missing;
 		}
 
 		$reviews = tutor_utils()->get_course_reviews( $course_id, $bounds['offset'], $bounds['per_page'] );

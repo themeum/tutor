@@ -17,6 +17,7 @@ use Tutor\Models\EnrollmentModel;
 use Tutor\Mcp\Support\AbilityFactory;
 use Tutor\Mcp\Support\Pagination;
 use Tutor\Mcp\Support\Permissions;
+use Tutor\Mcp\Support\Resources;
 use TUTOR\User;
 
 /**
@@ -254,8 +255,9 @@ class StudentAbilities {
 		$course_id  = absint( $input['course_id'] ?? 0 );
 		$student_id = absint( $input['student_id'] ?? 0 );
 
-		if ( tutor()->course_post_type !== get_post_type( $course_id ) ) {
-			return new \WP_Error( 'tutor_mcp_not_found', __( 'Course not found.', 'tutor' ) );
+		$missing = Resources::require_course( $course_id );
+		if ( is_wp_error( $missing ) ) {
+			return $missing;
 		}
 		if ( ! get_userdata( $student_id ) ) {
 			return new \WP_Error( 'tutor_mcp_not_found', __( 'Student not found.', 'tutor' ) );
@@ -285,8 +287,9 @@ class StudentAbilities {
 		$course_id  = absint( $input['course_id'] ?? 0 );
 		$student_id = absint( $input['student_id'] ?? 0 );
 
-		if ( tutor()->course_post_type !== get_post_type( $course_id ) ) {
-			return new \WP_Error( 'tutor_mcp_not_found', __( 'Course not found.', 'tutor' ) );
+		$missing = Resources::require_course( $course_id );
+		if ( is_wp_error( $missing ) ) {
+			return $missing;
 		}
 		if ( ! get_userdata( $student_id ) ) {
 			return new \WP_Error( 'tutor_mcp_not_found', __( 'Student not found.', 'tutor' ) );

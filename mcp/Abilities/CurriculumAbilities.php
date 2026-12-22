@@ -15,6 +15,7 @@ defined( 'ABSPATH' ) || exit;
 use Tutor\Models\QuizModel;
 use Tutor\Mcp\Support\AbilityFactory;
 use Tutor\Mcp\Support\Permissions;
+use Tutor\Mcp\Support\Resources;
 use Tutor\Helpers\QueryHelper;
 use TUTOR\Course;
 use TUTOR\Lesson;
@@ -986,8 +987,9 @@ class CurriculumAbilities {
 	 */
 	public function list_quizzes( array $input ) {
 		$course_id = absint( $input['course_id'] ?? 0 );
-		if ( tutor()->course_post_type !== get_post_type( $course_id ) ) {
-			return new \WP_Error( 'tutor_mcp_not_found', __( 'Course not found.', 'tutor' ) );
+		$missing   = Resources::require_course( $course_id );
+		if ( is_wp_error( $missing ) ) {
+			return $missing;
 		}
 
 		$contents = tutor_utils()->get_course_contents_by_id( $course_id );
