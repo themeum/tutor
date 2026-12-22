@@ -156,17 +156,6 @@ class AbilityFactory {
 	}
 
 	/**
-	 * All indexed tool ability IDs.
-	 *
-	 * @since 4.3.0
-	 *
-	 * @return string[]
-	 */
-	public static function indexed_tool_ids(): array {
-		return array_keys( self::$tool_index );
-	}
-
-	/**
 	 * Register a tool ability.
 	 *
 	 * Always indexes id/label/risk for the admin catalog. Calls wp_register_ability
