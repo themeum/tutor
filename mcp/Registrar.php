@@ -306,16 +306,14 @@ class Registrar {
 	 * Build a catalog tool entry from AbilityFactory registrations.
 	 *
 	 * Label and risk come from AbilityFactory::tool() so the admin catalog cannot
-	 * drift from registered abilities. Optional $label/$risk are fallbacks only.
+	 * drift from registered abilities.
 	 *
 	 * @since 4.3.0
 	 *
-	 * @param string $id    Tool ability ID.
-	 * @param string $label Optional fallback label if the tool is not indexed.
-	 * @param string $risk  Optional fallback risk if the tool is not indexed.
+	 * @param string $id Tool ability ID.
 	 * @return array{n:string,l:string,r:string}
 	 */
-	public static function catalog_tool( string $id, string $label = '', string $risk = '' ): array {
+	public static function catalog_tool( string $id ): array {
 		self::ensure_tools_indexed();
 
 		$meta = AbilityFactory::tool_meta( $id );
@@ -329,8 +327,8 @@ class Registrar {
 
 		return array(
 			'n' => $id,
-			'l' => '' !== $label ? $label : $id,
-			'r' => '' !== $risk ? $risk : 'read',
+			'l' => $id,
+			'r' => 'read',
 		);
 	}
 
