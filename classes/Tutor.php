@@ -1115,11 +1115,16 @@ final class Tutor extends Singleton {
 			 */
 
 			delete_option( 'tutor_option' );
-			$wpdb->delete( $wpdb->usermeta, array( 'meta_key' => '_is_tutor_student' ) );
-			$wpdb->delete( $wpdb->usermeta, array( 'meta_key' => '_tutor_instructor_approved' ) );
-			$wpdb->delete( $wpdb->usermeta, array( 'meta_key' => '_tutor_instructor_status' ) );
-			$wpdb->delete( $wpdb->usermeta, array( 'meta_key' => '_is_tutor_instructor' ) );
-			$wpdb->query( "DELETE FROM {$wpdb->usermeta} WHERE meta_key LIKE  '%_tutor_completed_lesson_id_%' " );
+			$wpdb->delete( $wpdb->usermeta, array( 'meta_key' => UserMeta::key( '_is_tutor_student' ) ) );
+			$wpdb->delete( $wpdb->usermeta, array( 'meta_key' => UserMeta::key( '_tutor_instructor_approved' ) ) );
+			$wpdb->delete( $wpdb->usermeta, array( 'meta_key' => UserMeta::key( '_tutor_instructor_status' ) ) );
+			$wpdb->delete( $wpdb->usermeta, array( 'meta_key' => UserMeta::key( '_is_tutor_instructor' ) ) );
+			$wpdb->query(
+				$wpdb->prepare(
+					"DELETE FROM {$wpdb->usermeta} WHERE meta_key LIKE %s",
+					$wpdb->esc_like( UserMeta::key( '_tutor_completed_lesson_id_' ) ) . '%'
+				)
+			);
 
 			// Deleting Tables.
 			TableManager::drop_tables();

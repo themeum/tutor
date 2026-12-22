@@ -258,7 +258,7 @@ class CourseModel {
 					AND post_type = %s;
 			",
 				$instructor_id,
-				'_tutor_instructor_course_id',
+				UserMeta::key( '_tutor_instructor_course_id' ),
 				'publish',
 				$course_post_type
 			)
@@ -333,7 +333,7 @@ class CourseModel {
 
 		$params = array(
 			$instructor_id,
-			'_tutor_instructor_course_id',
+			UserMeta::key( '_tutor_instructor_course_id' ),
 			$instructor_id,
 			$instructor_id,
 		);
@@ -895,7 +895,7 @@ class CourseModel {
 		$wpdb->delete(
 			$wpdb->usermeta,
 			array(
-				'meta_key'   => '_tutor_instructor_course_id',
+				'meta_key'   => UserMeta::key( '_tutor_instructor_course_id' ),
 				'meta_value' => $post_id,
 			)
 		);

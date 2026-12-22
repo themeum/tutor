@@ -3153,15 +3153,18 @@ class Utils {
 						INNER JOIN {$wpdb->usermeta} inst_status
 								ON ( user.ID = inst_status.user_id )
 						LEFT JOIN {$wpdb->usermeta} AS umeta
-								ON umeta.user_id = user.ID AND umeta.meta_key = '_tutor_instructor_course_id'
+								ON umeta.user_id = user.ID AND umeta.meta_key = %s
 
 				WHERE 	user_meta.meta_key = %s
+						AND inst_status.meta_key = %s
 						AND ( user.display_name LIKE %s OR user.user_email = %s )
 						{$status_query}
 						{$course_query}
 						{$date_query}
 			",
-				'_is_tutor_instructor',
+				UserMeta::key( '_tutor_instructor_course_id' ),
+				UserMeta::key( '_is_tutor_instructor' ),
+				UserMeta::key( '_tutor_instructor_status' ),
 				$search_filter,
 				$search_term_raw
 			)
@@ -3288,20 +3291,23 @@ class Utils {
 						ON ( user.ID = inst_status.user_id )
 				{$category_join}
 				LEFT JOIN {$wpdb->usermeta} AS umeta
-					ON umeta.user_id = user.ID AND umeta.meta_key = '_tutor_instructor_course_id'
+					ON umeta.user_id = user.ID AND umeta.meta_key = %s
 				LEFT JOIN {$wpdb->comments} AS c
 					ON c.comment_post_ID = umeta.meta_value
 				LEFT JOIN {$wpdb->commentmeta} AS cmeta
 					ON cmeta.comment_id = c.comment_ID
 					AND cmeta.meta_key = 'tutor_rating'
-			WHERE 	user_meta.meta_key = '_is_tutor_instructor'
-				AND inst_status.meta_key = '_tutor_instructor_status'
+			WHERE 	user_meta.meta_key = %s
+				AND inst_status.meta_key = %s
 				AND ( user.display_name LIKE %s OR user.user_email = %s )
 				{$status}
 				{$category_where}
 				{$course_filter}
 				{$date_filter}
 			GROUP BY user.ID {$rating_having} {$order_query} {$limit_offset}",
+			UserMeta::key( '_tutor_instructor_course_id' ),
+			UserMeta::key( '_is_tutor_instructor' ),
+			UserMeta::key( '_tutor_instructor_status' ),
 			$search_filter,
 			$search_term_raw
 		);
@@ -3347,11 +3353,11 @@ class Utils {
 						    ON ID = tutor_photo.user_id
 						   AND tutor_photo.meta_key = %s
 			",
-				'_tutor_instructor_course_id',
+				UserMeta::key( '_tutor_instructor_course_id' ),
 				$course_id,
-				'_tutor_profile_job_title',
-				'_tutor_profile_bio',
-				'_tutor_profile_photo'
+				UserMeta::key( '_tutor_profile_job_title' ),
+				UserMeta::key( '_tutor_profile_bio' ),
+				UserMeta::key( '_tutor_profile_photo' )
 			)
 		);
 		// Get main instructor.
@@ -3382,9 +3388,9 @@ class Utils {
 				$course_id,
 				tutor()->course_post_type,
 				tutor()->bundle_post_type,
-				'_tutor_profile_job_title',
-				'_tutor_profile_bio',
-				'_tutor_profile_photo'
+				UserMeta::key( '_tutor_profile_job_title' ),
+				UserMeta::key( '_tutor_profile_bio' ),
+				UserMeta::key( '_tutor_profile_photo' )
 			)
 		);
 		if ( is_array( $instructors ) && count( $instructors ) ) {
@@ -3990,15 +3996,18 @@ class Utils {
 			FROM	{$wpdb->users}
 					LEFT  JOIN {$wpdb->usermeta} tutor_job_title
 							ON ID = tutor_job_title.user_id
-						   AND tutor_job_title.meta_key = '_tutor_profile_job_title'
+						   AND tutor_job_title.meta_key = %s
 					LEFT  JOIN {$wpdb->usermeta} tutor_bio
 							ON ID = tutor_bio.user_id
-						   AND tutor_bio.meta_key = '_tutor_profile_bio'
+						   AND tutor_bio.meta_key = %s
 					LEFT  JOIN {$wpdb->usermeta} tutor_photo
 							ON ID = tutor_photo.user_id
-						   AND tutor_photo.meta_key = '_tutor_profile_photo'
+						   AND tutor_photo.meta_key = %s
 			WHERE 	ID = %d
 			",
+				UserMeta::key( '_tutor_profile_job_title' ),
+				UserMeta::key( '_tutor_profile_bio' ),
+				UserMeta::key( '_tutor_profile_photo' ),
 				$user_id
 			)
 		);
@@ -4433,7 +4442,7 @@ class Utils {
 
 		$where = array(
 			'courses.user_id'  => (int) $instructor_id,
-			'courses.meta_key' => '_tutor_instructor_course_id',
+			'courses.meta_key' => UserMeta::key( '_tutor_instructor_course_id' ),
 		);
 
 		if ( ! empty( $args['from'] ) && ! empty( $args['to'] ) ) {
@@ -5013,7 +5022,7 @@ class Utils {
 				WHERE 	meta_key = %s
 						AND user_id = %d
 				",
-					'_tutor_instructor_course_id',
+					UserMeta::key( '_tutor_instructor_course_id' ),
 					$user_id
 				)
 			);
@@ -5726,10 +5735,11 @@ class Utils {
 				"SELECT *
 			FROM	{$wpdb->usermeta}
 			WHERE 	user_id = %d
-					AND meta_key = '_tutor_course_wishlist'
+					AND meta_key = %s
 					AND meta_value = %d;
 			",
 				$user_id,
+				UserMeta::key( '_tutor_course_wishlist' ),
 				$course_id
 			)
 		);
@@ -5768,7 +5778,7 @@ class Utils {
 	    	ORDER BY $wpdb->usermeta.umeta_id DESC LIMIT %d, %d;
 			",
 				'publish',
-				'_tutor_course_wishlist',
+				UserMeta::key( '_tutor_course_wishlist' ),
 				$user_id,
 				$offset,
 				$limit
@@ -6484,17 +6494,18 @@ class Utils {
 		global $wpdb;
 		$user_id = $this->get_user_id( $user_id );
 
-		$where_clause = "meta.meta_key = '_tutor_instructor_course_id' AND meta.user_id = %d";
-		$args         = array( $user_id );
+		$where_clause = 'meta.meta_key = %s AND meta.user_id = %d';
+		$args         = array( UserMeta::key( '_tutor_instructor_course_id' ), $user_id );
 
 		if ( ! empty( $status ) ) {
-			$where_clause .= " AND EXISTS(
+			$where_clause .= ' AND EXISTS(
 						SELECT 1
-						FROM {$wpdb->usermeta} meta_status
+						FROM ' . $wpdb->usermeta . ' meta_status
 						WHERE meta_status.user_id = meta.user_id
-							AND meta_status.meta_key = '_tutor_instructor_status'
+							AND meta_status.meta_key = %s
 							AND meta_status.meta_value = %s
-					)";
+					)';
+			$args[]        = UserMeta::key( '_tutor_instructor_status' );
 			$args[]        = $status;
 		}
 
