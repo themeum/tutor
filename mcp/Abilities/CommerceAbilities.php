@@ -54,7 +54,7 @@ class CommerceAbilities {
 				),
 			),
 			Permissions::admin(),
-			array( $this, 'list_orders' )
+			$this->native_callback( array( $this, 'list_orders' ) )
 		);
 
 		AbilityFactory::tool(
@@ -70,7 +70,7 @@ class CommerceAbilities {
 				),
 			),
 			Permissions::admin(),
-			array( $this, 'get_order' )
+			$this->native_callback( array( $this, 'get_order' ) )
 		);
 
 		AbilityFactory::tool(
@@ -87,7 +87,7 @@ class CommerceAbilities {
 				),
 			),
 			Permissions::admin(),
-			array( $this, 'mark_order_paid' ),
+			$this->native_callback( array( $this, 'mark_order_paid' ) ),
 			AbilityFactory::WRITE_HINTS,
 			array(
 				'require_confirm' => true,
@@ -111,7 +111,7 @@ class CommerceAbilities {
 				),
 			),
 			Permissions::admin(),
-			array( $this, 'list_coupons' )
+			$this->native_callback( array( $this, 'list_coupons' ) )
 		);
 
 		AbilityFactory::tool(
@@ -136,7 +136,7 @@ class CommerceAbilities {
 				),
 			),
 			Permissions::admin(),
-			array( $this, 'create_coupon' ),
+			$this->native_callback( array( $this, 'create_coupon' ) ),
 			AbilityFactory::WRITE_HINTS
 		);
 
@@ -164,7 +164,7 @@ class CommerceAbilities {
 				),
 			),
 			Permissions::admin(),
-			array( $this, 'update_coupon' ),
+			$this->native_callback( array( $this, 'update_coupon' ) ),
 			AbilityFactory::WRITE_HINTS
 		);
 
@@ -233,21 +233,37 @@ class CommerceAbilities {
 	}
 
 	/**
-	 * List orders.
+	 * Wrap an execute callback so it runs only on native ecommerce.
 	 *
 	 * @since 4.3.0
 	 *
-	 * @param array $input Input.
-	 * @return array|\WP_Error
+	 * @param callable $callback Ability execute callback.
+	 * @return callable Gated execute callback.
 	 */
-	public function list_orders( array $input ) {
-		$gate = $this->require_native_ecommerce();
-		if ( is_wp_error( $gate ) ) {
-			return $gate;
-		}
+	private function native_callback( $callback ) {
+		return function ( array $input ) use ( $callback ) {
+			$gate = $this->require_native_ecommerce();
+			if ( is_wp_error( $gate ) ) {
+				return $gate;
+			}
 
+			return call_user_func( $callback, $input );
+		};
+	}
+
+	/**
+	 * Paginate a native ecommerce controller list into the shared MCP shape.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param array    $input Input.
+	 * @param callable $fetch Controller list callback: ( int $limit, int $offset, array $filters ).
+	 * @return array
+	 */
+	private function list_filtered_items( array $input, $fetch ) {
 		$bounds = Pagination::bounds( $input );
-		$result = ( new OrderController( false ) )->get_orders(
+		$result = call_user_func(
+			$fetch,
 			$bounds['per_page'],
 			$bounds['offset'],
 			array(
@@ -268,6 +284,21 @@ class CommerceAbilities {
 	}
 
 	/**
+	 * List orders.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param array $input Input.
+	 * @return array
+	 */
+	public function list_orders( array $input ) {
+		return $this->list_filtered_items(
+			$input,
+			array( new OrderController( false ), 'get_orders' )
+		);
+	}
+
+	/**
 	 * Get order details (PII-minimized).
 	 *
 	 * @since 4.3.0
@@ -276,11 +307,6 @@ class CommerceAbilities {
 	 * @return array|\WP_Error
 	 */
 	public function get_order( array $input ) {
-		$gate = $this->require_native_ecommerce();
-		if ( is_wp_error( $gate ) ) {
-			return $gate;
-		}
-
 		$order_id = absint( $input['order_id'] ?? 0 );
 		$order    = ( new OrderModel() )->get_order_by_id( $order_id );
 		if ( ! $order ) {
@@ -308,11 +334,6 @@ class CommerceAbilities {
 	 * @return array|\WP_Error
 	 */
 	public function mark_order_paid( array $input ) {
-		$gate = $this->require_native_ecommerce();
-		if ( is_wp_error( $gate ) ) {
-			return $gate;
-		}
-
 		$order_id = ( new OrderController( false ) )->mark_order_as_paid_record( $input );
 		if ( is_wp_error( $order_id ) ) {
 			return $order_id;
@@ -333,32 +354,12 @@ class CommerceAbilities {
 	 * @since 4.3.0
 	 *
 	 * @param array $input Input.
-	 * @return array|\WP_Error
+	 * @return array
 	 */
 	public function list_coupons( array $input ) {
-		$gate = $this->require_native_ecommerce();
-		if ( is_wp_error( $gate ) ) {
-			return $gate;
-		}
-
-		$bounds = Pagination::bounds( $input );
-		$result = ( new CouponController( false ) )->get_coupons(
-			$bounds['per_page'],
-			$bounds['offset'],
-			array(
-				'data'   => sanitize_text_field( (string) ( $input['status'] ?? '' ) ),
-				'search' => sanitize_text_field( (string) ( $input['search'] ?? '' ) ),
-			)
-		);
-
-		$items = isset( $result['results'] ) ? $result['results'] : array();
-		$total = isset( $result['total_count'] ) ? (int) $result['total_count'] : count( (array) $items );
-
-		return array(
-			'items'    => json_decode( wp_json_encode( $items ), true ),
-			'total'    => $total,
-			'page'     => $bounds['page'],
-			'per_page' => $bounds['per_page'],
+		return $this->list_filtered_items(
+			$input,
+			array( new CouponController( false ), 'get_coupons' )
 		);
 	}
 
@@ -371,11 +372,6 @@ class CommerceAbilities {
 	 * @return array|\WP_Error
 	 */
 	public function create_coupon( array $input ) {
-		$gate = $this->require_native_ecommerce();
-		if ( is_wp_error( $gate ) ) {
-			return $gate;
-		}
-
 		$data = array_merge(
 			array(
 				'coupon_title'   => $input['coupon_code'] ?? '',
@@ -410,11 +406,6 @@ class CommerceAbilities {
 	 * @return array|\WP_Error
 	 */
 	public function update_coupon( array $input ) {
-		$gate = $this->require_native_ecommerce();
-		if ( is_wp_error( $gate ) ) {
-			return $gate;
-		}
-
 		$coupon_id = absint( $input['coupon_id'] ?? 0 );
 		if ( ! $coupon_id || ! ( new CouponModel() )->get_coupon( array( 'id' => $coupon_id ) ) ) {
 			return new \WP_Error( 'tutor_mcp_not_found', __( 'Coupon not found.', 'tutor' ) );
