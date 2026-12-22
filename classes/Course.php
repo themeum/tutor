@@ -994,9 +994,7 @@ class Course extends Tutor_Base {
 	 * @return int|\WP_Error Created course ID on success, WP_Error on failure.
 	 */
 	public static function create_draft_course( array $args = array() ) {
-		$title = array_key_exists( 'post_title', $args )
-			? sanitize_text_field( (string) $args['post_title'] )
-			: __( 'New Course', 'tutor' );
+		$title = sanitize_text_field( (string) ( $args['post_title'] ?? __( 'New Course', 'tutor' ) ) );
 
 		if ( '' === $title ) {
 			return new \WP_Error(
@@ -1006,45 +1004,40 @@ class Course extends Tutor_Base {
 			);
 		}
 
-		if ( isset( $args['post_status'] ) ) {
-			$status = sanitize_text_field( (string) $args['post_status'] );
-		} else {
-			$status = CourseModel::STATUS_DRAFT;
-			if ( ! User::is_admin() && ! tutor_utils()->get_option( 'instructor_can_publish_course', false ) ) {
-				$status = CourseModel::STATUS_PENDING;
-			}
-		}
-
-		if ( ! in_array( $status, array( CourseModel::STATUS_DRAFT, CourseModel::STATUS_PENDING ), true ) ) {
-			$status = CourseModel::STATUS_DRAFT;
-		}
-
-		$post_data = array(
-			'post_title'  => $title,
-			'post_type'   => tutor()->course_post_type,
-			'post_status' => $status,
+		$status = sanitize_text_field(
+			(string) ( $args['post_status'] ?? (
+				! User::is_admin() && ! tutor_utils()->get_option( 'instructor_can_publish_course', false )
+					? CourseModel::STATUS_PENDING
+					: CourseModel::STATUS_DRAFT
+			) )
 		);
 
-		if ( array_key_exists( 'post_content', $args ) ) {
-			$post_data['post_content'] = wp_kses_post( (string) $args['post_content'] );
-		}
+		$status = in_array( $status, array( CourseModel::STATUS_DRAFT, CourseModel::STATUS_PENDING ), true )
+			? $status
+			: CourseModel::STATUS_DRAFT;
 
-		if ( array_key_exists( 'post_excerpt', $args ) ) {
-			$post_data['post_excerpt'] = sanitize_textarea_field( (string) $args['post_excerpt'] );
-		}
+		$post_data = array(
+			'post_title'   => $title,
+			'post_type'    => tutor()->course_post_type,
+			'post_status'  => $status,
+			'post_content' => wp_kses_post( (string) ( $args['post_content'] ?? '' ) ),
+			'post_excerpt' => sanitize_textarea_field( (string) ( $args['post_excerpt'] ?? '' ) ),
+		);
 
-		if ( isset( $args['post_name'] ) && '' !== (string) $args['post_name'] ) {
-			$post_data['post_name'] = sanitize_title( (string) $args['post_name'] );
-		}
+		$post_data['post_name']   = ! empty( $args['post_name'] ) ? sanitize_title( (string) $args['post_name'] ) : null;
+		$post_data['post_author'] = ! empty( $args['post_author'] ) ? absint( $args['post_author'] ) : null;
 
-		if ( ! empty( $args['post_author'] ) ) {
-			$post_data['post_author'] = absint( $args['post_author'] );
-		}
+		$post_data = array_filter(
+			$post_data,
+			static fn( $value ) => null !== $value
+		);
 
 		$course_id = wp_insert_post( $post_data, true );
+
 		if ( is_wp_error( $course_id ) ) {
 			return $course_id;
 		}
+
 		if ( ! $course_id ) {
 			return new \WP_Error(
 				'course_create_failed',
