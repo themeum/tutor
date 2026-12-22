@@ -143,7 +143,8 @@ const createConfig = (env, options) => {
           test: /\.(png|jp(e*)g|gif|webp)$/,
           type: 'asset/resource',
           generator: {
-            filename: 'js/images/[name]-[hash:8][ext]',
+            // Tutor Pro links to these files, so a changed image must not change its name.
+            filename: 'js/images/[name][ext]?[hash:8]',
           },
         },
         {
