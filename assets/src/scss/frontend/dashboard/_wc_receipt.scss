@@ -1,40 +1,116 @@
 @use '@Core/scss/tokens' as *;
 @use '@Core/scss/mixins' as *;
 
+@page tutor-wc-receipt {
+  size: a4;
+  margin: 14mm;
+}
+
+html:has(> .tutor-wc-receipt-body) {
+  @media print {
+    page: tutor-wc-receipt;
+    background-color: #fff !important;
+  }
+}
+
+.tutor-wc-receipt-body {
+  @media print {
+    background-color: #fff !important;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+
+    > :not(.tutor-wc-receipt-page-wrapper) {
+      display: none !important;
+    }
+  }
+}
+
 .tutor-wc-receipt-page-wrapper {
   background-color: $tutor-surface-base;
   color: $tutor-text-primary;
   min-height: 100vh;
   padding-block: $tutor-spacing-7;
+
+  @media print {
+    background-color: #fff !important;
+    min-height: 0;
+    padding: 0;
+  }
+
+  .tutor-wc-receipt-no-print {
+    @media print {
+      display: none !important;
+    }
+  }
 }
 
 .tutor-wc-receipt-container {
   @include tutor-frontend-layout();
+
   margin: 0 auto;
   padding-inline: $tutor-spacing-3;
+
+  @media print {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
 
   .tutor-wc-receipt-card {
     @include tutor-card-base;
     @include tutor-card-radius(2xl);
     @include tutor-flex(column, normal, normal);
+
     position: relative;
     min-width: 0;
-    word-wrap: break-word;
+    overflow-wrap: break-word;
+
+    @media print {
+      border: none;
+      border-radius: 0;
+      padding: 0 !important;
+      margin-top: 0 !important;
+    }
   }
 }
 
 .tutor-wc-receipt-wrapper {
   overflow-x: auto;
 
+  @media print {
+    overflow: visible;
+  }
+
   .tutor-wc-receipt {
     @include tutor-typography('tiny-2', 'regular', 'primary');
 
+    .receipt-header,
+    .receipt-info,
+    .receipt-summary,
+    .receipt-footer,
+    .receipt-table tr {
+      @media print {
+        break-inside: avoid;
+      }
+    }
+
+    .receipt-table thead {
+      @media print {
+        display: table-header-group;
+      }
+    }
+
     .receipt-header {
       @include tutor-flex(row, start, space-between);
+
       gap: $tutor-spacing-8;
 
       @include tutor-breakpoint-down(sm) {
         @include tutor-flex(column, stretch, flex-start);
+
         gap: $tutor-spacing-6;
       }
 
@@ -57,10 +133,12 @@
 
     .receipt-info {
       @include tutor-flex(row, start, space-between, wrap);
+
       gap: $tutor-spacing-8;
 
       @include tutor-breakpoint-down(sm) {
         @include tutor-flex(column, stretch, flex-start);
+
         gap: $tutor-spacing-6;
       }
     }
@@ -70,6 +148,7 @@
       padding: $tutor-spacing-4 $tutor-spacing-5;
       background-color: $tutor-surface-l2;
       border-radius: $tutor-radius-md;
+
       @include tutor-typography('tiny-2', 'regular', 'secondary');
     }
 
@@ -115,6 +194,7 @@
 
       .item-meta {
         @include tutor-typography('tiny-2', 'regular', 'subdued');
+
         margin-top: $tutor-spacing-1;
       }
     }
@@ -125,6 +205,7 @@
 
       > div {
         @include tutor-flex(row, start, space-between);
+
         gap: $tutor-spacing-7;
         padding: $tutor-spacing-1 $tutor-spacing-none;
 
@@ -138,6 +219,7 @@
       margin-top: $tutor-spacing-8;
       padding-top: $tutor-spacing-5;
       border-top: 1px solid $tutor-border-idle;
+
       @include tutor-typography('tiny-2', 'regular', 'subdued');
     }
   }
@@ -149,6 +231,7 @@
 
   .receipt-row {
     @include tutor-flex(row, center, space-between);
+
     margin-bottom: $tutor-spacing-2;
     gap: $tutor-spacing-9;
 
@@ -158,76 +241,32 @@
 
     .value {
       @include tutor-typography('tiny-2', 'regular', 'primary');
+
       text-align: end;
     }
   }
 
   .status {
     @include tutor-typography('tiny', 'medium');
+    @include tutor-badge-variant(disabled);
+
     padding: $tutor-spacing-none $tutor-spacing-4;
     border-radius: $tutor-radius-md;
-  }
 
-  .status.paid {
-    background-color: $tutor-actions-success-tertiary;
-    color: $tutor-text-success;
-  }
-}
-
-@page {
-  size: A4;
-  margin: 14mm;
-}
-
-@media print {
-  .tutor-wc-receipt-no-print,
-  body.tutor-wc-receipt-body > :not(.tutor-wc-receipt-page-wrapper) {
-    display: none !important;
-  }
-
-  .tutor-wc-receipt-page-wrapper,
-  body.tutor-wc-receipt-body {
-    background-color: #ffffff !important;
-    min-height: 0;
-    margin: 0;
-    padding: 0;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-  }
-
-  .tutor-wc-receipt-container {
-    max-width: none;
-    margin: 0;
-    padding: 0;
-
-    .tutor-wc-receipt-card {
-      border: none;
-      border-radius: 0;
-      padding: 0 !important;
-      margin-top: 0 !important;
-    }
-  }
-
-  .tutor-wc-receipt-wrapper {
-    overflow: visible;
-
-    .receipt-table {
-      thead {
-        display: table-header-group;
-      }
-
-      tr {
-        break-inside: avoid;
-        page-break-inside: avoid;
-      }
+    &.completed {
+      @include tutor-badge-variant(success);
     }
 
-    .receipt-header,
-    .receipt-info,
-    .receipt-summary,
-    .receipt-footer {
-      break-inside: avoid;
-      page-break-inside: avoid;
+    &.processing,
+    &.pending,
+    &.on-hold {
+      @include tutor-badge-variant(warning);
+    }
+
+    &.refunded,
+    &.cancelled,
+    &.failed {
+      @include tutor-badge-variant(error);
     }
   }
 }

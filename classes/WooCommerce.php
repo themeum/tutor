@@ -1288,7 +1288,7 @@ class WooCommerce extends Tutor_Base {
 	}
 
 	/**
-	 * Mark receipt requests as dashboard pages so Tutor enqueues dashboard assets.
+	 * Mark receipt requests from logged-in users as dashboard pages so Tutor enqueues dashboard assets.
 	 *
 	 * @since 4.3.0
 	 *
@@ -1297,7 +1297,7 @@ class WooCommerce extends Tutor_Base {
 	 * @return bool
 	 */
 	public function filter_is_dashboard_page_for_receipt( bool $is_dashboard ): bool {
-		return self::is_receipt_page() ? true : $is_dashboard;
+		return is_user_logged_in() && self::is_receipt_page() ? true : $is_dashboard;
 	}
 
 	/**
