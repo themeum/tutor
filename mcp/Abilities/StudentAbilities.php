@@ -199,20 +199,10 @@ class StudentAbilities {
 			$data['user_email'] = $user->user_email;
 		}
 
-		$courses = array();
+		$courses           = array();
+		$shared_course_ids = null;
 
-		if ( User::is_admin() ) {
-			$enrolled = EnrollmentModel::get_enrolled_data( $student_id );
-			if ( ! empty( $enrolled ) ) {
-				foreach ( $enrolled as $enrollment ) {
-					$courses[] = array(
-						'course_id'   => (int) $enrollment->post_parent,
-						'status'      => $enrollment->post_status,
-						'enrolled_at' => $enrollment->post_date,
-					);
-				}
-			}
-		} else {
+		if ( ! User::is_admin() ) {
 			$shared = tutor_utils()->get_courses_by_student_instructor_id(
 				$student_id,
 				get_current_user_id(),
@@ -222,19 +212,20 @@ class StudentAbilities {
 				return new \WP_Error( 'tutor_mcp_forbidden', __( 'Access Denied', 'tutor' ) );
 			}
 			$shared_course_ids = array_flip( array_map( 'intval', wp_list_pluck( $shared, 'ID' ) ) );
-			$enrolled          = EnrollmentModel::get_enrolled_data( $student_id );
-			if ( ! empty( $enrolled ) ) {
-				foreach ( $enrolled as $enrollment ) {
-					$course_id = (int) $enrollment->post_parent;
-					if ( ! isset( $shared_course_ids[ $course_id ] ) ) {
-						continue;
-					}
-					$courses[] = array(
-						'course_id'   => $course_id,
-						'status'      => $enrollment->post_status,
-						'enrolled_at' => $enrollment->post_date,
-					);
+		}
+
+		$enrolled = EnrollmentModel::get_enrolled_data( $student_id );
+		if ( ! empty( $enrolled ) ) {
+			foreach ( $enrolled as $enrollment ) {
+				$course_id = (int) $enrollment->post_parent;
+				if ( null !== $shared_course_ids && ! isset( $shared_course_ids[ $course_id ] ) ) {
+					continue;
 				}
+				$courses[] = array(
+					'course_id'   => $course_id,
+					'status'      => $enrollment->post_status,
+					'enrolled_at' => $enrollment->post_date,
+				);
 			}
 		}
 
