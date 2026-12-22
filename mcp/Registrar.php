@@ -785,32 +785,11 @@ class Registrar {
 	 * @return bool
 	 */
 	public static function has_adapter(): bool {
-		return self::is_adapter_plugin_active();
-	}
-
-	/**
-	 * Whether the MCP Adapter plugin is active.
-	 *
-	 * @since 4.3.0
-	 *
-	 * @return bool
-	 */
-	public static function is_adapter_plugin_active(): bool {
-		if ( function_exists( 'is_plugin_active' ) ) {
-			return is_plugin_active( self::ADAPTER_PLUGIN_FILE );
+		if ( ! function_exists( 'is_plugin_active' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
 		}
 
-		$active_plugins = (array) get_option( 'active_plugins', array() );
-		if ( in_array( self::ADAPTER_PLUGIN_FILE, $active_plugins, true ) ) {
-			return true;
-		}
-
-		if ( is_multisite() ) {
-			$network_plugins = (array) get_site_option( 'active_sitewide_plugins', array() );
-			return isset( $network_plugins[ self::ADAPTER_PLUGIN_FILE ] );
-		}
-
-		return false;
+		return is_plugin_active( self::ADAPTER_PLUGIN_FILE );
 	}
 
 	/**
@@ -832,7 +811,7 @@ class Registrar {
 	 * @return string
 	 */
 	public static function adapter_plugin_action_url(): string {
-		if ( self::is_adapter_plugin_installed() && ! self::is_adapter_plugin_active() ) {
+		if ( self::is_adapter_plugin_installed() && ! self::has_adapter() ) {
 			return wp_nonce_url(
 				self_admin_url( 'plugins.php?action=activate&plugin=' . rawurlencode( self::ADAPTER_PLUGIN_FILE ) ),
 				'activate-plugin_' . self::ADAPTER_PLUGIN_FILE
