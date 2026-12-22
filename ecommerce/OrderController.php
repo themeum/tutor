@@ -22,6 +22,7 @@ use Tutor\Helpers\UrlHelper;
 use Tutor\Traits\JsonResponse;
 use Tutor\Helpers\ValidationHelper;
 use Tutor\Models\OrderActivitiesModel;
+use TUTOR\User;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -741,7 +742,7 @@ class OrderController {
 		}
 
 		if ( ! empty( $date ) ) {
-			$where['date(o.created_at_gmt)'] = tutor_get_formated_date( '', $date );
+			$where['DATE(o.created_at_gmt) = %s'] = array( 'RAW', array( tutor_get_formated_date( '', $date ) ) );
 		}
 
 		if ( 'dashboard' === $context ) {
@@ -758,7 +759,7 @@ class OrderController {
 			$start_date = Input::get( 'start_date', '' );
 			$end_date   = Input::get( 'end_date', '' );
 			if ( ! empty( $start_date ) && ! empty( $end_date ) ) {
-				$where['date(o.created_at_gmt)'] = array( 'BETWEEN', array( tutor_get_formated_date( '', $start_date ), tutor_get_formated_date( '', $end_date ) ) );
+				$where['DATE(o.created_at_gmt) BETWEEN %s AND %s'] = array( 'RAW', array( tutor_get_formated_date( '', $start_date ), tutor_get_formated_date( '', $end_date ) ) );
 			}
 		}
 
@@ -1013,7 +1014,7 @@ class OrderController {
 		);
 
 		if ( $date ) {
-			$where_clause['date(o.created_at_gmt)'] = tutor_get_formated_date( '', $date );
+			$where_clause['DATE(o.created_at_gmt) = %s'] = array( 'RAW', array( tutor_get_formated_date( '', $date ) ) );
 		}
 
 		if ( $payment_status ) {
@@ -1045,7 +1046,7 @@ class OrderController {
 	 */
 	public function get_discount_data( $user_id = 0, $period = '', $start_date = '', $end_date = '', $course_id = 0 ) {
 		// Sanitize params.
-		$user_id    = is_admin() ? 0 : $user_id;
+		$user_id    = User::is_admin() && is_admin() && ! wp_doing_ajax() ? 0 : $user_id;
 		$period     = Input::sanitize( $period );
 		$start_date = Input::sanitize( $start_date );
 		$end_date   = Input::sanitize( $end_date );
@@ -1069,7 +1070,7 @@ class OrderController {
 	 */
 	public function get_refund_data( $user_id = 0, $period = '', $start_date = '', $end_date = '', $course_id = 0 ) {
 		// Sanitize params.
-		$user_id    = is_admin() ? 0 : $user_id;
+		$user_id    = User::is_admin() && is_admin() && ! wp_doing_ajax() ? 0 : $user_id;
 		$period     = Input::sanitize( $period );
 		$start_date = Input::sanitize( $start_date );
 		$end_date   = Input::sanitize( $end_date );
@@ -1356,7 +1357,7 @@ class OrderController {
 	public function filter_order_history_status_options( $options, $selected ) {
 		$options = $this->tabs_key_value( 'dashboard' );
 		$options = array_map(
-			function( $option ) use ( $selected ) {
+			function ( $option ) use ( $selected ) {
 				$key = $option['key'] ?? '';
 				return array(
 					'label'  => $option['title'] ?? '',

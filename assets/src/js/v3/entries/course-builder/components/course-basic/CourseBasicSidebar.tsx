@@ -3,7 +3,6 @@ import { Controller, useFormContext, useWatch } from 'react-hook-form';
 import { css } from '@emotion/react';
 import { useIsFetching, useQueryClient } from '@tanstack/react-query';
 import { __, sprintf } from '@wordpress/i18n';
-import { format } from 'date-fns';
 
 import SVGIcon from '@TutorShared/atoms/SVGIcon';
 
@@ -18,7 +17,7 @@ import ConfirmationModal from '@TutorShared/components/modals/ConfirmationModal'
 import { useModal } from '@TutorShared/components/modals/Modal';
 
 import { tutorConfig } from '@TutorShared/config/config';
-import { Addons, DateFormats, TutorRoles, VisibilityControlKeys } from '@TutorShared/config/constants';
+import { Addons, TutorRoles, VisibilityControlKeys } from '@TutorShared/config/constants';
 import { Breakpoint, colorTokens, headerHeight, spacing } from '@TutorShared/config/styles';
 import { typography } from '@TutorShared/config/typography';
 import Show from '@TutorShared/controls/Show';
@@ -163,8 +162,11 @@ const CourseBasicSidebar = () => {
           {(date) => (
             <div css={styles.updatedOn}>
               {
-                /* translators: %s is the last updated date */
-                sprintf(__('Last updated on %s', 'tutor'), format(new Date(date), DateFormats.dayMonthYear) || '')
+                /* translators: %s is the last updated date and time */
+                sprintf(
+                  __('Last updated on %s', 'tutor'),
+                  window.wp.date.format(wp.date.getSettings().formats.datetime, date),
+                )
               }
             </div>
           )}

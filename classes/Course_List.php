@@ -12,6 +12,7 @@ namespace TUTOR;
 
 defined( 'ABSPATH' ) || exit;
 
+use Tutor\Core\Input;
 use Tutor\Helpers\QueryHelper;
 use Tutor\Models\CourseModel;
 
@@ -23,8 +24,6 @@ use Tutor\Models\CourseModel;
 class Course_List {
 	/**
 	 * Trait for utilities
-	 *
-	 * @var $page_title
 	 */
 
 	use Backend_Page_Trait;
@@ -32,7 +31,7 @@ class Course_List {
 	/**
 	 * Bulk Action
 	 *
-	 * @var $bulk_action
+	 * @var bool
 	 */
 	public $bulk_action = true;
 
@@ -77,6 +76,8 @@ class Course_List {
 		if ( 'page_title' === $name ) {
 			return esc_html__( 'Courses', 'tutor' );
 		}
+
+		return '';
 	}
 
 	/**
@@ -186,7 +187,7 @@ class Course_List {
 				'url'   => $url . '&data=trash',
 			),
 		);
-		if ( ! tutor_utils()->get_option( 'instructor_can_delete_course' ) && ! current_user_can( 'administrator' ) ) {
+		if ( ! tutor_utils()->get_option( 'instructor_can_delete_course' ) && ! User::is_admin() ) {
 			unset( $tabs[7] );
 		}
 		return apply_filters( 'tutor_course_tabs', $tabs );
@@ -225,7 +226,7 @@ class Course_List {
 		}
 
 		// Author query.
-		if ( 'mine' === $status || ! current_user_can( 'administrator' ) ) {
+		if ( 'mine' === $status || ! User::is_admin() ) {
 			$args['author'] = $user_id;
 		}
 
@@ -272,55 +273,45 @@ class Course_List {
 	}
 
 	/**
-	 * Handle bulk action for enrollment cancel | delete
+	 * Handle bulk action for course status update | trash | delete
 	 *
 	 * @since 2.0.0
+	 * @since 4.2.5 Capability gate, action allow-list and per-course permission filter
+	 *              applied before any hook fires. Permanent delete only for trashed courses.
 	 *
 	 * @return void
 	 */
 	public function course_list_bulk_action() {
-
 		tutor_utils()->checking_nonce();
+		tutor_utils()->check_current_user_capability( 'edit_tutor_courses' );
 
 		$action   = Input::post( 'bulk-action', '' );
 		$bulk_ids = Input::post( 'bulk-ids', '' );
-
-		// Check if user is privileged.
-		if ( ! User::is_admin() ) {
-			$course_ids = explode( ',', $bulk_ids );
-
-			if ( current_user_can( 'edit_tutor_courses' ) ) {
-				$can_publish_course = tutor_utils()->get_option( 'instructor_can_publish_course' );
-
-				if ( CourseModel::STATUS_PUBLISH === $action && ! $can_publish_course ) {
-					wp_send_json_error( tutor_utils()->error_message() );
-				}
-			} else {
-				wp_send_json_error( tutor_utils()->error_message() );
-			}
-
-			// Check if the course ids are instructors own course.
-			$course_ids = array_filter(
-				$course_ids,
-				function ( $course_id ) {
-					return tutor_utils()->is_instructor_of_this_course( get_current_user_id(), $course_id );
-				}
-			);
-
-			$bulk_ids = implode( ',', $course_ids );
-
-		}
 
 		if ( '' === $action || '' === $bulk_ids ) {
 			wp_send_json_error( array( 'message' => __( 'Please select appropriate action', 'tutor' ) ) );
 			exit;
 		}
 
+		if ( ! self::is_valid_bulk_action( $action ) ) {
+			wp_send_json_error( array( 'message' => __( 'Invalid action', 'tutor' ) ) );
+			exit;
+		}
+
+		$course_ids = self::get_permitted_course_ids( $bulk_ids, $action );
+		if ( empty( $course_ids ) ) {
+			wp_send_json_error( array( 'message' => tutor_utils()->error_message() ) );
+			exit;
+		}
+
+		// Hooks receive only the ids the current user is allowed to act on.
+		$bulk_ids = implode( ',', $course_ids );
+
 		if ( 'delete' === $action ) {
 			// Do action before delete.
 			do_action( 'before_tutor_course_bulk_action_delete', $bulk_ids );
 
-			$delete_courses = self::bulk_delete_course( $bulk_ids );
+			$delete_courses = self::bulk_delete_course( $course_ids );
 
 			do_action( 'after_tutor_course_bulk_action_delete', $bulk_ids );
 			$delete_courses ? wp_send_json_success() : wp_send_json_error( array( 'message' => __( 'Could not delete selected courses', 'tutor' ) ) );
@@ -331,11 +322,11 @@ class Course_List {
 		 * Do action before course update
 		 *
 		 * @param string $action (publish | pending | draft | trash).
-		 * @param array $bulk_ids, course id.
+		 * @param string $bulk_ids, comma separated permitted course ids.
 		 */
 		do_action( 'before_tutor_course_bulk_action_update', $action, $bulk_ids );
 
-		$update_status = self::update_course_status( $action, $bulk_ids );
+		$update_status = CourseModel::bulk_update_course_status( $course_ids, $action );
 
 		do_action( 'after_tutor_course_bulk_action_update', $action, $bulk_ids );
 
@@ -348,60 +339,32 @@ class Course_List {
 	 * Handle ajax request for updating course status
 	 *
 	 * @since 2.0.0
+	 * @since 4.2.5 Capability gate, status allow-list and private status rule added.
 	 *
 	 * @return void
 	 */
 	public static function tutor_change_course_status() {
 		tutor_utils()->checking_nonce();
+		tutor_utils()->check_current_user_capability( 'edit_tutor_courses' );
 
-		$status = Input::post( 'status' );
+		$status = Input::post( 'status', '' );
 		$id     = Input::post( 'id', 0, Input::TYPE_INT );
-		$course = get_post( $id );
 
-		// Check if user is privileged.
-		if ( ! User::is_admin() ) {
-
-			if ( ! tutor_utils()->can_user_edit_course( get_current_user_id(), $course->ID ) ) {
-				wp_send_json_error( tutor_utils()->error_message() );
-			}
-
-			$can_delete_course  = tutor_utils()->get_option( 'instructor_can_delete_course' );
-			$can_publish_course = tutor_utils()->get_option( 'instructor_can_publish_course' );
-
-			if ( CourseModel::STATUS_PUBLISH === $status && ! $can_publish_course ) {
-				wp_send_json_error( tutor_utils()->error_message() );
-			}
-
-			if ( CourseModel::STATUS_TRASH === $status && $can_delete_course ) {
-				$args       = array(
-					'ID'          => $id,
-					'post_status' => $status,
-				);
-				$trash_post = wp_update_post( $args );
-
-				if ( $trash_post ) {
-					wp_send_json_success( __( 'Course trashed successfully', 'tutor' ) );
-				}
-			}
-		}
-
-		if ( ! CourseModel::get_post_types( $course ) ) {
+		if ( ! $id || ! in_array( $status, Course::course_status_list(), true ) || ! self::can_set_status( $status ) ) {
 			wp_send_json_error( tutor_utils()->error_message() );
 		}
 
-		$args = array(
-			'ID'          => $id,
-			'post_status' => $status,
-		);
+		$updated = CourseModel::update_course_status( $id, $status );
 
-		if ( CourseModel::STATUS_FUTURE === $course->post_status && CourseModel::STATUS_PUBLISH === $status ) {
-			$args['post_status']   = CourseModel::STATUS_PUBLISH;
-			$args['post_date']     = current_time( 'mysql' );
-			$args['post_date_gmt'] = current_time( 'mysql', 1 );
+		if ( $updated ) {
+			if ( CourseModel::STATUS_TRASH === $status ) {
+				wp_send_json_success( __( 'Course trashed successfully', 'tutor' ) );
+			}
+			wp_send_json_success();
+		} else {
+			wp_send_json_error( tutor_utils()->error_message() );
 		}
 
-		wp_update_post( $args );
-		wp_send_json_success();
 		exit;
 	}
 
@@ -409,21 +372,20 @@ class Course_List {
 	 * Handle ajax request for deleting course
 	 *
 	 * @since 2.0.0
+	 * @since 4.2.5 Capability gate added.
 	 *
 	 * @return void JSON response
 	 */
 	public static function tutor_course_delete() {
 		tutor_utils()->checking_nonce();
+		tutor_utils()->check_current_user_capability( 'edit_tutor_courses' );
 
-		$user_id   = get_current_user_id();
 		$course_id = Input::post( 'id', 0, Input::TYPE_INT );
-
-		// Check if user is privileged.
-		if ( ! tutor_utils()->can_user_edit_course( $user_id, $course_id ) ) {
-			wp_send_json_error( tutor_utils()->error_message() );
+		if ( ! $course_id ) {
+			wp_send_json_error( __( 'Course delete failed ', 'tutor' ) );
 		}
 
-		$delete = CourseModel::delete_course( $course_id );
+		$delete = CourseModel::delete_course( $course_id, self::should_force_delete( $course_id ) );
 
 		if ( $delete ) {
 			wp_send_json_success( __( 'Course has been deleted ', 'tutor' ) );
@@ -437,20 +399,25 @@ class Course_List {
 	/**
 	 * Execute bulk delete action
 	 *
-	 * @since 2.0.0
+	 * Admins permanently delete courses that are already in trash,
+	 * every other course is moved to trash.
 	 *
-	 * @param string $bulk_ids ids that need to update.
+	 * @since 2.0.0
+	 * @since 4.2.5 Permanent delete only applies to trashed courses.
+	 *
+	 * @param string|array $bulk_ids comma separated ids or array of ids.
 	 *
 	 * @return bool
 	 */
 	public static function bulk_delete_course( $bulk_ids ): bool {
-		$bulk_ids = explode( ',', sanitize_text_field( $bulk_ids ) );
-
-		foreach ( $bulk_ids as $post_id ) {
-			CourseModel::delete_course( $post_id );
+		$success_count = 0;
+		foreach ( self::parse_course_ids( $bulk_ids ) as $course_id ) {
+			if ( CourseModel::delete_course( $course_id, self::should_force_delete( $course_id ) ) ) {
+				++$success_count;
+			}
 		}
 
-		return true;
+		return $success_count > 0;
 	}
 
 	/**
@@ -464,22 +431,101 @@ class Course_List {
 	 * @return bool
 	 */
 	public static function update_course_status( string $status, $bulk_ids ): bool {
-		global $wpdb;
-		$post_table = $wpdb->posts;
-		$status     = sanitize_text_field( $status );
-		$bulk_ids   = sanitize_text_field( $bulk_ids );
+		return CourseModel::bulk_update_course_status( $bulk_ids, $status );
+	}
 
-		$ids       = array_map( 'intval', explode( ',', $bulk_ids ) );
-		$in_clause = QueryHelper::prepare_in_clause( $ids );
+	/**
+	 * Check whether a bulk action is allowed.
+	 *
+	 * @since 4.2.5
+	 *
+	 * @param string $action bulk action name.
+	 *
+	 * @return bool
+	 */
+	public static function is_valid_bulk_action( string $action ): bool {
+		return 'delete' === $action || in_array( $action, Course::course_status_list(), true );
+	}
 
-		$wpdb->query(
-			$wpdb->prepare(
-				"UPDATE {$post_table} SET post_status = %s WHERE ID IN ($in_clause)", //phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-				$status
-			)
-		);
+	/**
+	 * Check whether the current user may set a course status from the course list.
+	 *
+	 * A private course is visible to privileged users, so non-admins need the
+	 * same permission as publishing to set it.
+	 *
+	 * @since 4.2.5
+	 *
+	 * @param string $status target course status.
+	 *
+	 * @return bool
+	 */
+	public static function can_set_status( string $status ): bool {
+		if ( User::is_admin() || CourseModel::STATUS_PRIVATE !== $status ) {
+			return true;
+		}
 
-		return true;
+		return (bool) tutor_utils()->get_option( 'instructor_can_publish_course', false );
+	}
+
+	/**
+	 * Whether a course should be permanently deleted.
+	 *
+	 * Only admins can permanently delete, and only courses already in trash.
+	 *
+	 * @since 4.2.5
+	 *
+	 * @param int $course_id course id.
+	 *
+	 * @return bool
+	 */
+	public static function should_force_delete( int $course_id ): bool {
+		return User::is_admin() && CourseModel::STATUS_TRASH === get_post_status( $course_id );
+	}
+
+	/**
+	 * Parse comma separated or array course ids into unique positive integers.
+	 *
+	 * @since 4.2.5
+	 *
+	 * @param string|array $bulk_ids course ids.
+	 *
+	 * @return int[]
+	 */
+	private static function parse_course_ids( $bulk_ids ): array {
+		if ( is_string( $bulk_ids ) ) {
+			$bulk_ids = explode( ',', $bulk_ids );
+		}
+
+		if ( ! is_array( $bulk_ids ) ) {
+			return array();
+		}
+
+		return array_values( array_unique( array_filter( array_map( 'absint', $bulk_ids ) ) ) );
+	}
+
+	/**
+	 * Keep only the course ids the current user is allowed to apply an action on.
+	 *
+	 * @since 4.2.5
+	 *
+	 * @param string|array $bulk_ids course ids.
+	 * @param string       $action   bulk action (delete or a course status).
+	 *
+	 * @return int[]
+	 */
+	public static function get_permitted_course_ids( $bulk_ids, string $action ): array {
+		$permitted = array();
+		foreach ( self::parse_course_ids( $bulk_ids ) as $course_id ) {
+			$is_allowed = 'delete' === $action
+				? CourseModel::can_user_delete( $course_id, self::should_force_delete( $course_id ) )
+				: self::can_set_status( $action ) && CourseModel::can_user_update_status( $course_id, $action );
+
+			if ( $is_allowed ) {
+				$permitted[] = $course_id;
+			}
+		}
+
+		return $permitted;
 	}
 
 	/**

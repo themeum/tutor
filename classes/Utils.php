@@ -2910,7 +2910,6 @@ class Utils {
 		if ( $this->should_show_dicussion_menu() ) {
 			$other_menus['discussions'] = array(
 				'title'       => __( 'Discussions', 'tutor' ),
-				'auth_cap'    => tutor()->instructor_role,
 				'icon'        => Icon::QA,
 				'active_icon' => Icon::QA_FILL,
 			);
@@ -4308,7 +4307,7 @@ class Utils {
 		}
 
 		if ( ! empty( $args['comment_approved'] ) ) {
-			$extra_where_clause = ' AND ' . QueryHelper::prepare_where_clause( array( 'comment_approved' => $args['comment_approved'] ) );
+			$extra_where_clause .= ' AND ' . QueryHelper::prepare_where_clause( array( 'comment_approved' => $args['comment_approved'] ) );
 		}
 
 		if ( '' !== $course_id && absint( $course_id ) > 0 ) {
@@ -5408,8 +5407,6 @@ class Utils {
 	 * @return array|null|object
 	 */
 	public function get_random_questions_by_quiz( $quiz_id = 0 ) {
-		global $wpdb;
-
 		$quiz_id = $this->get_post_id( $quiz_id );
 		$attempt = $this->is_started_quiz( $quiz_id );
 		if ( ! $attempt ) {
@@ -5433,26 +5430,20 @@ class Utils {
 			$order    = 'ASC';
 		}
 
-		$where = array(
-			'quiz_id' => $quiz_id,
-		);
+		$query = DB::table( 'tutor_quiz_questions' )->where( 'quiz_id', $quiz_id );
 
 		$exclude_types = apply_filters( 'tutor_filter_unsupported_quiz_question_types', array() );
 
 		if ( tutor_utils()->count( $exclude_types ) ) {
-			$exclude_types          = array_unique( $exclude_types );
-			$where['question_type'] = array( 'NOT IN', $exclude_types );
+			$exclude_types = array_unique( $exclude_types );
+			$query->where_not_in( 'question_type', $exclude_types );
 		}
 
-		$limit = $total_questions ? $total_questions : -1;
+		if ( $total_questions > 0 ) {
+			$query->limit( $total_questions );
+		}
 
-		$questions = QueryHelper::get_all(
-			'tutor_quiz_questions',
-			$where,
-			$order_by,
-			$limit,
-			$order
-		);
+		$questions = $query->order_by_raw( trim( $order_by . ' ' . $order ) )->get();
 
 		return $questions;
 	}
@@ -5609,7 +5600,8 @@ class Utils {
 			return $this->is_tutor_frontend_dashboard( $subpage );
 		}
 
-		$has_shortcode = has_shortcode( get_the_content(), 'tutor_dashboard' );
+		$post          = get_post( get_the_ID() );
+		$has_shortcode = $post && has_shortcode( $post->post_content, 'tutor_dashboard' );
 		if ( $has_shortcode ) {
 			return true;
 		}
@@ -5883,18 +5875,21 @@ class Utils {
 				'share_class' => 's_facebook',
 				'icon_html'   => '<i class="tutor-valign-middle tutor-icon-brand-facebook"></i>',
 				'text'        => '',
+				'label'       => __( 'Share on Facebook', 'tutor' ),
 				'color'       => '#3877EA',
 			),
 			'twitter'  => array(
 				'share_class' => 's_twitter',
 				'icon_html'   => '<i class="tutor-valign-middle tutor-icon-brand-x-twitter"></i>',
 				'text'        => '',
+				'label'       => __( 'Share on X', 'tutor' ),
 				'color'       => '#000000',
 			),
 			'linkedin' => array(
 				'share_class' => 's_linkedin',
 				'icon_html'   => '<i class="tutor-valign-middle tutor-icon-brand-linkedin"></i>',
 				'text'        => '',
+				'label'       => __( 'Share on LinkedIn', 'tutor' ),
 				'color'       => '#3967B6',
 			),
 		);
@@ -7659,9 +7654,12 @@ class Utils {
 
 				case 'review':
 				case 'qa_question':
-					$question = get_comment( $object_id );
-					if ( is_a( $question, 'WP_Comment' ) ) {
-						$course_id = $question->comment_post_ID;
+					$comment      = get_comment( $object_id );
+					$comment_type = 'qa_question' === $content
+									? Q_And_A::COMMENT_TYPE
+									: Reviews::COURSE_RATING;
+					if ( is_a( $comment, 'WP_Comment' ) && $comment_type === $comment->comment_type ) {
+						$course_id = $comment->comment_post_ID;
 					}
 					break;
 
@@ -10182,14 +10180,14 @@ class Utils {
 			);
 		}
 
-		if ( is_plugin_active( 'droip/droip.php' ) ) {
-			$name             = 'droip';
+		if ( is_plugin_active( 'kirki/kirki.php' ) ) {
+			$name             = 'kirki';
 			$editors[ $name ] = array(
 				'name'  => $name,
-				'label' => __( 'Droip', 'tutor' ),
+				'label' => __( 'Kirki', 'tutor' ),
 				'link'  => add_query_arg(
 					array(
-						'action'  => 'droip',
+						'action'  => 'kirki',
 						'post_id' => $post_id,
 					),
 					get_permalink( $post_id )
@@ -10245,8 +10243,8 @@ class Utils {
 			$name = 'elementor';
 		}
 
-		if ( 'droip' === get_post_meta( $post_id, 'droip_editor_mode', true ) ) {
-			$name = 'droip';
+		if ( 'kirki' === get_post_meta( $post_id, 'kirki_editor_mode', true ) ) {
+			$name = 'kirki';
 		}
 
 		$editor_list = $this->get_editor_list( $post_id );
@@ -10695,5 +10693,25 @@ class Utils {
 	 */
 	public function is_multi_dimensional_array( array $data ): bool {
 		return isset( $data[0] ) && is_array( $data[0] );
+	}
+
+	/**
+	 * Get admin user id.
+	 *
+	 * @since 4.2.2
+	 *
+	 * @return int
+	 */
+	public function get_admin_user_id(): int {
+		$admin = get_users(
+			array(
+				'role'    => User::ADMIN,
+				'number'  => 1,
+				'orderby' => 'ID',
+				'order'   => 'ASC',
+			)
+		);
+
+		return ! empty( $admin ) ? $admin[0]->ID : 0;
 	}
 }

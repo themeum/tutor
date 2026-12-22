@@ -130,7 +130,8 @@ const QuestionList = ({ isEditing }: { isEditing: boolean }) => {
                 answer_id: nanoid(),
                 _data_status: QuizDataStatus.NEW,
                 is_saved: true,
-                answer_title: __('True', 'tutor'),
+                // Do not translate; stored as canonical value.
+                answer_title: 'True',
                 is_correct: '1',
                 answer_order: 1,
                 answer_two_gap_match: '',
@@ -142,7 +143,8 @@ const QuestionList = ({ isEditing }: { isEditing: boolean }) => {
                 answer_id: nanoid(),
                 is_saved: true,
                 _data_status: QuizDataStatus.NEW,
-                answer_title: __('False', 'tutor'),
+                // Do not translate; stored as canonical value.
+                answer_title: 'False',
                 is_correct: '0',
                 answer_order: 2,
                 answer_two_gap_match: '',
@@ -409,7 +411,7 @@ const QuestionList = ({ isEditing }: { isEditing: boolean }) => {
           <Button
             type="button"
             size="small"
-            data-cy="add-question"
+            data-testid="add-question"
             ref={addButtonRef}
             aria-label={__('Add question', 'tutor')}
             isIconOnly
@@ -625,7 +627,7 @@ const QuestionList = ({ isEditing }: { isEditing: boolean }) => {
                         setIsOpen(false);
                       }}
                       icon={<SVGIcon name="contentBank" width={24} height={24} />}
-                      data-cy="add-from-content-bank"
+                      data-testid="add-from-content-bank"
                     >
                       {__('Add from Content Bank', 'tutor')}
                     </Button>

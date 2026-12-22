@@ -523,6 +523,7 @@ body:has(#wpadminbar)
 
   [data-title] {
     @include tutor-typography(small, regular, subdued);
+    @include tutor-text-wrap();
   }
 
   [data-body] {

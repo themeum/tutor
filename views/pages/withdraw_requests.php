@@ -125,7 +125,7 @@ $filters = array(
 								$user_data = get_userdata( $list->user_id );
 								$details   = tutor_unserialize( $list->method_data );
 								$alert     = ( 'pending' == $list->status ? 'warning' : ( 'rejected' === $list->status ? 'danger' : ( 'approved' === $list->status ? 'success' : 'default' ) ) );
-								$data_name = isset( $details['account_name']['value'] ) ? $details['account_name']['value'] : $user_data->display_name;
+								$data_name = isset( $details['account_name']['value'] ) ? wp_strip_all_tags( $details['account_name']['value'] ) : wp_strip_all_tags( $user_data->display_name );
 							if ( ! $details ) {
 								continue;
 							}
@@ -292,7 +292,7 @@ $filters = array(
 											<span class="tutor-fs-7 tutor-fw-medium tutor-color-black">
 												<i class="tutor-icon-circle-info tutor-color-muted" aria-hidden="true"></i>
 											</span>
-											<div class="tutor-tooltip-wrap-area tutor-fs-7 tooltip-txt <?php echo esc_attr( is_rtl() ? 'tooltip-right' : 'tooltip-left' ); ?>">
+											<div class="tutor-tooltip-wrap-area tutor-fs-7 tooltip-txt tooltip-left">
 												<div class="withdraw-tutor-tooltip-content tutor-fs-7 tutor-d-flex tutor-align-center">
 													<span>
 													<?php

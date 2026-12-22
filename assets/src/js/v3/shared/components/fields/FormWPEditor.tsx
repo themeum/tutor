@@ -67,7 +67,7 @@ interface CustomEditorOverlayProps {
 }
 
 const customEditorIcons: { [key: string]: IconCollection } = {
-  droip: 'droipColorized',
+  kirki: 'kirkiColorized',
   elementor: 'elementorColorized',
   gutenberg: 'gutenbergColorized',
   divi: 'diviColorized',
@@ -189,7 +189,7 @@ const FormWPEditor = ({
   const [customEditorLoading, setCustomEditorLoading] = useState<string | null>(null);
 
   const filteredEditors = editors.filter(
-    (editor) => isAdmin || (isInstructor && hasWpAdminAccess) || editor.name === 'droip',
+    (editor) => isAdmin || (isInstructor && hasWpAdminAccess) || editor.name === 'kirki',
   );
 
   const hasAvailableCustomEditors = hasCustomEditorSupport && filteredEditors.length > 0;

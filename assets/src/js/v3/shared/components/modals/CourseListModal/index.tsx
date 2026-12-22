@@ -71,7 +71,7 @@ function CourseListModal({ title, closeModal, actions, form, type = 'courses' }:
           variant="primary"
           onClick={handleAddCourses}
           disabled={selectedItems.length === 0 && addedItems.length === 0}
-          data-cy="add-courses"
+          data-testid="add-courses"
         >
           {addedItems.length > 0 ? __('Update', __TUTOR_TEXT_DOMAIN__) : __('Add', __TUTOR_TEXT_DOMAIN__)}
         </Button>

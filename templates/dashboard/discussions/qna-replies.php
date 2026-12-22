@@ -7,6 +7,13 @@
  * @author Themeum <support@themeum.com>
  * @link https://themeum.com
  * @since 4.0.0
+ *
+ * Variables provided by the Q_And_A::load_replies
+ *
+ * @var array   $replies
+ * @var int     $user_id
+ * @var string  $replies_order
+ * @var bool    $has_access
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -45,7 +52,7 @@ use TUTOR\User;
 				<div class="tutor-flex-1">
 					<div class="tutor-flex tutor-items-center tutor-gap-5 tutor-mb-2 tutor-small">
 						<span class="tutor-discussion-card-author">
-							<?php echo esc_html( $reply->comment_author ); ?>
+							<?php echo esc_html( tutor_utils()->display_name( $reply->user_id ) ); ?>
 						</span>
 						<span class="tutor-text-secondary">
 							<?php

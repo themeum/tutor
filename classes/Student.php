@@ -27,7 +27,7 @@ class Student {
 	 *
 	 * @since 1.0.0
 	 *
-	 * @var $error_msgs
+	 * @var string|string[]
 	 */
 	protected $error_msgs = '';
 
@@ -95,7 +95,12 @@ class Student {
 			$validation_errors['email'] = __( 'Valid E-Mail is required', 'tutor' );
 		}
 
-		if ( tutor_utils()->input_old( 'password' ) !== tutor_utils()->input_old( 'password_confirmation' ) ) {
+		// phpcs:disable -- Password is unslashed and not sanitized, as sanitization may alter valid password characters. Ex: ab<c%41 to ab&lt;c
+		$password              = wp_unslash( $_POST['password'] ?? '' );
+		$password_confirmation = wp_unslash( $_POST['password_confirmation'] ?? '' );
+		// phpcs:enable
+
+		if ( $password !== $password_confirmation ) {
 			$validation_errors['password_confirmation'] = __( 'Your passwords should match each other. Please recheck.', 'tutor' );
 		}
 
@@ -109,8 +114,8 @@ class Student {
 		$last_name  = sanitize_text_field( tutor_utils()->input_old( 'last_name' ) );
 		$email      = sanitize_text_field( tutor_utils()->input_old( 'email' ) );
 		$user_login = sanitize_text_field( tutor_utils()->input_old( 'user_login' ) );
-		$password   = sanitize_text_field( tutor_utils()->input_old( 'password' ) );
-		$userdata   = array(
+
+		$userdata = array(
 			'user_login' => $user_login,
 			'user_email' => $email,
 			'first_name' => $first_name,
@@ -197,13 +202,13 @@ class Student {
 		$user_id = get_current_user_id();
 		do_action( 'tutor_profile_update_before', $user_id );
 
-		$first_name              = Input::sanitize_with_strip_tags( tutor_utils()->input_old( 'first_name' ) );
-		$last_name               = Input::sanitize_with_strip_tags( tutor_utils()->input_old( 'last_name' ) );
-		$phone_number            = Input::sanitize_with_strip_tags( tutor_utils()->input_old( 'phone_number' ) );
+		$first_name              = Input::post( 'first_name', '', Input::TYPE_HTML_DECODE );
+		$last_name               = Input::post( 'last_name', '', Input::TYPE_HTML_DECODE );
+		$phone_number            = Input::post( 'phone_number', '', Input::TYPE_HTML_DECODE );
+		$tutor_profile_job_title = Input::post( 'tutor_profile_job_title', '', Input::TYPE_HTML_DECODE );
+		$timezone                = Input::post( 'timezone', '', Input::TYPE_HTML_DECODE );
+		$display_name            = Input::post( 'display_name', '', Input::TYPE_HTML_DECODE );
 		$tutor_profile_bio       = wp_kses( Input::post( 'tutor_profile_bio', '', Input::TYPE_KSES_POST ), tutor_utils()->allowed_profile_bio_tags() );
-		$tutor_profile_job_title = sanitize_text_field( tutor_utils()->input_old( 'tutor_profile_job_title' ) );
-		$timezone                = Input::sanitize_with_strip_tags( Input::post( 'timezone', '' ) );
-		$display_name            = Input::sanitize_with_strip_tags( tutor_utils()->input_old( 'display_name' ) );
 
 		$userdata = array(
 			'ID'           => $user_id,
@@ -285,9 +290,11 @@ class Student {
 
 		$user = wp_get_current_user();
 
-		$previous_password    = Input::post( 'previous_password', '' );
-		$new_password         = Input::post( 'new_password', '' );
-		$confirm_new_password = Input::post( 'confirm_new_password', '' );
+		// phpcs:disable -- Password is unslashed and not sanitized, as sanitization may alter valid password characters. Ex: foo%123 to foo&lt;123, foo
+		$previous_password    = wp_unslash( $_POST['previous_password'] ?? '' );
+		$new_password         = wp_unslash( $_POST['new_password'] ?? '' );
+		$confirm_new_password = wp_unslash( $_POST['confirm_new_password'] ?? '' );
+		// phpcs:enable
 
 		$previous_password_checked = wp_check_password( $previous_password, $user->user_pass, $user->ID );
 
@@ -318,6 +325,7 @@ class Student {
 	 * Handle social links
 	 *
 	 * @since 2.0.0
+	 * @since 4.2.5 Social links are validated as http(s) URLs matching the field pattern before saving.
 	 *
 	 * @return void
 	 */
@@ -326,11 +334,31 @@ class Student {
 
 		$user_id           = get_current_user_id();
 		$tutor_user_social = tutor_utils()->tutor_user_social_icons();
+		$social_links      = array();
 
 		foreach ( $tutor_user_social as $key => $social ) {
-			$user_social_value = sanitize_text_field( tutor_utils()->input_old( $key ) );
-			if ( '' !== $user_social_value ) {
-				update_user_meta( $user_id, $key, $user_social_value );
+			$raw_value = Input::post( $key, '', Input::TYPE_HTML_DECODE );
+			$url       = '' === $raw_value ? '' : esc_url_raw( $raw_value, array( 'http', 'https' ) );
+
+			if ( '' !== $url && ! self::matches_social_pattern( $url, (string) ( $social['pattern'] ?? '' ), $key ) ) {
+				$url = '';
+			}
+
+			if ( '' !== $raw_value && '' === $url ) {
+				wp_send_json_error(
+					array(
+						/* translators: %s: social network label */
+						'message' => sprintf( __( 'Please enter a valid %s URL.', 'tutor' ), $social['label'] ?? $key ),
+					)
+				);
+			}
+
+			$social_links[ $key ] = $url;
+		}
+
+		foreach ( $social_links as $key => $url ) {
+			if ( '' !== $url ) {
+				update_user_meta( $user_id, $key, $url );
 			} else {
 				delete_user_meta( $user_id, $key );
 			}
@@ -338,6 +366,52 @@ class Student {
 
 		wp_send_json_success( array( 'message' => __( 'Social Profile Updated', 'tutor' ) ) );
 		die();
+	}
+
+	/**
+	 * Check a social link against its field pattern.
+	 *
+	 * The patterns come from tutor_user_social_icons() and are written for the
+	 * HTML/JS form, with slashes already escaped, so a `~` delimiter is used.
+	 * The check is skipped when a filter removes the pattern or supplies an
+	 * invalid one, so a broken filter does not block every save. An invalid
+	 * pattern is logged instead of raising a PHP warning.
+	 *
+	 * @since 4.2.5
+	 *
+	 * @param string $url     Sanitized URL.
+	 * @param string $pattern Field pattern without delimiters.
+	 * @param string $key     Social meta key, used for logging.
+	 *
+	 * @return bool
+	 */
+	private static function matches_social_pattern( string $url, string $pattern, string $key ): bool {
+		if ( '' === $pattern ) {
+			return true;
+		}
+
+		// Catch the compile warning of an invalid pattern only for this call.
+		$has_regex_error = false;
+		set_error_handler( // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler -- scoped to one preg_match call and restored below.
+			static function () use ( &$has_regex_error ) {
+				$has_regex_error = true;
+				return true;
+			},
+			E_WARNING
+		);
+
+		try {
+			$matched = preg_match( '~' . str_replace( '~', '\~', $pattern ) . '~i', $url );
+		} finally {
+			restore_error_handler();
+		}
+
+		if ( false === $matched || $has_regex_error ) {
+			tutor_log( "Invalid social link pattern for {$key}, pattern check skipped." );
+			return true;
+		}
+
+		return 1 === $matched;
 	}
 
 	/**
@@ -401,6 +475,6 @@ class Student {
 			),
 		);
 
-		return $courses_tab;
+		return apply_filters( 'tutor_dashboard_courses_tab', $courses_tab, $active_tab );
 	}
 }
