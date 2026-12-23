@@ -68,7 +68,8 @@ test.describe('LaTeX rendering with the MathJax-LaTeX plugin @feature', () => {
   test('downloads no MathJax on a Tutor page without math', async ({ adminPage }) => {
     const requests = trackMathJaxRequests(adminPage);
 
-    await adminPage.goto(backendUrls.students);
+    // Not a list page: their course filter shows every course title, math included.
+    await adminPage.goto(backendUrls.tools);
     await adminPage.waitForLoadState('networkidle');
 
     expect(requests).toEqual([]);
