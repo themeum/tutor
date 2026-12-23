@@ -852,8 +852,31 @@ class CurriculumAbilities {
 				return new \WP_Error( 'tutor_mcp_invalid', __( 'Invalid external video URL. Only http and https URLs are allowed.', 'tutor' ) );
 			}
 			$video_data['source_external_url'] = $url;
-		} elseif ( isset( $input[ $source_key ] ) ) {
-			$video_data[ $source_key ] = (string) $input[ $source_key ];
+		} elseif ( 'youtube' === $source ) {
+			$url = sanitize_text_field( (string) ( $input['source_youtube'] ?? '' ) );
+			if ( ! tutor_utils()->get_youtube_video_id( $url ) ) {
+				return new \WP_Error( 'tutor_mcp_invalid', __( 'Invalid YouTube video URL.', 'tutor' ) );
+			}
+			$video_data['source_youtube'] = $url;
+		} elseif ( 'vimeo' === $source ) {
+			$url = sanitize_text_field( (string) ( $input['source_vimeo'] ?? '' ) );
+			if ( ! tutor_utils()->get_vimeo_video_data( $url ) ) {
+				return new \WP_Error( 'tutor_mcp_invalid', __( 'Invalid Vimeo video URL.', 'tutor' ) );
+			}
+			$video_data['source_vimeo'] = $url;
+		} else {
+			$value = trim( (string) ( $input[ $source_key ] ?? '' ) );
+			if ( '' === $value ) {
+				return new \WP_Error(
+					'tutor_mcp_invalid',
+					sprintf(
+						/* translators: %s: video source input key. */
+						__( '%s is required.', 'tutor' ),
+						$source_key
+					)
+				);
+			}
+			$video_data[ $source_key ] = $value;
 		}
 
 		$video = Lesson::save_video_meta( $lesson_id, $video_data );

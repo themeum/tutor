@@ -2486,6 +2486,30 @@ class Utils {
 	}
 
 	/**
+	 * Get the Vimeo video ID and private link hash from URL
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param string $url URL.
+	 *
+	 * @return array{id: string, hash: string}|false Video ID and hash, false if URL is not a Vimeo video URL.
+	 */
+	public function get_vimeo_video_data( $url = '' ) {
+		if ( ! $url ) {
+			return false;
+		}
+
+		if ( ! preg_match( '%^https?:\/\/(?:www\.|player\.)?vimeo\.com\/(?:channels\/(?:\w+\/)?|groups\/[^\/]*\/videos\/|album\/\d+\/video\/|video\/)?(\d+)(?:\/([a-zA-Z0-9]+))?(?:$|\/|\?)(?:[?]?.*)?$%im', $url, $match ) ) {
+			return false;
+		}
+
+		return array(
+			'id'   => $match[1] ?? '',
+			'hash' => $match[2] ?? '',
+		);
+	}
+
+	/**
 	 * Enrol Status change
 	 *
 	 * @since 1.6.1

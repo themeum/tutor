@@ -17,14 +17,9 @@ $disable_default_player_vimeo = tutor_utils()->get_option( 'disable_default_play
 
 $video_info = tutor_utils()->get_video_info();
 $video_info = $video_info ? (array) $video_info : array();
-$video_url  = tutor_utils()->avalue_dot( 'source_vimeo', $video_info );
-$video_id   = '';
-$video_hash = '';
-
-if ( preg_match( '%^https?:\/\/(?:www\.|player\.)?vimeo\.com\/(?:channels\/(?:\w+\/)?|groups\/[^\/]*\/videos\/|album\/\d+\/video\/|video\/)?(\d+)(?:\/([a-zA-Z0-9]+))?(?:$|\/|\?)(?:[?]?.*)?$%im', $video_url, $match ) ) {
-	$video_id   = $match[1] ?? '';
-	$video_hash = $match[2] ?? '';
-}
+$video_data = tutor_utils()->get_vimeo_video_data( tutor_utils()->avalue_dot( 'source_vimeo', $video_info ) );
+$video_id   = $video_data ? $video_data['id'] : '';
+$video_hash = $video_data ? $video_data['hash'] : '';
 
 $embed_url = "https://player.vimeo.com/video/{$video_id}";
 
