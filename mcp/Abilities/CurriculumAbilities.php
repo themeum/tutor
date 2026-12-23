@@ -795,22 +795,15 @@ class CurriculumAbilities {
 	 * @return int[]
 	 */
 	private function get_quiz_answer_image_ids( int $quiz_id ): array {
-		if ( ! $quiz_id ) {
+		if ( ! $quiz_id || tutor()->quiz_post_type !== get_post_type( $quiz_id ) ) {
 			return array();
 		}
 
-		$questions = QueryHelper::get_all(
-			'tutor_quiz_questions',
-			array( 'quiz_id' => $quiz_id ),
-			'question_id',
-			-1,
-			'ASC'
-		);
+		$quiz      = QuizModel::get_quiz_details( $quiz_id );
 		$image_ids = array();
 
-		foreach ( (array) $questions as $question ) {
-			$answers = QuizModel::get_question_answers( (int) $question->question_id, $question->question_type );
-			foreach ( (array) $answers as $answer ) {
+		foreach ( $quiz->questions as $question ) {
+			foreach ( (array) $question->question_answers as $answer ) {
 				$image_id = absint( $answer->image_id ?? 0 );
 				if ( $image_id ) {
 					$image_ids[] = $image_id;
@@ -1246,17 +1239,9 @@ class CurriculumAbilities {
 			return new \WP_Error( 'tutor_mcp_not_found', __( 'Quiz not found.', 'tutor' ) );
 		}
 
-		$questions = QueryHelper::get_all(
-			'tutor_quiz_questions',
-			array( 'quiz_id' => $quiz_id ),
-			'question_id',
-			-1,
-			'ASC'
-		);
-
+		$quiz           = QuizModel::get_quiz_details( $quiz_id );
 		$quiz_questions = array();
-		foreach ( (array) $questions as $question ) {
-			$answers          = QuizModel::get_question_answers( (int) $question->question_id, $question->question_type );
+		foreach ( $quiz->questions as $question ) {
 			$quiz_questions[] = array(
 				'question_id'          => (int) $question->question_id,
 				'question_title'       => (string) $question->question_title,
@@ -1264,7 +1249,7 @@ class CurriculumAbilities {
 				'question_type'        => (string) $question->question_type,
 				'question_mark'        => $question->question_mark,
 				'question_settings'    => $question->question_settings,
-				'question_answers'     => json_decode( wp_json_encode( $answers ), true ),
+				'question_answers'     => json_decode( wp_json_encode( $question->question_answers ), true ),
 			);
 		}
 
