@@ -56,7 +56,7 @@ const getMathText = (root: Element): string => {
 
 /** The parts of `root` outside React's DOM, so MathJax never walks into it. */
 const collectTypesetRoots = (root: Element): Element[] => {
-  if (!root.querySelector('*') || !Array.from(root.querySelectorAll('*')).some(isReactNode)) {
+  if (!Array.from(root.querySelectorAll('*')).some(isReactNode)) {
     return [root];
   }
 

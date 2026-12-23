@@ -8,9 +8,12 @@
  * math is first shown.
  */
 
+import { TUTOR_CUSTOM_EVENTS } from '@Core/ts/constant';
+
+const MATH_PATTERN = /\$\$[^$]+\$\$|\\\(|\\\[|\\begin\{/;
 // `$` pairs follow the TeX/pandoc rule (no inner edge spaces, no digit after) so prices like `$5 or $10` stay plain text.
 // No lookbehind: Safari before 16.4 rejects it, which would fail the whole bundle.
-export const MATH_PATTERN = /\$[^$\s](?:[^$]*[^$\s])?\$(?!\d)|\\\(|\\\[|\\begin\{/;
+const SINGLE_DOLLAR_PATTERN = /\$[^$\s](?:[^$]*[^$\s])?\$(?!\d)/;
 
 const INLINE_STYLE_ID = 'tutor-mathjax-inline-style';
 const INLINE_STYLE = `
@@ -30,8 +33,17 @@ type MathJaxInstance = {
 
 type MathJaxWindow = Window & { MathJax?: MathJaxInstance; tutorMathJaxSrc?: unknown };
 
+/** MathJax ignores `$…$` unless the site adds it to `tex.inlineMath`, so `10$/month or 99$/year` is not math by default. */
+const isSingleDollarEnabled = (): boolean => {
+  const mathJax = (window as MathJaxWindow).MathJax;
+  // Before MathJax loads, `window.MathJax` is still the plugin's plain config object.
+  const config = (mathJax?.config ?? mathJax) as { tex?: { inlineMath?: unknown } } | undefined;
+
+  return JSON.stringify(config?.tex?.inlineMath ?? []).includes('"$"');
+};
+
 export const hasMath = (text: string): boolean => {
-  return MATH_PATTERN.test(text);
+  return MATH_PATTERN.test(text) || (SINGLE_DOLLAR_PATTERN.test(text) && isSingleDollarEnabled());
 };
 
 /** The plugin's script URL. Read from a read-only property PHP defines, never the DOM, which content could forge. */
@@ -47,8 +59,8 @@ const getWindowMathJax = (doc: Document): MathJaxInstance | undefined => {
 const mathJaxLoading = new WeakMap<Document, Promise<void>>();
 
 /**
- * MathJax styles injected by one component cannot reach the preview iframe,
- * so the inline rule is added to the document each MathJax output lives in.
+ * Added only to documents Tutor typesets (preview iframes included), not to a
+ * stylesheet: Tutor's CSS also loads on blog posts, whose equations must stay as they are.
  */
 const ensureInlineStyle = (doc: Document): void => {
   if (!doc.head || doc.getElementById(INLINE_STYLE_ID)) {
@@ -171,7 +183,9 @@ export const typesetElements = (doc: Document, elements: Element[], clear = fals
           mathJax.typesetClear?.();
         }
 
-        return mathJax.typesetPromise?.(active);
+        return mathJax.typesetPromise?.(active).then(() => {
+          doc.dispatchEvent(new CustomEvent(TUTOR_CUSTOM_EVENTS.MATH_RENDERED));
+        });
       };
 
       const startup = mathJax.startup;
