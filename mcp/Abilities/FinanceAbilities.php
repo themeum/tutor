@@ -103,7 +103,7 @@ class FinanceAbilities {
 				'course_price_total'       => (float) ( $earning->course_price_total ?? 0 ),
 				'course_price_grand_total' => (float) ( $earning->course_price_grand_total ?? 0 ),
 				'instructor_amount'        => (float) ( $earning->instructor_amount ?? 0 ),
-				'total_withdraw'           => (float) ( $earning->total_withdraw ?? 0 ),
+				'total_withdraw'           => (float) ( $earning->withdraws_amount ?? 0 ),
 				'balance'                  => (float) ( $earning->balance ?? 0 ),
 			),
 		);
