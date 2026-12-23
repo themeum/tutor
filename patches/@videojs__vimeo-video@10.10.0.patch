@@ -1,0 +1,48 @@
+diff --git a/dist/default/adapter.js b/dist/default/adapter.js
+index 214af37bab8d55f186500f444cbb3ccf0c668375..819a889ff06a2e60e687dc41410dfb6d2b352c47 100644
+--- a/dist/default/adapter.js
++++ b/dist/default/adapter.js
+@@ -537,9 +537,17 @@ var VimeoAdapter = class VimeoAdapter extends MediaPlayedRangesMixin(EventTarget
+ 			this.#isPictureInPicture = false;
+ 			emit("leavepictureinpicture");
+ 		});
+-		on("error", () => {
++		on("error", ({ method, name } = {}) => {
++			// Backport of videojs/video.js#9992 (ships in 10.10.1): a rejected method call (e.g. a
++			// seek past the duration) also arrives here; only a failed loadVideo or a privacy-blocked play is fatal.
++			const fatal = method === "loadVideo" && name !== "PasswordError" || method === "play" && name === "PrivacyError";
++			if (method && !fatal) {
++				if (method === "loadVideo") this.#loadComplete.resolve();
++				return;
++			}
++			// 4 (MEDIA_ERR_SRC_NOT_SUPPORTED), not 1 (MEDIA_ERR_ABORTED): the error dialog shows 1 as "You stopped media playback".
+ 			this.#error = {
+-				code: 1,
++				code: 4,
+ 				message: "Vimeo playback error"
+ 			};
+ 			emit("error");
+diff --git a/dist/dev/adapter.js b/dist/dev/adapter.js
+index 14a69bba62e4072883bfd0f0a9f40160322ace3b..7e78d8d65d20f1e190a5024cbc6c7d803ec084fe 100644
+--- a/dist/dev/adapter.js
++++ b/dist/dev/adapter.js
+@@ -537,9 +537,17 @@ var VimeoAdapter = class VimeoAdapter extends MediaPlayedRangesMixin(EventTarget
+ 			this.#isPictureInPicture = false;
+ 			emit("leavepictureinpicture");
+ 		});
+-		on("error", () => {
++		on("error", ({ method, name } = {}) => {
++			// Backport of videojs/video.js#9992 (ships in 10.10.1): a rejected method call (e.g. a
++			// seek past the duration) also arrives here; only a failed loadVideo or a privacy-blocked play is fatal.
++			const fatal = method === "loadVideo" && name !== "PasswordError" || method === "play" && name === "PrivacyError";
++			if (method && !fatal) {
++				if (method === "loadVideo") this.#loadComplete.resolve();
++				return;
++			}
++			// 4 (MEDIA_ERR_SRC_NOT_SUPPORTED), not 1 (MEDIA_ERR_ABORTED): the error dialog shows 1 as "You stopped media playback".
+ 			this.#error = {
+-				code: 1,
++				code: 4,
+ 				message: "Vimeo playback error"
+ 			};
+ 			emit("error");
