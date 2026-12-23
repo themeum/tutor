@@ -2056,7 +2056,7 @@ class Course extends Tutor_Base {
 	 *
 	 * @return void
 	 */
-	public function save_course_content_order( $sort_order = array() ) {
+	private function save_course_content_order( $sort_order = array() ) {
 		global $wpdb;
 
 		if ( ! tutor_utils()->count( $sort_order ) ) {
