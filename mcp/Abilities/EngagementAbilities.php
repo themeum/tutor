@@ -185,11 +185,7 @@ class EngagementAbilities {
 					'content'     => array( 'type' => 'string' ),
 				),
 			),
-			static function ( array $input ): bool {
-				$question_id = absint( $input['question_id'] ?? 0 );
-				return $question_id
-					&& tutor_utils()->can_user_manage( 'qa_question', $question_id );
-			},
+			Permissions::can_manage( 'qa_question', 'question_id' ),
 			array( $this, 'reply_to_question' ),
 			AbilityFactory::WRITE_HINTS
 		);
@@ -210,11 +206,7 @@ class EngagementAbilities {
 					),
 				),
 			),
-			static function ( array $input ): bool {
-				$question_id = absint( $input['question_id'] ?? 0 );
-				return $question_id
-					&& tutor_utils()->can_user_manage( 'qa_question', $question_id );
-			},
+			Permissions::can_manage( 'qa_question', 'question_id' ),
 			array( $this, 'set_question_flags' ),
 			AbilityFactory::WRITE_HINTS
 		);

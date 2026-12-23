@@ -4,8 +4,8 @@
  *
  * Holds MCP-specific gates (allow_write, can_connect) plus Course::check_access
  * equivalents, attachment reuse (can_use_attachment), and reusable permission
- * callbacks (admin, course_editor, content_editor, quiz_question_editor,
- * course_list). Course trash uses CourseModel::can_user_delete().
+ * callbacks (admin, course_editor, content_editor, can_manage,
+ * quiz_question_editor, course_list). Course trash uses CourseModel::can_user_delete().
  *
  * @package Tutor\Mcp
  * @author  Themeum <support@themeum.com>
@@ -185,6 +185,26 @@ class Permissions {
 
 			$course_id = (int) tutor_utils()->get_course_id_by( $type, $content_id );
 			return self::can_edit_course( $course_id );
+		};
+	}
+
+	/**
+	 * Object-manager permission callback for AbilityFactory::tool().
+	 *
+	 * Reads `$input[ $key ]` and delegates to tutor_utils()->can_user_manage().
+	 * Rejects empty IDs.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param string $type Object type passed to can_user_manage() (e.g. 'attempt', 'qa_question').
+	 * @param string $key  Input key for the object ID.
+	 * @return callable
+	 */
+	public static function can_manage( string $type, string $key ): callable {
+		return static function ( $input = null ) use ( $type, $key ): bool {
+			$input     = is_array( $input ) ? $input : array();
+			$object_id = absint( $input[ $key ] ?? 0 );
+			return $object_id && tutor_utils()->can_user_manage( $type, $object_id );
 		};
 	}
 

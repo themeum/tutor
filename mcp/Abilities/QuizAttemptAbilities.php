@@ -78,10 +78,7 @@ class QuizAttemptAbilities {
 					'attempt_id' => AbilityFactory::id_schema(),
 				),
 			),
-			static function ( array $input ): bool {
-				$attempt_id = absint( $input['attempt_id'] ?? 0 );
-				return $attempt_id && tutor_utils()->can_user_manage( 'attempt', $attempt_id );
-			},
+			Permissions::can_manage( 'attempt', 'attempt_id' ),
 			array( $this, 'get_quiz_attempt' )
 		);
 
@@ -113,10 +110,7 @@ class QuizAttemptAbilities {
 					),
 				),
 			),
-			static function ( array $input ): bool {
-				$attempt_id = absint( $input['attempt_id'] ?? 0 );
-				return $attempt_id && tutor_utils()->can_user_manage( 'attempt', $attempt_id );
-			},
+			Permissions::can_manage( 'attempt', 'attempt_id' ),
 			array( $this, 'review_quiz_attempt' ),
 			AbilityFactory::WRITE_HINTS
 		);
@@ -133,10 +127,7 @@ class QuizAttemptAbilities {
 					'attempt_id' => AbilityFactory::id_schema(),
 				),
 			),
-			static function ( array $input ): bool {
-				$attempt_id = absint( $input['attempt_id'] ?? 0 );
-				return $attempt_id && tutor_utils()->can_user_manage( 'attempt', $attempt_id );
-			},
+			Permissions::can_manage( 'attempt', 'attempt_id' ),
 			array( $this, 'delete_quiz_attempt' ),
 			AbilityFactory::DESTRUCTIVE_HINTS,
 			array(
