@@ -438,7 +438,7 @@ const importQuiz = (payload: ImportQuizPayload) => {
     string,
     {
       data: {
-        message: string;
+        message?: string;
       };
       success: boolean;
     }
@@ -456,13 +456,14 @@ export const useImportQuizMutation = () => {
         queryClient.invalidateQueries({
           queryKey: ['Topic'],
         });
+        // A success can still carry a message, e.g. how many questions were skipped.
         showToast({
-          message: __('Quiz imported successfully', 'tutor'),
-          type: 'success',
+          message: response.data?.message || __('Quiz imported successfully', 'tutor'),
+          type: response.data?.message ? 'warning' : 'success',
         });
       } else {
         showToast({
-          message: response.data.message,
+          message: response.data.message ?? '',
           type: 'danger',
         });
       }
