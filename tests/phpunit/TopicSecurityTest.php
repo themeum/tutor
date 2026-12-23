@@ -345,7 +345,7 @@ class TopicSecurityTest extends WP_UnitTestCase {
 		$response = $this->capture_json_response( array( $this->course_instance, 'tutor_save_topic' ) );
 
 		// wp_send_json_error was called.
-		$this->assertFalse( $response['success'] );
+		$this->assertEquals( HttpHelper::STATUS_FORBIDDEN, $response['status_code'] );
 		$topic = get_post( $this->topic_a );
 		$this->assertEquals( 'Topic A in Course A', $topic->post_title );
 	}
