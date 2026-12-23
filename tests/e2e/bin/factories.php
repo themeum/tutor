@@ -252,6 +252,8 @@ function e2e_factory_course( array $input ): array {
  * @return array
  */
 function e2e_factory_course_tree( array $input ): array {
+	global $wpdb;
+
 	$title       = $input['title'] ?? ( 'E2E Course Tree ' . wp_generate_password( 6, false ) );
 	$price       = $input['price'] ?? 0;
 	$price_type  = $input['price_type'] ?? ( ! empty( $price ) ? 'paid' : 'free' );
@@ -404,6 +406,48 @@ function e2e_factory_course_tree( array $input ): array {
 							update_post_meta( $quiz_id, (string) $mk, $mv );
 						}
 					}
+
+					// Seed quiz questions directly; used by DnD interaction specs.
+					if ( ! empty( $q_data['questions'] ) && is_array( $q_data['questions'] ) ) {
+						$questions_table = $wpdb->prefix . 'tutor_quiz_questions';
+						$answers_table   = $wpdb->prefix . 'tutor_quiz_question_answers';
+
+						foreach ( $q_data['questions'] as $question_index => $question_data ) {
+							$question_type = $question_data['type'] ?? 'matching';
+							$wpdb->insert(
+								$questions_table,
+								array(
+									'quiz_id'              => $quiz_id,
+									'question_title'       => $question_data['title'] ?? '',
+									'question_description' => '',
+									'question_type'        => $question_type,
+									'question_mark'        => 1,
+									'question_settings'    => maybe_serialize( array() ),
+									'question_order'       => $question_index + 1,
+								)
+							);
+
+							$question_id = (int) $wpdb->insert_id;
+							if ( ! $question_id ) {
+								continue;
+							}
+
+							foreach ( (array) ( $question_data['answers'] ?? array() ) as $answer_index => $answer_data ) {
+								$wpdb->insert(
+									$answers_table,
+									array(
+										'belongs_question_id' => $question_id,
+										'belongs_question_type' => $question_type,
+										'answer_title' => $answer_data['title'] ?? '',
+										'answer_two_gap_match' => $answer_data['match'] ?? '',
+										'is_correct'   => 1,
+										'answer_order' => $answer_index + 1,
+									)
+								);
+							}
+						}
+					}
+
 					$all_quiz_ids[]    = (int) $quiz_id;
 					$created_quizzes[] = array(
 						'quizId' => (int) $quiz_id,

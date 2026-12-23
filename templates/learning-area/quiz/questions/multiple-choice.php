@@ -55,6 +55,7 @@ if ( $is_committed ) {
 		<?php foreach ( $question['question_answers'] as $index => $answer ) : ?>
 			<?php
 			$answer_id_str = (string) ( $answer['answer_id'] ?? '' );
+			$answer_title  = Quiz::sanitize_quiz_content( $answer['answer_title'] ?? '' );
 			$is_checked    = $is_committed && in_array( $answer_id_str, $given_answers, true );
 			$option_state  = '';
 			if ( $is_committed && ! empty( $quiz_settings['enable_answer_reveal'] ) ) {
@@ -93,18 +94,20 @@ if ( $is_committed ) {
 							class="tutor-label"
 							for="<?php echo esc_attr( $question['question_id'] ) . esc_attr( $index ); ?>"
 						>
-							<span><?php echo esc_html( Quiz::sanitize_quiz_content( $answer['answer_title'] ?? '' ) ); ?></span>
+							<span><?php echo esc_html( $answer_title ); ?></span>
 						</label>
 					</div>
 				</div>
 				<?php if ( $has_image( $answer ) ) : ?>
 					<img
 						src="<?php echo esc_url( wp_get_attachment_image_url( $answer['image_id'], 'full' ) ); ?>"
-						alt="<?php echo esc_attr( Quiz::sanitize_quiz_content( $answer['answer_title'] ?? '' ) ); ?>"
+						alt="<?php echo esc_attr( $answer_title ); ?>"
 					>
-					<div data-title>
-						<?php echo esc_html( Quiz::sanitize_quiz_content( $answer['answer_title'] ?? '' ) ); ?>
-					</div>
+					<?php if ( '' !== trim( $answer_title ) ) : ?>
+						<div data-title>
+							<?php echo esc_html( $answer_title ); ?>
+						</div>
+					<?php endif; ?>
 				<?php endif; ?>
 			</label>
 		<?php endforeach; ?>

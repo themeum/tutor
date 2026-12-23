@@ -35,24 +35,6 @@ $is_manual_question = $question && in_array( (string) ( $question->question_type
 		<?php echo esc_html( $index ); ?>
 	</div>
 
-	<div class="tutor-quiz-question-title">
-		<?php echo esc_html( Quiz::sanitize_quiz_content( $question_title ?? '' ) ); ?>
-
-		<?php if ( ! empty( $question_description ) ) : ?>
-			<?php
-			$description = apply_filters( 'tutor_filter_quiz_question_description', wp_unslash( (string) ( $question_description ?? '' ) ) );
-			if ( $description ) {
-				$markup = "<div class='tutor-p2 tutor-text-secondary'>{$description}</div>";
-				if ( function_exists( 'tutor' ) && tutor()->has_pro ) {
-					do_action( 'tutor_quiz_question_desc_render', $markup, $question );
-				} else {
-					echo wp_kses_post( $markup );
-				}
-			}
-			?>
-		<?php endif; ?>
-	</div>
-
 	<?php if ( $question || ( $is_instructor_review && $attempt_id ) ) : ?>
 		<div class="tutor-quiz-question-header-actions">
 			<div class="tutor-quiz-question-header-status">
@@ -140,4 +122,22 @@ $is_manual_question = $question && in_array( (string) ( $question->question_type
 			<?php endif; ?>
 		</div>
 	<?php endif; ?>
+
+	<div class="tutor-quiz-question-title">
+		<?php echo esc_html( Quiz::sanitize_quiz_content( $question_title ) ); ?>
+
+		<?php if ( ! empty( $question_description ) ) : ?>
+			<?php
+			$description = apply_filters( 'tutor_filter_quiz_question_description', wp_unslash( $question_description ) );
+			if ( $description ) {
+				$markup = "<div class='tutor-p2 tutor-text-secondary'>{$description}</div>";
+				if ( function_exists( 'tutor' ) && tutor()->has_pro ) {
+					do_action( 'tutor_quiz_question_desc_render', $markup, $question );
+				} else {
+					echo wp_kses_post( $markup );
+				}
+			}
+			?>
+		<?php endif; ?>
+	</div>
 </div>
