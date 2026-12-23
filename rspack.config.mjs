@@ -1,4 +1,3 @@
-import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
@@ -13,16 +12,6 @@ import { RestoreCommentsPlugin } from './scripts/restore-comments.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-
-let version = '';
-
-try {
-  const data = fs.readFileSync('tutor.php', 'utf8');
-  version = data.match(/Version:\s*([0-9]+(?:\.[0-9]+)*(?:-[0-9A-Za-z.-]+)?)/i)?.[1] || '';
-} catch (err) {
-  // eslint-disable-next-line no-console
-  console.log(`Error reading version from tutor.php: ${err}`);
-}
 
 const createSwcLoaderOptions = (isDevelopment) => ({
   jsc: {
@@ -256,7 +245,8 @@ const createConfig = (env, options) => {
     output: {
       path: path.resolve('./assets'),
       filename: createOutputFileName,
-      chunkFilename: createChunkFilename,
+      // Keep this a string: a function makes Rspack embed a build-wide hash, so any edit changes unrelated files.
+      chunkFilename: 'js/lazy-chunks/[name].js?ver=[contenthash:8]',
     },
     resolve: {
       extensions: ['.js', '.jsx', '.ts', '.tsx', '.scss', '.css'],
@@ -398,13 +388,6 @@ const createOutputFileName = (pathData) => {
     return 'css/ignore/[name].css.ignore';
   }
   return `js/[name].js`;
-};
-
-const createChunkFilename = (entryPath) => {
-  if (isScssEntry(entryPath)) {
-    return `css/ignore/[name].css.ignore?ver=${version}`;
-  }
-  return `js/lazy-chunks/[name].js?ver=${version}`;
 };
 
 export default (env, options) => {
