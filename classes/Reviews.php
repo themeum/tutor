@@ -105,7 +105,16 @@ class Reviews {
 		tutor_utils()->checking_nonce();
 
 		$course_id = Input::post( 'course_id', 0, Input::TYPE_INT );
-		if ( ! CourseModel::is_course_accessible( $course_id ) ) {
+		$course    = get_post( $course_id );
+		if ( ! $course || ! CourseModel::is_course_accessible( $course_id ) ) {
+			wp_send_json_error( array( 'message' => tutor_utils()->error_message( 'invalid_req' ) ) );
+		}
+
+		if ( CourseModel::STATUS_PRIVATE === $course->post_status && ! current_user_can( 'read_post', $course_id ) && ! tutor_utils()->is_enrolled( $course_id ) ) {
+			wp_send_json_error( array( 'message' => tutor_utils()->error_message( 'invalid_req' ) ) );
+		}
+
+		if ( post_password_required( $course ) ) {
 			wp_send_json_error( array( 'message' => tutor_utils()->error_message( 'invalid_req' ) ) );
 		}
 

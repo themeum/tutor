@@ -223,4 +223,7 @@ if ( Quiz::ACTION_VIEW_DETAILS === $user_action && $attempt_id ) {
 	}
 	?>
 </div>
-<?php tutor_utils()->tutor_custom_footer( $show_learning_site_footer ); ?>
+<?php
+do_action( 'tutor_learning_area_before_footer' );
+tutor_utils()->tutor_custom_footer( $show_learning_site_footer );
+?>

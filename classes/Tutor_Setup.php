@@ -93,6 +93,8 @@ class Tutor_Setup {
 
 			update_option( 'tutor_option', $options );
 
+			do_action( 'tutor_setup_finished' );
+
 			$this->json_response( __( 'Onboard Successfully', 'tutor' ) );
 		} catch ( \Exception $e ) {
 			$this->json_response(

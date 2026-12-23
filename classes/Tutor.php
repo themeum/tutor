@@ -574,11 +574,12 @@ final class Tutor extends Singleton {
 		/**
 		 * Multisite manager
 		 *
-		 * @since 4.3.0
+		 * @since 4.2.5
 		 */
-		if ( is_multisite() ) {
-			new Multisite();
-		}
+		// @TODO - init multisite.
+		// if ( is_multisite() ) {
+		// new Multisite();
+		// }
 
 		/**
 		 * Run Method
@@ -706,7 +707,7 @@ final class Tutor extends Singleton {
 	 * Do some task during plugin activation.
 	 *
 	 * @since 4.0.0 Flush rewrite rules on activation.
-	 * @since 4.3.0 Param $network_wide added for multisite.
+	 * @since 4.2.5 Param $network_wide added for multisite.
 	 *
 	 * @param bool $network_wide If true, network-wide activation.
 	 *
@@ -797,7 +798,7 @@ final class Tutor extends Singleton {
 	 * Create database
 	 *
 	 * @since 1.0.0
-	 * @since 4.3.0 Database table creation delegated to TableManager.
+	 * @since 4.2.5 Database table creation delegated to TableManager.
 	 *
 	 * @return void
 	 */
@@ -854,6 +855,13 @@ final class Tutor extends Singleton {
 			'edit_tutor_questions',
 			'publish_tutor_questions',
 			'edit_tutor_questions',
+
+			'edit_tutor_assignment',
+			'read_tutor_assignment',
+			'delete_tutor_assignment',
+			'delete_tutor_assignments',
+			'edit_tutor_assignments',
+			'publish_tutor_assignments',
 		);
 
 		$instructor = get_role( $instructor_role );
@@ -1037,7 +1045,7 @@ final class Tutor extends Singleton {
 	 * Handle plugin un-installation
 	 *
 	 * @since 2.6.2
-	 * @since 4.3.0 Added multisite support to erase data across all subsites.
+	 * @since 4.2.5 Added multisite support to erase data across all subsites.
 	 *
 	 * @return void
 	 */
@@ -1055,7 +1063,7 @@ final class Tutor extends Singleton {
 	 * Erase tutor data
 	 *
 	 * @since 2.6.2
-	 * @since 4.3.0 Added optional $should_erase_data parameter added.
+	 * @since 4.2.5 Added optional $should_erase_data parameter added.
 	 *
 	 * @param bool $should_erase_data Whether to erase all the data related to tutor.
 	 *
@@ -1139,11 +1147,13 @@ final class Tutor extends Singleton {
 	 * @since 4.0.5
 	 *
 	 * @since 4.0.6 read_private_{items} permissions removed
+	 * @since 4.3.0 Grant missing assignment capabilities to administrator and instructor roles.
 	 */
 	public function update_instructor_capability() {
 		// Remove edit_others content cap from tutor_instructor role.
 		$is_removed_edit_other_items_permissions = get_option( 'tutor_removed_edit_other_items_permission', false );
 		$is_removed_private_items_permissions    = get_option( 'tutor_removed_read_private_items_permission', false );
+		$is_added_assignment_permissions         = get_option( 'tutor_added_assignment_permissions', false );
 
 		$role = get_role( tutor()->instructor_role );
 		if ( ! ( $role instanceof \WP_Role ) ) {
@@ -1186,6 +1196,31 @@ final class Tutor extends Singleton {
 			}
 
 			update_option( 'tutor_removed_read_private_items_permission', true, false );
+		}
+
+		// Grant missing assignment capabilities @since 4.3.0.
+		if ( ! $is_added_assignment_permissions ) {
+			$assignment_caps = array(
+				'edit_tutor_assignment',
+				'read_tutor_assignment',
+				'delete_tutor_assignment',
+				'delete_tutor_assignments',
+				'edit_tutor_assignments',
+				'publish_tutor_assignments',
+			);
+
+			foreach ( $assignment_caps as $cap ) {
+				$role->add_cap( $cap );
+			}
+
+			$administrator = get_role( 'administrator' );
+			if ( $administrator instanceof \WP_Role ) {
+				foreach ( $assignment_caps as $cap ) {
+					$administrator->add_cap( $cap );
+				}
+			}
+
+			update_option( 'tutor_added_assignment_permissions', true, false );
 		}
 	}
 }

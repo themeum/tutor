@@ -83,7 +83,7 @@ class CheckoutController {
 	/**
 	 * Billing model instance.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @var BillingModel
 	 */
@@ -92,7 +92,7 @@ class CheckoutController {
 	/**
 	 * Existing incomplete order data if order_id is provided and valid.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @var object|null
 	 */
@@ -101,7 +101,7 @@ class CheckoutController {
 	/**
 	 * Validated legal consent fields.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @var array
 	 */
@@ -588,7 +588,7 @@ class CheckoutController {
 	/**
 	 * Resolve checkout user id
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @return int
 	 */
@@ -613,7 +613,7 @@ class CheckoutController {
 	 * Validate pay now request.
 	 *
 	 * @since 3.0.0
-	 * @since 4.3.0 Added consent, incomplete order, and cart items validation.
+	 * @since 4.2.5 Added consent, incomplete order, and cart items validation.
 	 *
 	 * @param array $request         The request data array.
 	 * @param int   $current_user_id Current user ID.
@@ -690,7 +690,7 @@ class CheckoutController {
 	/**
 	 * Keep only the allowed keys from an array.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param array $data          The source array.
 	 * @param array $allowed_keys  The keys to retain.
@@ -704,7 +704,7 @@ class CheckoutController {
 	/**
 	 * Get allowed order fields.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @return array
 	 */
@@ -721,7 +721,7 @@ class CheckoutController {
 	/**
 	 * Save billing info.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param int   $user_id The user ID.
 	 * @param array $fields  The billing fields.
@@ -758,7 +758,7 @@ class CheckoutController {
 	/**
 	 * Filter whether a course can be purchased as a single order.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param bool|WP_Error $can_purchase Result of earlier checks.
 	 * @param int           $course_id    Course ID.
@@ -788,7 +788,7 @@ class CheckoutController {
 	/**
 	 * Validate cart items
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param array  $object_ids The object IDs.
 	 * @param string $order_type The order type.
@@ -831,7 +831,7 @@ class CheckoutController {
 	/**
 	 * Build the transient key used to store checkout errors for a user.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param int $user_id User ID.
 	 *
@@ -844,7 +844,7 @@ class CheckoutController {
 	/**
 	 * Set checkout errors in transient.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param array $errors The errors array.
 	 * @param int   $user_id The user ID.
@@ -858,7 +858,7 @@ class CheckoutController {
 	/**
 	 * Get checkout errors from transient.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param int $user_id The user ID.
 	 *
@@ -880,7 +880,7 @@ class CheckoutController {
 	/**
 	 * Build the transient key used to store checkout alert message for a user.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param int $user_id User ID.
 	 *
@@ -893,7 +893,7 @@ class CheckoutController {
 	/**
 	 * Set checkout alert message in transient.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param string $type Alert type.
 	 * @param string $message Alert message.
@@ -912,7 +912,7 @@ class CheckoutController {
 	/**
 	 * Get checkout alert message from transient.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param int $user_id The user ID.
 	 *
@@ -934,7 +934,7 @@ class CheckoutController {
 	/**
 	 * Parse object IDs.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param string $object_ids The object IDs.
 	 *
@@ -1017,7 +1017,7 @@ class CheckoutController {
 	/**
 	 * Place order by creating or updating order and reserving coupon.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param int    $current_user_id         Current user ID.
 	 * @param object $checkout_data           Prepared checkout data.
@@ -1126,7 +1126,7 @@ class CheckoutController {
 	/**
 	 * Process payment for the placed order.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param array  $order_data     Order data.
 	 * @param string $payment_method Payment method.
