@@ -370,7 +370,7 @@ class CurriculumAbilities {
 					'question_answers' => array( 'type' => 'array' ),
 				),
 			),
-			Permissions::quiz_question_editor(),
+			Permissions::content_editor( 'question', 'question_id' ),
 			array( $this, 'update_quiz_question' ),
 			AbilityFactory::WRITE_HINTS
 		);
@@ -387,7 +387,7 @@ class CurriculumAbilities {
 					'question_id' => AbilityFactory::id_schema(),
 				),
 			),
-			Permissions::quiz_question_editor(),
+			Permissions::content_editor( 'question', 'question_id' ),
 			array( $this, 'delete_quiz_question' ),
 			AbilityFactory::DESTRUCTIVE_HINTS,
 			array(

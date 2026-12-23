@@ -4,8 +4,8 @@
  *
  * Holds MCP-specific gates (allow_write, can_connect) plus Course::check_access
  * equivalents, attachment reuse (can_use_attachment), and reusable permission
- * callbacks (admin, course_editor, content_editor, can_manage,
- * quiz_question_editor, course_list). Course trash uses CourseModel::can_user_delete().
+ * callbacks (admin, course_editor, content_editor, can_manage, course_list).
+ * Course trash uses CourseModel::can_user_delete().
  *
  * @package Tutor\Mcp
  * @author  Themeum <support@themeum.com>
@@ -17,7 +17,6 @@ namespace Tutor\Mcp\Support;
 
 defined( 'ABSPATH' ) || exit;
 
-use Tutor\Models\QuizModel;
 use Tutor\Mcp\Registrar;
 use TUTOR\User;
 
@@ -205,35 +204,6 @@ class Permissions {
 			$input     = is_array( $input ) ? $input : array();
 			$object_id = absint( $input[ $key ] ?? 0 );
 			return $object_id && tutor_utils()->can_user_manage( $type, $object_id );
-		};
-	}
-
-	/**
-	 * Quiz-question editor permission callback for AbilityFactory::tool().
-	 *
-	 * Resolves question → quiz → parent course, then checks edit access
-	 * (same path as content_editor for quiz).
-	 *
-	 * @since 4.3.0
-	 *
-	 * @param string $key Input key for the question ID. Default 'question_id'.
-	 * @return callable
-	 */
-	public static function quiz_question_editor( string $key = 'question_id' ): callable {
-		return static function ( $input = null ) use ( $key ): bool {
-			$input       = is_array( $input ) ? $input : array();
-			$question_id = absint( $input[ $key ] ?? 0 );
-			if ( ! $question_id ) {
-				return false;
-			}
-
-			$question = QuizModel::get_question( $question_id );
-			if ( ! $question || empty( $question->quiz_id ) ) {
-				return false;
-			}
-
-			$course_id = (int) tutor_utils()->get_course_id_by( 'quiz', (int) $question->quiz_id );
-			return self::can_edit_course( $course_id );
 		};
 	}
 
