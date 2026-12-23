@@ -69,9 +69,8 @@ class Template extends Tutor_Base {
 	 */
 	public static function get_site_shell_data( string $context ): array {
 		if ( self::SITE_SHELL_CONTEXT_LEARNING === $context ) {
-			$legacy_spotlight_mode = (bool) tutor_utils()->get_option( 'enable_spotlight_mode' );
-			$show_site_header      = (bool) tutor_utils()->get_option( 'show_learning_site_header', ! $legacy_spotlight_mode );
-			$show_site_footer      = (bool) tutor_utils()->get_option( 'show_learning_site_footer', ! $legacy_spotlight_mode );
+			$show_site_header = (bool) tutor_utils()->get_option( 'show_learning_site_header' );
+			$show_site_footer = (bool) tutor_utils()->get_option( 'show_learning_site_footer' );
 		} elseif ( self::SITE_SHELL_CONTEXT_DASHBOARD === $context ) {
 			$show_site_header = (bool) tutor_utils()->get_option( 'show_dashboard_site_header' );
 			$show_site_footer = (bool) tutor_utils()->get_option( 'show_dashboard_site_footer' );
