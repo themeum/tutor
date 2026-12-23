@@ -151,16 +151,7 @@ class QuizAttemptAbilities {
 	public function list_quiz_attempts( array $input ): array {
 		$bounds        = Pagination::bounds( $input );
 		$quiz_id       = absint( $input['quiz_id'] ?? 0 );
-		$course_filter = '';
-
-		if ( $quiz_id ) {
-			$course_id = (int) tutor_utils()->get_course_id_by( 'quiz', $quiz_id );
-			if ( $course_id ) {
-				$course_filter = (string) $course_id;
-			}
-		} elseif ( ! empty( $input['course_id'] ) ) {
-			$course_filter = (string) absint( $input['course_id'] );
-		}
+		$course_filter = ! empty( $input['course_id'] ) ? (string) absint( $input['course_id'] ) : '';
 
 		$attempts = QuizModel::get_quiz_attempts(
 			$bounds['offset'],
