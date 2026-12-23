@@ -1378,11 +1378,7 @@ class Course extends Tutor_Base {
 
 		$update_id = $this->update_course_data( $course_id, $params, true );
 		if ( is_wp_error( $update_id ) ) {
-			$error_data = $update_id->get_error_data();
-			$status     = is_array( $error_data ) && ! empty( $error_data['status'] )
-				? (int) $error_data['status']
-				: HttpHelper::STATUS_INTERNAL_SERVER_ERROR;
-			$this->json_response( $update_id->get_error_message(), null, $status );
+			$this->json_error_response( $update_id, HttpHelper::STATUS_INTERNAL_SERVER_ERROR );
 		}
 
 		$this->prepare_update_post_meta( $params );
@@ -2384,9 +2380,7 @@ class Course extends Tutor_Base {
 			if ( 'forbidden' === $current_topic_id->get_error_code() ) {
 				wp_send_json_error( array( 'message' => $current_topic_id->get_error_message() ) );
 			}
-			$data   = $current_topic_id->get_error_data();
-			$status = is_array( $data ) && isset( $data['status'] ) ? (int) $data['status'] : HttpHelper::STATUS_INTERNAL_SERVER_ERROR;
-			$this->json_response( $current_topic_id->get_error_message(), null, $status );
+			$this->json_error_response( $current_topic_id, HttpHelper::STATUS_INTERNAL_SERVER_ERROR );
 		}
 
 		if ( $is_update ) {
@@ -2494,16 +2488,7 @@ class Course extends Tutor_Base {
 
 		$result = self::delete_topic( $topic_id, $provided_course_id );
 		if ( is_wp_error( $result ) ) {
-			$error_data = $result->get_error_data();
-			$status     = is_array( $error_data ) && isset( $error_data['status'] )
-				? (int) $error_data['status']
-				: HttpHelper::STATUS_BAD_REQUEST;
-
-			$this->json_response(
-				$result->get_error_message(),
-				null,
-				$status
-			);
+			$this->json_error_response( $result );
 		}
 
 		$this->json_response(

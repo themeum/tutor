@@ -609,9 +609,7 @@ class Lesson extends Tutor_Base {
 
 		$saved_id = self::save_lesson( $topic_id, $title, $post_content, $lesson_id );
 		if ( is_wp_error( $saved_id ) ) {
-			$data   = $saved_id->get_error_data();
-			$status = is_array( $data ) && isset( $data['status'] ) ? (int) $data['status'] : HttpHelper::STATUS_INTERNAL_SERVER_ERROR;
-			$this->json_response( $saved_id->get_error_message(), null, $status );
+			$this->json_error_response( $saved_id, HttpHelper::STATUS_INTERNAL_SERVER_ERROR );
 		}
 
 		if ( $is_update ) {

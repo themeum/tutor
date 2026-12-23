@@ -2319,16 +2319,7 @@ class Quiz {
 		$quiz_id = Input::post( 'quiz_id', 0, Input::TYPE_INT );
 		$result  = self::delete_quiz( $quiz_id );
 		if ( is_wp_error( $result ) ) {
-			$error_data = $result->get_error_data();
-			$status     = is_array( $error_data ) && isset( $error_data['status'] )
-				? (int) $error_data['status']
-				: HttpHelper::STATUS_BAD_REQUEST;
-
-			$this->json_response(
-				$result->get_error_message(),
-				null,
-				$status
-			);
+			$this->json_error_response( $result );
 		}
 
 		$this->json_response(

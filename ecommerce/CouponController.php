@@ -192,7 +192,7 @@ class CouponController extends BaseController {
 
 		$result = $this->create_coupon_record( $_POST ); //phpcs:ignore WordPress.Security.NonceVerification.Missing -- sanitized in create_coupon_record
 		if ( is_wp_error( $result ) ) {
-			$this->send_error_response( $result );
+			$this->json_error_response( $result );
 		}
 
 		$this->json_response( __( 'Coupon created successfully!', 'tutor' ) );
@@ -276,7 +276,7 @@ class CouponController extends BaseController {
 
 		$result = $this->update_coupon_record( Input::post( 'id', 0, Input::TYPE_INT ), $data );
 		if ( is_wp_error( $result ) ) {
-			$this->send_error_response( $result );
+			$this->json_error_response( $result );
 		}
 
 		$this->json_response( __( 'Coupon updated successfully!', 'tutor' ) );
@@ -389,25 +389,10 @@ class CouponController extends BaseController {
 			'tutor_coupon_error',
 			$message,
 			array(
-				'status_code' => $status_code,
-				'data'        => $data,
+				'status' => $status_code,
+				'data'   => $data,
 			)
 		);
-	}
-
-	/**
-	 * Send a WP_Error from the shared coupon methods as a JSON response.
-	 *
-	 * @since 4.3.0
-	 *
-	 * @param \WP_Error $error Error built by error_response().
-	 *
-	 * @return void send wp_json response
-	 */
-	private function send_error_response( \WP_Error $error ) {
-		$error_data = $error->get_error_data();
-
-		$this->json_response( $error->get_error_message(), $error_data['data'], $error_data['status_code'] );
 	}
 
 	/**

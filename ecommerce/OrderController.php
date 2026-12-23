@@ -315,7 +315,7 @@ class OrderController {
 		);
 
 		if ( is_wp_error( $result ) ) {
-			$this->send_error_response( $result );
+			$this->json_error_response( $result );
 		}
 
 		$this->json_response( __( 'Order payment status successfully updated', 'tutor' ) );
@@ -386,28 +386,9 @@ class OrderController {
 			'tutor_order_error',
 			$message,
 			array(
-				'status_code' => $status_code,
-				'data'        => $data,
+				'status' => $status_code,
+				'data'   => $data,
 			)
-		);
-	}
-
-	/**
-	 * Send a WP_Error from the shared order methods as a JSON response.
-	 *
-	 * @since 4.3.0
-	 *
-	 * @param \WP_Error $error Error built by error_response().
-	 *
-	 * @return void send wp_json response
-	 */
-	private function send_error_response( \WP_Error $error ) {
-		$error_data = $error->get_error_data();
-
-		$this->json_response(
-			$error->get_error_message(),
-			$error_data['data'] ?? null,
-			$error_data['status_code'] ?? HttpHelper::STATUS_UNPROCESSABLE_ENTITY
 		);
 	}
 
