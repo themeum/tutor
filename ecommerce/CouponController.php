@@ -230,6 +230,11 @@ class CouponController extends BaseController {
 			return $this->error_response( __( 'Add items first', 'tutor' ) );
 		}
 
+		$date_error = $this->validate_date_range( $data );
+		if ( $date_error ) {
+			return $date_error;
+		}
+
 		if ( $this->model->get_coupon( array( 'coupon_code' => $data['coupon_code'] ) ) ) {
 			return $this->error_response( __( 'Coupon code already exists!', 'tutor' ) );
 		}
@@ -316,21 +321,13 @@ class CouponController extends BaseController {
 			return $this->error_response( __( 'Add items first', 'tutor' ) );
 		}
 
+		$date_error = $this->validate_date_range( $data, $coupon_id );
+		if ( $date_error ) {
+			return $date_error;
+		}
+
 		unset( $data['coupon_id'] );
 		unset( $data['coupon_type'] );
-
-		// Validate that the expiration date is not earlier than the start date.
-		if ( ! empty( $data['expire_date_gmt'] ) ) {
-			$start_date = $data['start_date_gmt'] ?? null;
-			if ( null === $start_date ) {
-				$existing   = $this->model->get_coupon( array( 'id' => $coupon_id ) );
-				$start_date = $existing->start_date_gmt ?? null;
-			}
-
-			if ( $start_date && strtotime( $data['expire_date_gmt'] ) < strtotime( $start_date ) ) {
-				return $this->error_response( __( 'End date cannot be prior to the start date.', 'tutor' ) );
-			}
-		}
 
 		$data['updated_by'] = get_current_user_id();
 
@@ -393,6 +390,56 @@ class CouponController extends BaseController {
 				'data'   => $data,
 			)
 		);
+	}
+
+	/**
+	 * Validate the coupon expire date format and that it is not before the start date.
+	 *
+	 * On update, a date missing from $data is read from the stored coupon so a
+	 * start-only or expire-only change is still checked against the other side.
+	 * An empty expire date means the coupon never expires.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param array $data      Sanitized coupon data.
+	 * @param int   $coupon_id Optional. Existing coupon id when updating. Default 0.
+	 *
+	 * @return \WP_Error|null WP_Error on invalid dates, null when valid.
+	 */
+	private function validate_date_range( array $data, int $coupon_id = 0 ) {
+		if ( ! array_key_exists( 'start_date_gmt', $data ) && ! array_key_exists( 'expire_date_gmt', $data ) ) {
+			return null;
+		}
+
+		$start_date  = $data['start_date_gmt'] ?? null;
+		$expire_date = $data['expire_date_gmt'] ?? null;
+
+		if ( ! empty( $expire_date ) && ! ValidationHelper::is_valid_date( $expire_date, DateTimeHelper::FORMAT_MYSQL ) ) {
+			return $this->error_response(
+				tutor_utils()->error_message( 'validation_error' ),
+				array( 'expire_date_gmt' => array( __( 'Expire Date Gmt invalid date format', 'tutor' ) ) )
+			);
+		}
+
+		if ( $coupon_id && ( ! array_key_exists( 'start_date_gmt', $data ) || ! array_key_exists( 'expire_date_gmt', $data ) ) ) {
+			$existing = $this->model->get_coupon( array( 'id' => $coupon_id ) );
+			if ( ! array_key_exists( 'start_date_gmt', $data ) ) {
+				$start_date = $existing->start_date_gmt ?? null;
+			}
+			if ( ! array_key_exists( 'expire_date_gmt', $data ) ) {
+				$expire_date = $existing->expire_date_gmt ?? null;
+			}
+		}
+
+		if ( empty( $start_date ) || empty( $expire_date ) ) {
+			return null;
+		}
+
+		if ( strtotime( $expire_date ) < strtotime( $start_date ) ) {
+			return $this->error_response( __( 'End date cannot be prior to the start date.', 'tutor' ) );
+		}
+
+		return null;
 	}
 
 	/**

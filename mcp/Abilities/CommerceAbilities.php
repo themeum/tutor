@@ -131,8 +131,14 @@ class CommerceAbilities {
 					),
 					'discount_amount' => array( 'type' => 'number' ),
 					'applies_to'      => array( 'type' => 'string' ),
-					'start_date_gmt'  => array( 'type' => 'string' ),
-					'expire_date_gmt' => array( 'type' => 'string' ),
+					'start_date_gmt'  => array(
+						'type'        => 'string',
+						'description' => __( 'GMT start date in Y-m-d H:i:s format. Defaults to now.', 'tutor' ),
+					),
+					'expire_date_gmt' => array(
+						'type'        => 'string',
+						'description' => __( 'GMT expire date in Y-m-d H:i:s format, not before the start date. Omit for no expiry.', 'tutor' ),
+					),
 				),
 			),
 			Permissions::admin(),
@@ -160,7 +166,10 @@ class CommerceAbilities {
 						'type' => 'string',
 						'enum' => array_keys( CouponModel::get_coupon_status() ),
 					),
-					'expire_date_gmt' => array( 'type' => 'string' ),
+					'expire_date_gmt' => array(
+						'type'        => 'string',
+						'description' => __( 'GMT expire date in Y-m-d H:i:s format, not before the coupon start date.', 'tutor' ),
+					),
 				),
 			),
 			Permissions::admin(),
