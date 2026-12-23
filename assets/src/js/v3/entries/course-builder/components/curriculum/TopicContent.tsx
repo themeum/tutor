@@ -496,6 +496,7 @@ const styles = {
   `,
   title: css`
     ${typography.caption()};
+    ${styleUtils.text.wrap};
     color: ${colorTokens.text.title};
     display: flex;
     align-items: center;
@@ -510,6 +511,7 @@ const styles = {
 
     [data-question-count] {
       color: ${colorTokens.text.hints};
+      flex-shrink: 0;
     }
   `,
   iconAndTitle: ({ isDragging = false }) => css`

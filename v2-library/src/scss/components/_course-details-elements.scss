@@ -1,6 +1,7 @@
 @use "../mixins/breakpoint";
 @use "../mixins/general-minxins";
 @use "../utility/variables";
+@use '@Core/scss/mixins/typography' as *;
 
 // Course Details Page
 .tutor-course-details {
@@ -283,6 +284,7 @@
 		}
 
 		&-title {
+			@include tutor-text-wrap();
 			font-size: 16px;
 			font-weight: 400;
 			line-height: 1.6;
