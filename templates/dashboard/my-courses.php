@@ -170,6 +170,9 @@ if ( ! current_user_can( 'administrator' ) && ! tutor_utils()->get_option( 'inst
 				$course_duration    = tutor_utils()->get_course_duration( $post->ID, false );
 				$course_students    = tutor_utils()->count_enrolled_users_by_course();
 				$is_main_instructor = CourseModel::is_main_instructor( $post->ID );
+				$is_bundle          = tutor()->bundle_post_type === $post->post_type;
+				$status_action      = $is_bundle ? 'update_bundle_status' : 'update_course_status';
+				$status_id_key      = $is_bundle ? 'bundle_id' : 'course_id';
 				$course_edit_link   = apply_filters( 'tutor_dashboard_course_list_edit_link', tutor_utils()->course_edit_link( $post->ID, tutor()->has_pro ? 'frontend' : 'backend' ), $post );
 				?>
 				<div class="tutor-my-courses-card">
@@ -258,9 +261,9 @@ if ( ! current_user_can( 'administrator' ) && ! tutor_utils()->get_option( 'inst
 										<?php
 										$params = http_build_query(
 											array(
-												'tutor_action' => 'update_course_status',
+												'tutor_action' => $status_action,
 												'status' => CourseModel::STATUS_PENDING,
-												'course_id' => $post->ID,
+												$status_id_key => $post->ID,
 												tutor()->nonce => $tutor_nonce_value,
 											)
 										);
@@ -286,9 +289,9 @@ if ( ! current_user_can( 'administrator' ) && ! tutor_utils()->get_option( 'inst
 										<?php
 										$params = http_build_query(
 											array(
-												'tutor_action' => 'update_course_status',
+												'tutor_action' => $status_action,
 												'status' => CourseModel::STATUS_DRAFT,
-												'course_id' => $post->ID,
+												$status_id_key => $post->ID,
 												tutor()->nonce => $tutor_nonce_value,
 											)
 										);
@@ -315,7 +318,7 @@ if ( ! current_user_can( 'administrator' ) && ! tutor_utils()->get_option( 'inst
 									<!-- View Link -->
 
 									<!-- Duplicate Action -->
-									<?php if ( tutor()->has_pro && in_array( $post->post_status, array( CourseModel::STATUS_PUBLISH, CourseModel::STATUS_PENDING, CourseModel::STATUS_DRAFT, CourseModel::STATUS_FUTURE ), true ) ) : ?>
+									<?php if ( tutor()->has_pro && ! $is_bundle && in_array( $post->post_status, array( CourseModel::STATUS_PUBLISH, CourseModel::STATUS_PENDING, CourseModel::STATUS_DRAFT, CourseModel::STATUS_FUTURE ), true ) ) : ?>
 										<?php
 										$params = http_build_query(
 											array(
@@ -337,9 +340,9 @@ if ( ! current_user_can( 'administrator' ) && ! tutor_utils()->get_option( 'inst
 										<?php
 										$params = http_build_query(
 											array(
-												'tutor_action' => 'update_course_status',
+												'tutor_action' => $status_action,
 												'status' => CourseModel::STATUS_DRAFT,
-												'course_id' => $post->ID,
+												$status_id_key => $post->ID,
 												tutor()->nonce => $tutor_nonce_value,
 											)
 										);
