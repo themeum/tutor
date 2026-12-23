@@ -119,7 +119,15 @@
 
         .tutor-question-content {
           @include tutor-typography(p2);
-          @include tutor-text-wrap;
+          @include tutor-text-wrap();
+
+          overflow-wrap: break-word;
+          -ms-word-break: break-all;
+          word-break: break-all;
+          -ms-hyphens: auto;
+          -moz-hyphens: auto;
+          -webkit-hyphens: auto;
+          hyphens: auto;
         }
 
         &:hover {
