@@ -536,13 +536,6 @@ class Lesson extends Tutor_Base {
 			if ( is_wp_error( $saved_id ) ) {
 				return $saved_id;
 			}
-			if ( ! $saved_id ) {
-				return new \WP_Error(
-					'save_failed',
-					tutor_utils()->error_message(),
-					array( 'status' => HttpHelper::STATUS_INTERNAL_SERVER_ERROR )
-				);
-			}
 
 			do_action( 'tutor/lesson/created', $saved_id );
 			return (int) $saved_id;

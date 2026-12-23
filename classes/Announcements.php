@@ -311,9 +311,6 @@ class Announcements {
 		if ( is_wp_error( $post_id ) ) {
 			return $post_id;
 		}
-		if ( ! $post_id ) {
-			return new \WP_Error( 'save_failed', __( 'Something Went Wrong!', 'tutor' ) );
-		}
 
 		if ( $notify ) {
 			$announcement = get_post( $post_id );

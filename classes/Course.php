@@ -1038,14 +1038,6 @@ class Course extends Tutor_Base {
 			return $course_id;
 		}
 
-		if ( ! $course_id ) {
-			return new \WP_Error(
-				'course_create_failed',
-				__( 'Could not create course.', 'tutor' ),
-				array( 'status' => HttpHelper::STATUS_INTERNAL_SERVER_ERROR )
-			);
-		}
-
 		update_post_meta( $course_id, self::COURSE_PRICE_TYPE_META, self::PRICE_TYPE_FREE );
 
 		do_action( 'tutor_draft_course_created', $course_id );
@@ -2354,13 +2346,6 @@ class Course extends Tutor_Base {
 		$current_topic_id = wp_insert_post( $post_arr, true );
 		if ( is_wp_error( $current_topic_id ) ) {
 			return $current_topic_id;
-		}
-		if ( ! $current_topic_id ) {
-			return new \WP_Error(
-				'save_failed',
-				__( 'Could not save topic.', 'tutor' ),
-				array( 'status' => HttpHelper::STATUS_INTERNAL_SERVER_ERROR )
-			);
 		}
 
 		return (int) $current_topic_id;
