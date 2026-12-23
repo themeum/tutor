@@ -170,17 +170,7 @@ class QuizAttemptAbilities {
 		$rows = array();
 		if ( is_array( $attempts ) ) {
 			foreach ( $attempts as $attempt ) {
-				$rows[] = array(
-					'attempt_id'         => (int) $attempt->attempt_id,
-					'quiz_id'            => (int) $attempt->quiz_id,
-					'course_id'          => (int) $attempt->course_id,
-					'user_id'            => (int) $attempt->user_id,
-					'total_marks'        => (float) $attempt->total_marks,
-					'earned_marks'       => (float) $attempt->earned_marks,
-					'attempt_status'     => $attempt->attempt_status,
-					'attempt_started_at' => $attempt->attempt_started_at,
-					'attempt_ended_at'   => $attempt->attempt_ended_at ?? null,
-				);
+				$rows[] = $this->format_attempt( $attempt );
 			}
 		}
 
@@ -223,6 +213,21 @@ class QuizAttemptAbilities {
 
 		$details = QuizModel::quiz_attempt_details( $attempt_id );
 
+		return array_merge(
+			$this->format_attempt( $attempt ),
+			array( 'details' => is_array( $details ) ? $details : array() )
+		);
+	}
+
+	/**
+	 * Format quiz attempt for MCP responses.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param object $attempt Quiz attempt row.
+	 * @return array
+	 */
+	private function format_attempt( object $attempt ): array {
 		return array(
 			'attempt_id'         => (int) $attempt->attempt_id,
 			'quiz_id'            => (int) $attempt->quiz_id,
@@ -233,7 +238,6 @@ class QuizAttemptAbilities {
 			'attempt_status'     => $attempt->attempt_status,
 			'attempt_started_at' => $attempt->attempt_started_at,
 			'attempt_ended_at'   => $attempt->attempt_ended_at ?? null,
-			'details'            => is_array( $details ) ? $details : array(),
 		);
 	}
 
