@@ -149,7 +149,7 @@ class CurriculumAbilities {
 				),
 			),
 			Permissions::content_editor( 'topic', 'topic_id' ),
-			array( $this, 'create_lesson' ),
+			array( $this, 'save_lesson' ),
 			AbilityFactory::WRITE_HINTS
 		);
 
@@ -169,7 +169,7 @@ class CurriculumAbilities {
 				),
 			),
 			Permissions::content_editor( 'lesson', 'lesson_id' ),
-			array( $this, 'update_lesson' ),
+			array( $this, 'save_lesson' ),
 			AbilityFactory::WRITE_HINTS
 		);
 
@@ -206,7 +206,7 @@ class CurriculumAbilities {
 				),
 			),
 			Permissions::content_editor( 'topic', 'topic_id' ),
-			array( $this, 'create_quiz' ),
+			array( $this, 'save_quiz' ),
 			AbilityFactory::WRITE_HINTS
 		);
 
@@ -228,7 +228,7 @@ class CurriculumAbilities {
 				),
 			),
 			Permissions::content_editor( 'quiz', 'quiz_id' ),
-			array( $this, 'update_quiz' ),
+			array( $this, 'save_quiz' ),
 			AbilityFactory::WRITE_HINTS
 		);
 
@@ -468,30 +468,6 @@ class CurriculumAbilities {
 	}
 
 	/**
-	 * Create lesson under a topic.
-	 *
-	 * @since 4.3.0
-	 *
-	 * @param array $input Input.
-	 * @return array|\WP_Error
-	 */
-	public function create_lesson( array $input ) {
-		return $this->save_lesson( $input );
-	}
-
-	/**
-	 * Update lesson.
-	 *
-	 * @since 4.3.0
-	 *
-	 * @param array $input Input.
-	 * @return array|\WP_Error
-	 */
-	public function update_lesson( array $input ) {
-		return $this->save_lesson( $input );
-	}
-
-	/**
 	 * Create or update lesson via Lesson::save_lesson().
 	 *
 	 * @since 4.3.0
@@ -499,7 +475,7 @@ class CurriculumAbilities {
 	 * @param array $input Input.
 	 * @return array|\WP_Error
 	 */
-	private function save_lesson( array $input ) {
+	public function save_lesson( array $input ) {
 		$saved_id = Lesson::save_lesson(
 			absint( $input['topic_id'] ?? 0 ),
 			array_key_exists( 'title', $input ) ? (string) $input['title'] : null,
@@ -517,31 +493,7 @@ class CurriculumAbilities {
 	}
 
 	/**
-	 * Create quiz via QuizBuilder::save_quiz().
-	 *
-	 * @since 4.3.0
-	 *
-	 * @param array $input Input.
-	 * @return array|\WP_Error
-	 */
-	public function create_quiz( array $input ) {
-		return $this->save_quiz( $input );
-	}
-
-	/**
-	 * Update quiz via QuizBuilder::save_quiz().
-	 *
-	 * @since 4.3.0
-	 *
-	 * @param array $input Input.
-	 * @return array|\WP_Error
-	 */
-	public function update_quiz( array $input ) {
-		return $this->save_quiz( $input );
-	}
-
-	/**
-	 * Shared quiz save using QuizBuilder::save_quiz().
+	 * Create or update quiz via QuizBuilder::save_quiz().
 	 *
 	 * Normalizes MCP-friendly input into the builder payload shape
 	 * (`quiz_option` defaults, `_data_status` on questions/answers).
@@ -551,7 +503,7 @@ class CurriculumAbilities {
 	 * @param array $input Input.
 	 * @return array|\WP_Error
 	 */
-	private function save_quiz( array $input ) {
+	public function save_quiz( array $input ) {
 		$quiz_id  = absint( $input['quiz_id'] ?? 0 );
 		$topic_id = absint( $input['topic_id'] ?? 0 );
 		if ( $quiz_id && ! $topic_id ) {
