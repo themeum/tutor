@@ -763,25 +763,13 @@ class CurriculumAbilities {
 		$already_attached = array_map( 'absint', $already_attached );
 
 		foreach ( $questions as $question ) {
-			if ( ! is_array( $question ) ) {
-				continue;
-			}
-
-			$answers = isset( $question['question_answers'] ) && is_array( $question['question_answers'] )
-				? $question['question_answers']
-				: array();
-
-			foreach ( $answers as $answer ) {
-				if ( ! is_array( $answer ) ) {
-					continue;
-				}
-
+			foreach ( $question['question_answers'] ?? array() as $answer ) {
 				$image_id = absint( $answer['image_id'] ?? 0 );
 				if ( ! $image_id ) {
 					continue;
 				}
 
-				if ( 'attachment' !== get_post_type( $image_id ) || ! wp_attachment_is_image( $image_id ) ) {
+				if ( ! wp_attachment_is_image( $image_id ) ) {
 					return new \WP_Error( 'tutor_mcp_invalid', __( 'Invalid quiz answer image attachment ID.', 'tutor' ) );
 				}
 
