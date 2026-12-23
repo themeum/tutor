@@ -146,12 +146,16 @@ class QuizAttemptAbilities {
 	 * @since 4.3.0
 	 *
 	 * @param array $input Input.
-	 * @return array
+	 * @return array|\WP_Error
 	 */
-	public function list_quiz_attempts( array $input ): array {
+	public function list_quiz_attempts( array $input ) {
 		$bounds        = Pagination::bounds( $input );
 		$quiz_id       = absint( $input['quiz_id'] ?? 0 );
 		$course_filter = ! empty( $input['course_id'] ) ? (string) absint( $input['course_id'] ) : '';
+
+		if ( $quiz_id && '' !== $course_filter && (int) tutor_utils()->get_course_id_by( 'quiz', $quiz_id ) !== (int) $course_filter ) {
+			return new \WP_Error( 'tutor_mcp_invalid_quiz', __( 'Quiz does not belong to the given course.', 'tutor' ) );
+		}
 
 		$attempts = QuizModel::get_quiz_attempts(
 			$bounds['offset'],
