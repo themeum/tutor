@@ -15,6 +15,7 @@ defined( 'ABSPATH' ) || exit;
 use Tutor\Core\Input;
 use Tutor\Helpers\QueryHelper;
 use Tutor\Helpers\UrlHelper;
+use Tutor\Helpers\ValidationHelper;
 
 /**
  * Announcements class
@@ -274,22 +275,24 @@ class Announcements {
 		$title   = null !== $title ? sanitize_text_field( $title ) : ( $announcement_post ? (string) $announcement_post->post_title : '' );
 		$content = null !== $content ? wp_kses_post( $content ) : ( $announcement_post ? (string) $announcement_post->post_content : '' );
 
-		$errors = array();
-		if ( empty( $course_id ) ) {
-			$errors['post_parent'] = __( 'Course name required', 'tutor' );
-		}
-		if ( '' === $title ) {
-			$errors['post_title'] = __( 'Announcement title required', 'tutor' );
-		}
-		if ( '' === $content ) {
-			$errors['post_content'] = __( 'Announcement summary required', 'tutor' );
-		}
+		$validation = ValidationHelper::validate(
+			array(
+				'course_id' => 'required',
+				'title'     => 'required',
+				'content'   => 'required',
+			),
+			array(
+				'course_id' => $course_id > 0 ? $course_id : null,
+				'title'     => $title,
+				'content'   => $content,
+			)
+		);
 
-		if ( count( $errors ) > 0 ) {
+		if ( ! $validation->success ) {
 			return new \WP_Error(
 				'validation_failed',
 				__( 'All fields required!', 'tutor' ),
-				array( 'fields' => $errors )
+				array( 'fields' => $validation->errors )
 			);
 		}
 
