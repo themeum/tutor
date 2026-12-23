@@ -119,12 +119,17 @@ class Mcp {
 		);
 
 		// MCP requires the external WordPress MCP Adapter plugin.
-		if ( $enabled && ! Registrar::has_adapter() ) {
-			update_option( Registrar::OPTION_ENABLED, 0, false );
-			update_option( Registrar::OPTION_READ_ONLY, $read_only ? 1 : 0, false );
-			update_option( Registrar::OPTION_INSTRUCTOR_ACCESS, $instructor_access ? 1 : 0, false );
-			update_option( Registrar::OPTION_ENABLED_TOOLS, $tools, false );
+		$adapter_missing = $enabled && ! Registrar::has_adapter();
+		if ( $adapter_missing ) {
+			$enabled = false;
+		}
 
+		update_option( Registrar::OPTION_ENABLED, $enabled ? 1 : 0, false );
+		update_option( Registrar::OPTION_READ_ONLY, $read_only ? 1 : 0, false );
+		update_option( Registrar::OPTION_INSTRUCTOR_ACCESS, $instructor_access ? 1 : 0, false );
+		update_option( Registrar::OPTION_ENABLED_TOOLS, $tools, false );
+
+		if ( $adapter_missing ) {
 			$this->json_response(
 				__( 'Install and activate the WordPress MCP Adapter to enable MCP.', 'tutor' ),
 				array(
@@ -137,11 +142,6 @@ class Mcp {
 				HttpHelper::STATUS_UNPROCESSABLE_ENTITY
 			);
 		}
-
-		update_option( Registrar::OPTION_ENABLED, $enabled ? 1 : 0, false );
-		update_option( Registrar::OPTION_READ_ONLY, $read_only ? 1 : 0, false );
-		update_option( Registrar::OPTION_INSTRUCTOR_ACCESS, $instructor_access ? 1 : 0, false );
-		update_option( Registrar::OPTION_ENABLED_TOOLS, $tools, false );
 
 		$this->json_response(
 			__( 'MCP settings saved.', 'tutor' ),
