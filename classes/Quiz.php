@@ -2065,14 +2065,10 @@ class Quiz {
 	 *
 	 * @return array|null
 	 */
-	public function apply_quiz_answer_review( int $attempt_id, $attempt_answer, string $mark_as ) {
+	private function apply_quiz_answer_review( int $attempt_id, $attempt_answer, string $mark_as ) {
 		global $wpdb;
 
 		if ( ! $attempt_answer || ! in_array( $mark_as, array( 'correct', 'incorrect' ), true ) ) {
-			return null;
-		}
-
-		if ( ! tutor_utils()->can_user_manage( 'attempt', $attempt_id ) ) {
 			return null;
 		}
 
