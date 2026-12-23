@@ -1,6 +1,7 @@
 import { css } from '@emotion/react';
 
 import SVGIcon from '@TutorShared/atoms/SVGIcon';
+import Text from '@TutorShared/atoms/Text';
 
 import { borderRadius, colorTokens, shadow, spacing } from '@TutorShared/config/styles';
 import { typography } from '@TutorShared/config/typography';
@@ -13,7 +14,9 @@ const TopicDragOverlay = ({ title }: TopicDragOverlayProps) => {
   return (
     <div css={styles.wrapper}>
       <SVGIcon name="dragVertical" width={24} height={24} />
-      <span>{title}</span>
+      <span>
+        <Text text={title} />
+      </span>
     </div>
   );
 };

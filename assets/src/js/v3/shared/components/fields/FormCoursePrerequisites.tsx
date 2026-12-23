@@ -4,6 +4,7 @@ import { __ } from '@wordpress/i18n';
 
 import { LoadingSection } from '@TutorShared/atoms/LoadingSpinner';
 import SVGIcon from '@TutorShared/atoms/SVGIcon';
+import Text from '@TutorShared/atoms/Text';
 
 import { borderRadius, Breakpoint, colorTokens, shadow, spacing, zIndex } from '@TutorShared/config/styles';
 import { typography } from '@TutorShared/config/typography';
@@ -191,7 +192,9 @@ const FormCoursePrerequisites = ({
                         <img src={course.image} alt={course.title} css={styles.image} />
                       </div>
                       <div css={styles.cardContent}>
-                        <span css={styles.cardTitle}>{course.title}</span>
+                        <span css={styles.cardTitle}>
+                          <Text text={course.title} />
+                        </span>
                         <p css={typography.tiny()}>{course.id}</p>
                       </div>
                       <button
@@ -251,7 +254,9 @@ const FormCoursePrerequisites = ({
                             <img src={course.image} alt={course.title} css={styles.image} />
                           </div>
                           <div css={styles.cardContent}>
-                            <span css={styles.cardTitle}>{course.title}</span>
+                            <span css={styles.cardTitle}>
+                              <Text text={course.title} />
+                            </span>
                             <p css={typography.tiny()}>{course.id}</p>
                           </div>
                         </button>

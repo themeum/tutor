@@ -4,6 +4,7 @@ import { __ } from '@wordpress/i18n';
 
 import Button from '@TutorShared/atoms/Button';
 import SVGIcon from '@TutorShared/atoms/SVGIcon';
+import Text from '@TutorShared/atoms/Text';
 import Tooltip from '@TutorShared/atoms/Tooltip';
 
 import { borderRadius, colorTokens, spacing } from '@TutorShared/config/styles';
@@ -101,9 +102,13 @@ const FormFillInTheBlanks = ({ field, questionId, validationError, setValidation
             fallback={
               <div css={styles.placeholderWrapper}>
                 <div css={styles.optionPlaceholder({ isTitle: !!inputValue.answer_title })}>
-                  {inputValue.answer_title
-                    ? inputValue.answer_title.replace(/{dash}/g, '_____')
-                    : __('Question title...', __TUTOR_TEXT_DOMAIN__)}
+                  <Text
+                    text={
+                      inputValue.answer_title
+                        ? inputValue.answer_title.replace(/{dash}/g, '_____')
+                        : __('Question title...', __TUTOR_TEXT_DOMAIN__)
+                    }
+                  />
                 </div>
                 <div css={styles.optionPlaceholder({ isCorrectAnswer: fillInTheBlanksCorrectAnswer?.length })}>
                   {fillInTheBlanksCorrectAnswer && fillInTheBlanksCorrectAnswer.length > 0 ? (

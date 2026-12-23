@@ -373,8 +373,5 @@
 .tutor-learning-area,
 .tutor-quiz-summary-page,
 .tutor-quiz-question {
-  mjx-container,
-  .MathJax_Display {
-    display: inline !important;
-  }
+  @include tutor-mathjax-inline;
 }

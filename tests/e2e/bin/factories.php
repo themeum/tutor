@@ -57,7 +57,8 @@ function e2e_factory_course( array $input ): array {
 		$post_data['post_password'] = (string) $input['password'];
 	}
 
-	$course_id = wp_insert_post( $post_data );
+	// wp_insert_post() unslashes, which would strip the backslashes of a LaTeX title.
+	$course_id = wp_insert_post( wp_slash( $post_data ) );
 
 	if ( is_wp_error( $course_id ) || ! $course_id ) {
 		WP_CLI::error( 'Could not create course: ' . ( is_wp_error( $course_id ) ? $course_id->get_error_message() : '' ) );
@@ -274,7 +275,8 @@ function e2e_factory_course_tree( array $input ): array {
 		$post_data['post_password'] = (string) $input['password'];
 	}
 
-	$course_id = wp_insert_post( $post_data );
+	// wp_insert_post() unslashes, which would strip the backslashes of a LaTeX title.
+	$course_id = wp_insert_post( wp_slash( $post_data ) );
 	if ( is_wp_error( $course_id ) || ! $course_id ) {
 		WP_CLI::error( 'Could not create course: ' . ( is_wp_error( $course_id ) ? $course_id->get_error_message() : '' ) );
 	}

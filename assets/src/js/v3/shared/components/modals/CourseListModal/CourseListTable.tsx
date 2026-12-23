@@ -4,6 +4,7 @@ import { __, sprintf } from '@wordpress/i18n';
 
 import Checkbox from '@TutorShared/atoms/CheckBox';
 import { LoadingSection } from '@TutorShared/atoms/LoadingSpinner';
+import Text from '@TutorShared/atoms/Text';
 
 import SearchField from '@TutorShared/components/modals/CourseListModal/SearchField';
 
@@ -125,7 +126,9 @@ const CourseListTable = ({ form, type = 'courses' }: CourseListTableProps) => {
                 alt={item.title || __('Course item', __TUTOR_TEXT_DOMAIN__)}
               />
               <div css={styles.title}>
-                <div>{item.title}</div>
+                <div>
+                  <Text text={item.title} />
+                </div>
                 <Show when={type === 'course-bundle' && item?.total_courses}>
                   <div>
                     {

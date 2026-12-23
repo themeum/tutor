@@ -4,6 +4,7 @@ import { css } from '@emotion/react';
 import { __ } from '@wordpress/i18n';
 
 import SVGIcon from '@TutorShared/atoms/SVGIcon';
+import Text from '@TutorShared/atoms/Text';
 import WPEditor from '@TutorShared/atoms/WPEditor';
 
 import FocusTrap from '@TutorShared/components/FocusTrap';
@@ -304,7 +305,7 @@ const PreviewDocumentContent = ({
               <div className="tutor-quiz-question-header">
                 <div className="tutor-quiz-question-number">{question.question_order || 1}</div>
                 <div className="tutor-quiz-question-title">
-                  {question.question_title}
+                  <Text text={question.question_title} />
                   <Show when={question.question_description}>
                     <div className="tutor-p2 tutor-text-secondary tutor-preview-description">
                       <WPEditor value={question.question_description} readonly min_height={24} onChange={() => {}} />

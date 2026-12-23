@@ -8,6 +8,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import LoadingSpinner from '@TutorShared/atoms/LoadingSpinner';
 import ProBadge from '@TutorShared/atoms/ProBadge';
 import SVGIcon from '@TutorShared/atoms/SVGIcon';
+import Text from '@TutorShared/atoms/Text';
 import Tooltip from '@TutorShared/atoms/Tooltip';
 
 import { useModal } from '@TutorShared/components/modals/Modal';
@@ -266,7 +267,9 @@ const TopicContent = ({ type, topic, content, listeners, isDragging = false, onC
             <SVGIcon name="bars" width={24} height={24} />
           </div>
           <p css={styles.title} onClick={handleShowModalOrPopover} onKeyDown={noop}>
-            <span title={content.title}>{content.title}</span>
+            <span title={content.title}>
+              <Text text={content.title} />
+            </span>
             <Show when={(type === 'tutor_quiz' || type === 'tutor_h5p_quiz') && !!content.total_question}>
               <span data-question-count>
                 (
@@ -502,10 +505,8 @@ const styles = {
     gap: ${spacing[4]};
     cursor: pointer;
 
-    span {
-      &:first-of-type {
-        ${styleUtils.text.ellipsis(2)}
-      }
+    > span:first-of-type {
+      ${styleUtils.text.ellipsis(2)}
     }
 
     [data-question-count] {
