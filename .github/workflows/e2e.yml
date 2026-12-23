@@ -97,6 +97,12 @@ jobs:
           php tests/support/install.php --yes
           php tests/support/preflight.php
 
+      # The LaTeX spec activates this plugin itself, and is skipped without it.
+      - name: Download MathJax-LaTeX
+        run: |
+          curl -fsSL https://downloads.wordpress.org/plugin/mathjax-latex.1.4.1.zip -o "$RUNNER_TEMP/mathjax-latex.zip"
+          unzip -q "$RUNNER_TEMP/mathjax-latex.zip" -d "$WP_ROOT/wp-content/plugins"
+
       - name: Link repository paths for GitHub annotations
         run: |
           for item in "${{ env.PLUGIN_DIR }}"/*; do

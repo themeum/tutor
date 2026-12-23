@@ -48,6 +48,23 @@ test.describe('LaTeX rendering with the MathJax-LaTeX plugin @feature', () => {
     await expect(adminPage.locator('.tutor-course-details-title mjx-container').first()).toBeVisible();
   });
 
+  test('renders $$ equations that have spaces inside', async ({ adminPage }) => {
+    const course = createCourse({ title: `E2E Dollars $$ x^2 $$ ${Date.now()}` });
+
+    await adminPage.goto(course.courseUrl);
+    await expect(adminPage.locator('.tutor-course-details-title mjx-container').first()).toBeVisible();
+  });
+
+  test('downloads no MathJax for prices with the currency sign on the right', async ({ adminPage }) => {
+    const requests = trackMathJaxRequests(adminPage);
+    const course = createCourse({ title: `E2E Price 10$/month or 99$/year ${Date.now()}` });
+
+    await adminPage.goto(course.courseUrl);
+    await adminPage.waitForLoadState('networkidle');
+
+    expect(requests).toEqual([]);
+  });
+
   test('downloads no MathJax on a Tutor page without math', async ({ adminPage }) => {
     const requests = trackMathJaxRequests(adminPage);
 
