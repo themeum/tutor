@@ -1,4 +1,5 @@
 @use "sass:meta";
+@use "@Core/scss/mixins/mathjax";
 @use 'players';
 @use "../../../../../v2-library/src/scss/mixins/breakpoint";
 @use "../../../../../v2-library/src/scss/utility/variables";
@@ -178,6 +179,11 @@
 		@include meta.load-css('quiz');
 	}
 
+	/**
+	* Latex disply inline support.
+	* @since 2.2.4
+	*/
+	@include mathjax.tutor-mathjax-inline;
 }
 
 @include meta.load-css('spotlight');
