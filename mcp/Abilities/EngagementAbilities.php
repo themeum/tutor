@@ -486,12 +486,7 @@ class EngagementAbilities {
 	 */
 	public function set_question_flags( array $input ) {
 		$question_id = absint( $input['question_id'] ?? 0 );
-		$action      = sanitize_text_field( (string) ( $input['action'] ?? '' ) );
-		$allowed     = array( 'read', 'important', 'archived' );
-
-		if ( ! in_array( $action, $allowed, true ) ) {
-			return new \WP_Error( 'tutor_mcp_invalid', __( 'Invalid flag action.', 'tutor' ) );
-		}
+		$action      = (string) $input['action'];
 
 		$question = get_comment( $question_id );
 		if ( ! $question || 'tutor_q_and_a' !== $question->comment_type ) {

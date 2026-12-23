@@ -1031,10 +1031,6 @@ class CurriculumAbilities {
 			return new \WP_Error( 'tutor_mcp_invalid', __( 'Question title is required.', 'tutor' ) );
 		}
 
-		if ( array_key_exists( 'question_mark', $input ) && (float) $input['question_mark'] < 0 ) {
-			return new \WP_Error( 'tutor_mcp_invalid', __( 'Question mark must be 0 or greater.', 'tutor' ) );
-		}
-
 		$normalized = $this->normalize_quiz_questions(
 			array(
 				array_merge(
@@ -1112,10 +1108,6 @@ class CurriculumAbilities {
 			: sanitize_text_field( (string) ( $existing->question_type ?? QuizModel::QUESTION_TYPE_TRUE_FALSE ) );
 		if ( ! in_array( $type, self::allowed_quiz_question_types(), true ) ) {
 			return new \WP_Error( 'tutor_mcp_invalid', __( 'Invalid or unsupported question type for MCP.', 'tutor' ) );
-		}
-
-		if ( array_key_exists( 'question_mark', $input ) && (float) $input['question_mark'] < 0 ) {
-			return new \WP_Error( 'tutor_mcp_invalid', __( 'Question mark must be 0 or greater.', 'tutor' ) );
 		}
 
 		$question_mark = array_key_exists( 'question_mark', $input )
