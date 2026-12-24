@@ -841,6 +841,20 @@ class Assets {
 	}
 
 	/**
+	 * Resolve assets version based on development mode.
+	 * 
+	 * @since 4.3.0
+	 * 
+	 * @return string|int The version number (current time for dev, TUTOR_VERSION for production).
+	 */
+	public static function resolve_assets_version() {
+		if ( tutor_is_dev_mode() ) {
+			return time();
+		}
+		return TUTOR_VERSION;
+	}
+
+	/**
 	 * Enqueue styles & scripts for latest design system
 	 *
 	 * @since 4.0.0
@@ -867,7 +881,7 @@ class Assets {
 		$dashboard_js_url     = tutor()->assets_url . 'js/tutor-dashboard.js';
 		$learning_area_js_url = tutor()->assets_url . 'js/tutor-learning-area.js';
 
-		$version = TUTOR_ENV === 'DEV' ? time() : TUTOR_VERSION;
+		$version = self::resolve_assets_version();
 
 		$is_course_list_page    = tutor_utils()->is_course_list_page();
 		$is_course_details_page = tutor_utils()->is_course_details_page();
