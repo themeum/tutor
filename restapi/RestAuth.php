@@ -168,6 +168,19 @@ class RestAuth {
 	private static $verified_token_claims = null;
 
 	/**
+	 * Nesting depth for in-process MCP privileged REST context.
+	 *
+	 * When > 0 and a WP user is logged in, is_authenticated_rest_caller()
+	 * skips guest REST redaction (no Tutor JWT required). Does not affect
+	 * is_rest_authenticated() or API key permission_callback checks.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @var int
+	 */
+	private static $mcp_context_depth = 0;
+
+	/**
 	 * Register hooks.
 	 *
 	 * @since 2.2.1
@@ -1855,7 +1868,7 @@ class RestAuth {
 	 * @return bool
 	 */
 	public static function can_reveal_course_internal_meta( $course_id, $user_id = 0 ) {
-		if ( ! static::is_rest_authenticated() ) {
+		if ( ! static::is_authenticated_rest_caller() ) {
 			return false;
 		}
 
@@ -1881,8 +1894,11 @@ class RestAuth {
 	 *
 	 * Matches Template::load_single_lesson_template: enrolled / instructor-admin,
 	 * or a public course that is not purchasable (guest-readable lessons).
+	 * In MCP context, requires can_user_edit_course for the course (not merely
+	 * a logged-in user) so RestBridge callers cannot leak paid content.
 	 *
 	 * @since 4.2.0
+	 * @since 4.3.0 MCP context requires course edit access.
 	 *
 	 * @param int $course_id course id.
 	 * @param int $user_id user id.
@@ -1893,6 +1909,10 @@ class RestAuth {
 		$course_id = absint( $course_id );
 		if ( ! $course_id || ! CourseModel::get_post_types( $course_id ) ) {
 			return false;
+		}
+
+		if ( self::in_mcp_context() ) {
+			return (bool) tutor_utils()->can_user_edit_course( get_current_user_id(), $course_id );
 		}
 
 		$user_id = tutor_utils()->get_user_id( $user_id );
@@ -1909,7 +1929,48 @@ class RestAuth {
 	}
 
 	/**
+	 * Enter privileged MCP context for in-process REST controller calls.
+	 *
+	 * Must only be used after MCP Permissions have passed. Pair with
+	 * leave_mcp_context() (prefer try/finally).
+	 *
+	 * @since 4.3.0
+	 *
+	 * @return void
+	 */
+	public static function enter_mcp_context() {
+		++self::$mcp_context_depth;
+	}
+
+	/**
+	 * Leave privileged MCP context.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @return void
+	 */
+	public static function leave_mcp_context() {
+		if ( self::$mcp_context_depth > 0 ) {
+			--self::$mcp_context_depth;
+		}
+	}
+
+	/**
+	 * Whether an MCP privileged REST context is active.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @return bool
+	 */
+	public static function in_mcp_context() {
+		return self::$mcp_context_depth > 0;
+	}
+
+	/**
 	 * Whether this Tutor REST call has a valid access JWT (key permission).
+	 *
+	 * JWT / API-key auth only. For guest vs authenticated payload shaping
+	 * (including MCP RestBridge), use is_authenticated_rest_caller().
 	 *
 	 * @since 4.2.0
 	 *
@@ -1917,6 +1978,25 @@ class RestAuth {
 	 */
 	public static function is_rest_authenticated() {
 		return static::process_api_request();
+	}
+
+	/**
+	 * Whether the caller has identity for authenticated REST payload shaping.
+	 *
+	 * True for a valid Tutor JWT, or during MCP privileged context with a
+	 * logged-in WordPress user. Use only for guest redaction / list filters —
+	 * not for route permission_callback or API key scope checks.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @return bool
+	 */
+	public static function is_authenticated_rest_caller() {
+		if ( self::in_mcp_context() && static::has_authenticated_user() ) {
+			return true;
+		}
+
+		return static::is_rest_authenticated();
 	}
 
 	/**

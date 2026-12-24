@@ -15,6 +15,7 @@ defined( 'ABSPATH' ) || exit;
 use TUTOR\Backend_Page_Trait;
 use Tutor\Core\Input;
 use Tutor\Helpers\QueryHelper;
+use Tutor\Models\EnrollmentModel;
 use TutorPro\CourseBundle\CustomPosts\CourseBundle;
 
 /**
@@ -142,13 +143,11 @@ class Students_List {
 			);
 
 			if ( is_array( $enrollments ) && count( $enrollments ) ) {
-				delete_user_meta( $student_id, User::TUTOR_STUDENT_META );
 				foreach ( $enrollments as $enrollment ) {
-					$course_id = (int) $enrollment->post_parent;
-					tutor_utils()->delete_enrollment_record( $student_id, $course_id );
-					tutor_utils()->delete_course_progress( $course_id, $student_id );
-					tutor_utils()->delete_student_course_comment( $student_id, $course_id );
+					EnrollmentModel::unenroll_student( $student_id, (int) $enrollment->post_parent, false );
 				}
+
+				EnrollmentModel::clear_student_meta_if_unenrolled( $student_id );
 			}
 		}
 

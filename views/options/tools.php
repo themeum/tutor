@@ -36,13 +36,24 @@ $current_page = Input::get( 'page', '' );
 				<ul class="tutor-option-tabs tutor-nav tutor-nav-pills tutor-nav-v tutor-position-sticky" style="top: 110px;" data-page="<?php echo esc_attr( $current_page ); ?>">
 					<?php
 					foreach ( $tools_fields as $key => $section ) {
-						$icon         = tutor()->icon_dir . $key . '.svg';
 						$active_class = $active_tab === $key ? ' is-active' : '';
 						$page_url     = add_query_arg( 'sub_page', esc_attr( $section['slug'] ), admin_url( 'admin.php?page=tutor-tools' ) );
+						$is_svg_icon  = isset( $section['icon'] ) && false !== strpos( $section['icon'], '.svg' );
 						?>
 							<li class="tutor-nav-item">
 								<a class="tutor-nav-link<?php echo esc_attr( $active_class ); ?>" href="<?php echo esc_url( $page_url ); ?>">
-									<span class="<?php echo esc_attr( $section['icon'] ); ?>" aria-hidden="true"></span>
+									<?php if ( $is_svg_icon ) : ?>
+										<span class="tutor-nav-svg-icon" aria-hidden="true">
+											<img
+												src="<?php echo esc_url( tutor()->icon_dir . $section['icon'] ); ?>"
+												width="32"
+												height="32"
+												alt=""
+											/>
+										</span>
+									<?php else : ?>
+										<span class="<?php echo esc_attr( $section['icon'] ); ?>" aria-hidden="true"></span>
+									<?php endif; ?>
 									<span class="tutor-ml-12 tutor-d-sm-none tutor-d-lg-block"><?php echo esc_html( $section['label'] ); ?></span>
 								</a>
 							</li>

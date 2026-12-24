@@ -18,6 +18,11 @@
 				[class^='tutor-icon-'] {
 					color: #9CA0AC;
 				}
+
+				.tutor-nav-svg-icon img {
+					filter: grayscale(1);
+					opacity: 0.72; // approximate #9CA0AC against primary blue SVG
+				}
 			}
 
 			&:hover {
@@ -29,6 +34,22 @@
 				background-color: #FFF;
 				color: var(--tutor-color-primary);
 				border-color: #e8e8e8;
+			}
+
+			.tutor-nav-svg-icon {
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				flex-shrink: 0;
+				margin-inline-end: 4px;
+
+				img {
+					display: block;
+					width: 32px;
+					height: 32px;
+					max-width: none;
+					margin: -8px;
+				}
 			}
 		}
 
