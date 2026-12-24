@@ -61,13 +61,18 @@ const CoursePricing = () => {
   });
 
   const courseDetails = queryClient.getQueryData(['CourseDetails', courseId]) as CourseDetailsResponse;
-
   const { tutor_currency } = tutorConfig;
   const isTutorPro = !!tutorConfig.tutor_pro_url;
   const isTaxEnabled = !!tutorConfig.settings?.enable_tax;
   const enableIndividualTaxControl = !!tutorConfig.settings?.enable_individual_tax_control;
   const isTaxIncludedInPrice = !!tutorConfig.settings?.is_tax_included_in_price;
   const monetizeBy = tutorConfig.settings?.monetize_by as 'tutor' | 'wc' | 'edd' | undefined;
+  const courseInstructors = courseDetails?.course_instructors?.map((instructor) => Number(instructor?.id));
+  const currentUserId = Number(tutorConfig.current_user.data.id);
+  const isCoInstructor =
+    !tutorConfig.current_user.roles.includes('administrator') &&
+    courseInstructors?.includes(currentUserId) &&
+    currentUserId !== Number(courseDetails?.post_author.ID);
 
   // prettier-ignore
   const taxAlertMessage = __('You have unchecked the Tax Collection option. Please review your pricing, as your tax settings currently indicate that prices are inclusive of tax.', 'tutor');
@@ -269,6 +274,7 @@ const CoursePricing = () => {
               {...controllerProps}
               label={__('Select product', 'tutor')}
               placeholder={__('Select a product', 'tutor')}
+              disabled={isCoInstructor}
               options={[
                 {
                   label: __('Select a product', 'tutor'),
@@ -348,6 +354,7 @@ const CoursePricing = () => {
                 content={tutor_currency?.symbol || '$'}
                 placeholder={__('0', 'tutor')}
                 type="number"
+                disabled={'wc' === monetizeBy && isCoInstructor}
                 loading={!!isCourseDetailsFetching && !controllerProps.field.value}
                 selectOnFocus
                 contentCss={styleUtils.inputCurrencyStyle}
@@ -378,6 +385,7 @@ const CoursePricing = () => {
                 content={tutor_currency?.symbol || '$'}
                 placeholder={__('0', 'tutor')}
                 type="number"
+                disabled={'wc' === monetizeBy && isCoInstructor}
                 loading={!!isCourseDetailsFetching && !controllerProps.field.value}
                 selectOnFocus
                 contentCss={styleUtils.inputCurrencyStyle}
