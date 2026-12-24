@@ -358,7 +358,7 @@ class BillingModel {
 				'message' => __( 'Phone can only contain digits, spaces, dots, parentheses, hyphens and a leading +.', 'tutor' ),
 			),
 			'billing_city'       => array(
-				'pattern' => "[\\p{L}\\p{M}\\p{N}\\s'.,()\\-]+",
+				'pattern' => "[\\p{L}\\p{M}\\p{N}\\s'.,\\(\\)\\-]+",
 				'message' => __( 'City can only contain letters, spaces, apostrophes, dots, comma, numbers and hyphens.', 'tutor' ),
 			),
 			'billing_zip_code'   => array(
