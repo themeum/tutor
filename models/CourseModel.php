@@ -17,6 +17,7 @@ use TUTOR\Lesson;
 use Tutor\Ecommerce\Tax;
 use InvalidArgumentException;
 use Tutor\Helpers\QueryHelper;
+use TUTOR\UserMeta;
 use TUTOR\User;
 use TUTOR_ASSIGNMENTS\Assignments;
 
@@ -257,7 +258,7 @@ class CourseModel {
 					AND post_type = %s;
 			",
 				$instructor_id,
-				'_tutor_instructor_course_id',
+				UserMeta::key( '_tutor_instructor_course_id' ),
 				'publish',
 				$course_post_type
 			)
@@ -332,7 +333,7 @@ class CourseModel {
 
 		$params = array(
 			$instructor_id,
-			'_tutor_instructor_course_id',
+			UserMeta::key( '_tutor_instructor_course_id' ),
 			$instructor_id,
 			$instructor_id,
 		);
@@ -894,7 +895,7 @@ class CourseModel {
 		$wpdb->delete(
 			$wpdb->usermeta,
 			array(
-				'meta_key'   => '_tutor_instructor_course_id',
+				'meta_key'   => UserMeta::key( '_tutor_instructor_course_id' ),
 				'meta_value' => $post_id,
 			)
 		);
@@ -1212,7 +1213,7 @@ class CourseModel {
 		$instructor_ids = $wpdb->get_col(
 			$wpdb->prepare(
 				"SELECT user_id FROM {$wpdb->usermeta} WHERE meta_key=%s AND meta_value=%s",
-				'_tutor_instructor_course_id',
+				UserMeta::key( '_tutor_instructor_course_id' ),
 				$course_id
 			)
 		);

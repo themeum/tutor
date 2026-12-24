@@ -2111,9 +2111,10 @@ class Course extends Tutor_Base {
 			$wpdb->prepare(
 				"SELECT COUNT(umeta_id) FROM {$wpdb->usermeta}
 					WHERE user_id = %d
-						AND meta_key = '_tutor_instructor_course_id'
+						AND meta_key = %s
 						AND meta_value = %d ",
 				$author_id,
+				UserMeta::key( '_tutor_instructor_course_id' ),
 				$post_ID
 			)
 		);

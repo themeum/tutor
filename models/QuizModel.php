@@ -16,6 +16,7 @@ use TUTOR\Course_List;
 use Tutor\Helpers\DateTimeHelper;
 use Tutor\Helpers\QueryHelper;
 use TUTOR\Quiz;
+use TUTOR\UserMeta;
 
 /**
  * Class QuizModel
@@ -679,7 +680,11 @@ class QuizModel {
 			$instructor_id   = tutor_utils()->has_user_role( 'administrator', $current_user_id ) ? null : $current_user_id;
 
 			if ( $instructor_id ) {
-				$instructor_clause = " INNER JOIN {$wpdb->usermeta} AS instructor_meta ON course.ID = instructor_meta.meta_value AND (instructor_meta.meta_key='_tutor_instructor_course_id' AND instructor_meta.user_id=$instructor_id) ";
+				$instructor_clause = $wpdb->prepare(
+					" INNER JOIN {$wpdb->usermeta} AS instructor_meta ON course.ID = instructor_meta.meta_value AND (instructor_meta.meta_key = %s AND instructor_meta.user_id = %d) ",
+					UserMeta::key( '_tutor_instructor_course_id' ),
+					$instructor_id
+				);
 			}
 		}
 

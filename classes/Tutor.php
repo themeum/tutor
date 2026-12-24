@@ -576,10 +576,10 @@ final class Tutor extends Singleton {
 		 *
 		 * @since 4.2.5
 		 */
-		// @TODO - init multisite.
-		// if ( is_multisite() ) {
-		// new Multisite();
-		// }
+		if ( is_multisite() ) {
+			new Multisite();
+			new UserMeta();
+		}
 
 		/**
 		 * Run Method
@@ -744,11 +744,6 @@ final class Tutor extends Singleton {
 			update_option( 'tutor_version', TUTOR_VERSION );
 		}
 
-		// Set Schedule.
-		if ( ! wp_next_scheduled( 'tutor_once_in_day_run_schedule' ) ) {
-			wp_schedule_event( tutor_time(), 'twicedaily', 'tutor_once_in_day_run_schedule' );
-		}
-
 		/**
 		 * Backward Compatibility for version < 1.2.0
 		 */
@@ -791,7 +786,7 @@ final class Tutor extends Singleton {
 	 * @return void
 	 */
 	public static function tutor_deactivation() {
-		wp_clear_scheduled_hook( 'tutor_once_in_day_run_schedule' );
+		// Do something on deactivation.
 	}
 
 	/**
@@ -1127,11 +1122,16 @@ final class Tutor extends Singleton {
 			 */
 
 			delete_option( 'tutor_option' );
-			$wpdb->delete( $wpdb->usermeta, array( 'meta_key' => '_is_tutor_student' ) );
-			$wpdb->delete( $wpdb->usermeta, array( 'meta_key' => '_tutor_instructor_approved' ) );
-			$wpdb->delete( $wpdb->usermeta, array( 'meta_key' => '_tutor_instructor_status' ) );
-			$wpdb->delete( $wpdb->usermeta, array( 'meta_key' => '_is_tutor_instructor' ) );
-			$wpdb->query( "DELETE FROM {$wpdb->usermeta} WHERE meta_key LIKE  '%_tutor_completed_lesson_id_%' " );
+			$wpdb->delete( $wpdb->usermeta, array( 'meta_key' => UserMeta::key( '_is_tutor_student' ) ) );
+			$wpdb->delete( $wpdb->usermeta, array( 'meta_key' => UserMeta::key( '_tutor_instructor_approved' ) ) );
+			$wpdb->delete( $wpdb->usermeta, array( 'meta_key' => UserMeta::key( '_tutor_instructor_status' ) ) );
+			$wpdb->delete( $wpdb->usermeta, array( 'meta_key' => UserMeta::key( '_is_tutor_instructor' ) ) );
+			$wpdb->query(
+				$wpdb->prepare(
+					"DELETE FROM {$wpdb->usermeta} WHERE meta_key LIKE %s",
+					$wpdb->esc_like( UserMeta::key( '_tutor_completed_lesson_id_' ) ) . '%'
+				)
+			);
 
 			// Deleting Tables.
 			TableManager::drop_tables();
