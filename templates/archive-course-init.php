@@ -18,6 +18,8 @@ use Tutor\Core\Input;
 ! isset( $course_per_page ) ? $course_per_page     = tutor_utils()->get_option( 'courses_per_page', 12 ) : 0;
 ! isset( $show_pagination ) ? $show_pagination     = true : 0;
 ! isset( $current_page ) ? $current_page           = 1 : 0;
+! isset( $orderby ) ? $orderby                     = null : 0;
+! isset( $order ) ? $order                         = null : 0;
 
 // Hide pagination is there is no page after first one.
 $pages_count = 0;
@@ -38,6 +40,11 @@ if ( isset( $the_query ) ) {
 		'course_per_page',
 		'show_pagination'
 	);
+
+	if ( null !== $orderby && null !== $order ) {
+		$GLOBALS['tutor_course_archive_arg']['orderby'] = $orderby;
+		$GLOBALS['tutor_course_archive_arg']['order']   = $order;
+	}
 
 	// Render the loop.
 	ob_start();
