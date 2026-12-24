@@ -1113,7 +1113,7 @@ if ( ! function_exists( 'tutor_log' ) ) {
 	 * @return void
 	 */
 	function tutor_log() {
-		if ( defined( 'WP_DEBUG' ) && ! WP_DEBUG ) {
+		if ( ! defined( 'WP_DEBUG' ) || ! WP_DEBUG ) {
 			return;
 		}
 
