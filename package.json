@@ -125,7 +125,7 @@
     "@wordpress/components": "^40.1.0",
     "@wordpress/i18n": "^4.49.0",
     "alpinejs": "^3.17.5",
-    "axios": "^1.20.0",
+    "axios": "^1.22.0",
     "canvas-confetti": "^1.9.4",
     "chart.js": "^4.6.1",
     "csstype": "^3.2.4",
