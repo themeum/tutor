@@ -248,12 +248,14 @@ class ValidationHelper {
 	 *
 	 * Rules: required
 	 *
+	 * @since 4.3.0 Fix: $value = "       " returns false for empty check.
+	 *
 	 * @param mixed $value  value to check.
 	 *
 	 * @return boolean
 	 */
 	public static function is_empty( $value ): bool {
-		return '' === $value || is_null( $value ) ? true : false;
+		return '' === $value || is_null( $value ) || ( is_string( $value ) && '' === trim( $value ) ) ? true : false;
 	}
 
 	/**
