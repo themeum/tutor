@@ -143,13 +143,6 @@ $order_num   = (string) ( $order_info['number'] ?? $wc_order->get_order_number()
 								<?php echo esc_html( $customer['phone'] ); ?>
 							<?php endif; ?>
 						</div>
-
-						<?php if ( ! empty( $customer['note'] ) ) : ?>
-							<div class="receipt-note tutor-text-tiny-2 tutor-text-secondary">
-								<strong><?php esc_html_e( 'Customer Note:', 'tutor' ); ?></strong>
-								<?php echo nl2br( esc_html( $customer['note'] ) ); ?>
-							</div>
-						<?php endif; ?>
 					</div>
 
 					<div class="receipt-box">
