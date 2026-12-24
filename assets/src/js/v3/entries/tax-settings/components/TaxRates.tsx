@@ -335,9 +335,9 @@ export default function TaxRates() {
                 label={__('Apply single tax rate for entire country', 'tutor')}
                 checked={rates[activeCountryIndex]?.is_same_rate ?? false}
                 onChange={(isChecked) => {
-                  const currentCountry = rates[activeCountryIndex];
-                  currentCountry.is_same_rate = isChecked;
-                  form.setValue('rates', rates);
+                  form.setValue(`rates.${activeCountryIndex}.is_same_rate`, isChecked, {
+                    shouldDirty: true,
+                  });
                 }}
               />
             </Show>
