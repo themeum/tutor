@@ -16,6 +16,7 @@ use Tutor\Cache\TutorCache;
 use Tutor\Components\Badge;
 use Tutor\Components\Button;
 use Tutor\Components\Constants\Variant;
+use Tutor\Core\DB;
 use TUTOR\Earnings;
 use Tutor\Ecommerce\BillingController;
 use Tutor\Ecommerce\CheckoutController;
@@ -2190,19 +2191,16 @@ class OrderModel {
 	 * @return bool True on success, false if any update fails.
 	 */
 	public function update_order_items( int $order_id, array $order_items ) {
-
-		foreach ( $order_items as $item ) {
-			try {
-				QueryHelper::update_where_in(
-					$this->order_item_table,
-					$item,
-					$order_id
-				);
-
-			} catch ( \Throwable $th ) {
-				tutor_log( "Failed to update order item for order ID {$order_id}: " . $th->getMessage() );
-				return false;
+		try {
+			foreach ( $order_items as $item ) {
+				DB::table( $this->order_item_table )
+					->where( 'order_id', $order_id )
+					->where( 'item_id', $item['item_id'] )
+					->update( $item );
 			}
+		} catch ( \Throwable $th ) {
+			tutor_log( "Failed to update order item for order ID {$order_id}: " . $th->getMessage() );
+			return false;
 		}
 
 		return true;
