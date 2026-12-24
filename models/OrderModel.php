@@ -2192,20 +2192,18 @@ class OrderModel {
 	 */
 	public function update_order_items( int $order_id, array $order_items ) {
 		try {
-			return DB::transaction(
-				function () use ( $order_id, $order_items ): bool {
-					$item_ids = DB::table( $this->order_item_table )->where( 'order_id', $order_id )->pluck( 'id' );
-					$item_ids = array_map( 'intval', $item_ids );
-					DB::table( $this->order_item_table )->where_in( 'id', $item_ids )->delete();
-					if ( ! $this->insert_order_items( $order_id, $order_items ) ) {
-						return false;
-					}
-					return true;
-				}
-			);
-		} catch ( \RuntimeException $e ) {
+			foreach ( $order_items as $item ) {
+				DB::table( $this->order_item_table )
+					->where( 'order_id', $order_id )
+					->where( 'item_id', $item['item_id'] )
+					->update( $item );
+			}
+		} catch ( \Throwable $th ) {
+			tutor_log( "Failed to update order item for order ID {$order_id}: " . $th->getMessage() );
 			return false;
 		}
+
+		return true;
 	}
 
 	/**
