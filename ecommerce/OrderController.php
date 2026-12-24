@@ -742,7 +742,7 @@ class OrderController {
 		}
 
 		if ( ! empty( $date ) ) {
-			$where['date(o.created_at_gmt)'] = tutor_get_formated_date( '', $date );
+			$where['DATE(o.created_at_gmt) = %s'] = array( 'RAW', array( tutor_get_formated_date( '', $date ) ) );
 		}
 
 		if ( 'dashboard' === $context ) {
@@ -759,7 +759,7 @@ class OrderController {
 			$start_date = Input::get( 'start_date', '' );
 			$end_date   = Input::get( 'end_date', '' );
 			if ( ! empty( $start_date ) && ! empty( $end_date ) ) {
-				$where['date(o.created_at_gmt)'] = array( 'BETWEEN', array( tutor_get_formated_date( '', $start_date ), tutor_get_formated_date( '', $end_date ) ) );
+				$where['DATE(o.created_at_gmt) BETWEEN %s AND %s'] = array( 'RAW', array( tutor_get_formated_date( '', $start_date ), tutor_get_formated_date( '', $end_date ) ) );
 			}
 		}
 
@@ -1014,7 +1014,7 @@ class OrderController {
 		);
 
 		if ( $date ) {
-			$where_clause['date(o.created_at_gmt)'] = tutor_get_formated_date( '', $date );
+			$where_clause['DATE(o.created_at_gmt) = %s'] = array( 'RAW', array( tutor_get_formated_date( '', $date ) ) );
 		}
 
 		if ( $payment_status ) {

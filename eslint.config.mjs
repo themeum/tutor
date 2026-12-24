@@ -19,7 +19,7 @@ export default [
   pluginReact.configs.flat.recommended,
   eslintPluginPrettierRecommended,
   eslintConfigPrettier,
-  reactHooks.configs['recommended-latest'],
+  reactHooks.configs.flat['recommended-latest'],
   ...storybook.configs['flat/recommended'],
   {
     plugins: {
@@ -52,9 +52,6 @@ export default [
               '^@Frontend',
               '^@LearningArea',
             ],
-            // Internal aliases — Test
-            ['^@Cypress'],
-
             // Internal aliases — SharedImages
             ['^@SharedImages'],
             // Relative imports: parent first, then siblings
@@ -81,10 +78,11 @@ export default [
         },
       ],
       '@typescript-eslint/ban-ts-comment': 'off',
+      'preserve-caught-error': 'off',
     },
     settings: {
       react: {
-        version: 'detect',
+        version: '18.3',
       },
     },
   },
@@ -103,6 +101,12 @@ export default [
           message: 'Translation function must include __TUTOR_TEXT_DOMAIN__ as the second argument.',
         },
       ],
+    },
+  },
+  {
+    files: ['tests/**/*.{ts,tsx}'],
+    rules: {
+      'react-hooks/rules-of-hooks': 'off',
     },
   },
 ];
