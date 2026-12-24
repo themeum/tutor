@@ -764,18 +764,30 @@ class CheckoutController {
 			return $can_purchase;
 		}
 
-		if ( Course::is_single_purchase_allowed( $course_id ) ) {
-			return $can_purchase;
+		if ( ! Course::is_single_purchase_allowed( $course_id ) ) {
+			return new WP_Error(
+				'course_single_purchase_disabled',
+				sprintf(
+					/* translators: %s: course title. */
+					__( '"%s" is not available for single purchase.', 'tutor' ),
+					get_the_title( $course_id )
+				)
+			);
 		}
 
-		return new WP_Error(
-			'course_single_purchase_disabled',
-			sprintf(
-				/* translators: %s: course title. */
-				__( '"%s" is not available for single purchase.', 'tutor' ),
-				get_the_title( $course_id )
-			)
-		);
+		// A student who already has an enrollment (completed or pending) does not need a new seat.
+		if ( tutor_utils()->is_course_fully_booked( $course_id ) && ! EnrollmentModel::is_enrolled( $course_id, 0, false ) ) {
+			return new WP_Error(
+				'course_fully_booked',
+				sprintf(
+					/* translators: %s: course title. */
+					__( '"%s" is fully booked and is no longer available for purchase.', 'tutor' ),
+					get_the_title( $course_id )
+				)
+			);
+		}
+
+		return $can_purchase;
 	}
 
 	/**
@@ -1490,6 +1502,20 @@ class CheckoutController {
 			$order_data  = $order_model->get_order_by_id( $order_id );
 			if ( $order_data && get_current_user_id() === (int) $order_data->user_id ) {
 				try {
+
+					// Revalidate courses before payment, except those the student is already enrolled in (e.g. manual enrollment).
+					if ( $order_model->is_single_order( $order_data ) ) {
+						$object_ids = array_filter(
+							array_column( $order_data->items, 'id' ),
+							fn( $object_id ) => ! EnrollmentModel::is_enrolled( $object_id, (int) $order_data->user_id, false )
+						);
+						$validated  = empty( $object_ids ) ? true : $this->validate_cart_items( $object_ids, $order_data->order_type );
+
+						if ( true !== $validated ) {
+							tutor_redirect_after_payment( OrderModel::ORDER_PLACEMENT_FAILED, $order_data->id, implode( ' ', $validated ) );
+							return;
+						}
+					}
 
 					if ( ! empty( $payment_method ) && OrderModel::PAYMENT_METHOD_MANUAL === $order_data->payment_method ) {
 						$billing_info = $billing_model->get_info( $order_data->user_id );
