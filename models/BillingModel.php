@@ -137,14 +137,15 @@ class BillingModel {
 		}
 
 		$state_names = array_column( $country_info['states'] ?? array(), 'name' );
-		// An optional state may be left empty.
-		if ( empty( $state ) && ! Settings::is_billing_field_required( 'billing_state' ) ) {
-			return array();
-		}
 
 		// Countries without states don't require one.
 		if ( ! empty( $state_names ) && ! in_array( $state, $state_names, true ) ) {
 			return array( __( 'Invalid state', 'tutor' ) );
+		}
+
+		// An optional state may be left empty.
+		if ( empty( $state ) && ! Settings::is_billing_field_required( 'billing_state' ) ) {
+			return array();
 		}
 
 		return array();
