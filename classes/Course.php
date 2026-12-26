@@ -104,6 +104,13 @@ class Course extends Tutor_Base {
 	const COURSE_LEVEL_META     = '_tutor_course_level';
 
 	/**
+	 * Description kept before Elementor replaces post_content.
+	 *
+	 * @since 4.3.0
+	 */
+	const ELEMENTOR_OLD_POST_CONTENT_META = '_tutor_elementor_old_post_content';
+
+	/**
 	 * Meta keys used to identify and store Tutor course order data.
 	 *
 	 * @since 4.0.0
@@ -158,6 +165,11 @@ class Course extends Tutor_Base {
 		 * Course author support
 		 */
 		add_filter( 'wp_insert_post_data', array( $this, 'restrict_course_author' ), 99, 2 );
+
+		/**
+		 * Keep the course description before Elementor replaces post_content.
+		 */
+		add_action( 'elementor/document/before_save', array( $this, 'backup_course_content_for_elementor' ) );
 
 		/**
 		 * Do Stuff for the course save from frontend
@@ -1283,13 +1295,57 @@ class Course extends Tutor_Base {
 	}
 
 	/**
+	 * Copy the course or bundle description before Elementor replaces post_content.
+	 *
+	 * Elementor sets _elementor_edit_mode to "builder" when the editor opens.
+	 * Later saves in that session keep the existing copy, so widget text is not
+	 * stored. If the course is not in Elementor mode, replace any old copy with
+	 * the current description.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param mixed $document Elementor document being saved.
+	 *
+	 * @return void
+	 */
+	public function backup_course_content_for_elementor( $document ) {
+		if ( ! is_object( $document ) || ! method_exists( $document, 'get_post' ) ) {
+			return;
+		}
+
+		$post            = $document->get_post();
+		$supported_types = array( tutor()->course_post_type, tutor()->bundle_post_type );
+		if ( ! $post instanceof \WP_Post || ! in_array( $post->post_type, $supported_types, true ) ) {
+			return;
+		}
+
+		$course_id = (int) $post->ID;
+		if ( 'builder' === get_post_meta( $course_id, '_elementor_edit_mode', true ) ) {
+			$backup = get_post_meta( $course_id, self::ELEMENTOR_OLD_POST_CONTENT_META, true );
+			if ( is_string( $backup ) && '' !== $backup ) {
+				return;
+			}
+		}
+
+		$content = (string) get_post_field( 'post_content', $course_id, 'raw' );
+		if ( '' === $content ) {
+			return;
+		}
+
+		update_post_meta( $course_id, self::ELEMENTOR_OLD_POST_CONTENT_META, wp_slash( $content ) );
+	}
+
+	/**
 	 * Unlink page builder from editor.
 	 *
 	 * @since 3.0.0
+	 * @since 4.3.0 Restore builder content without firing save_course_meta.
 	 *
 	 * @return void
 	 */
 	public function ajax_unlink_page_builder() {
+		global $wpdb;
+
 		tutor_utils()->check_nonce();
 
 		$course_id = Input::post( 'course_id', 0, Input::TYPE_INT );
@@ -1302,16 +1358,44 @@ class Course extends Tutor_Base {
 		$builder      = Input::post( 'builder' );
 		$post_content = (string) get_post_field( 'post_content', $course_id, 'raw' );
 		if ( 'elementor' === $builder ) {
+			$backed_up = get_post_meta( $course_id, self::ELEMENTOR_OLD_POST_CONTENT_META, true );
+			if ( is_string( $backed_up ) && '' !== $backed_up ) {
+				// Skip wp_update_post() so save_post_courses does not run save_course_meta().
+				$updated = $wpdb->update(
+					$wpdb->posts,
+					array(
+						'post_content'      => $backed_up,
+						'post_modified'     => current_time( 'mysql' ),
+						'post_modified_gmt' => current_time( 'mysql', true ),
+					),
+					array( 'ID' => $course_id )
+				);
+
+				if ( false !== $updated ) {
+					clean_post_cache( $course_id );
+					$post_content = $backed_up;
+					delete_post_meta( $course_id, self::ELEMENTOR_OLD_POST_CONTENT_META );
+				}
+			}
+
 			delete_post_meta( $course_id, '_elementor_edit_mode' );
 		} elseif ( 'kirki' === $builder ) {
 			delete_post_meta( $course_id, 'kirki_editor_mode' );
 		} elseif ( 'divi' === $builder ) {
-			$post_content         = get_post_meta( $course_id, '_et_pb_old_content', true );
-			$course               = get_post( $course_id );
-			$course->post_content = $post_content;
-			$result               = wp_update_post( $course );
+			$post_content = get_post_meta( $course_id, '_et_pb_old_content', true );
+			// Skip wp_update_post() so save_post_courses does not run save_course_meta().
+			$updated = $wpdb->update(
+				$wpdb->posts,
+				array(
+					'post_content'      => $post_content,
+					'post_modified'     => current_time( 'mysql' ),
+					'post_modified_gmt' => current_time( 'mysql', true ),
+				),
+				array( 'ID' => $course_id )
+			);
 
-			if ( $result && ! is_wp_error( $result ) ) {
+			if ( false !== $updated ) {
+				clean_post_cache( $course_id );
 				update_post_meta( $course_id, '_et_pb_use_builder', 'off' );
 				update_post_meta( $course_id, '_et_pb_old_content', '' );
 				delete_post_meta( $course_id, '_et_dynamic_cached_shortcodes' );
