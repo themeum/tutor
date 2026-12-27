@@ -1903,7 +1903,7 @@ class Utils {
 				$info['path']     = $path;
 				$info['url']      = wp_get_attachment_url( $source_video_id );
 				$info['ext']      = strtolower( pathinfo( $path, PATHINFO_EXTENSION ) );
-				$info['type']     = $types[ $info['ext'] ];
+				$info['type']     = $types[ $info['ext'] ] ?? $video_info['mime_type'];
 			}
 		}
 
