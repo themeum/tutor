@@ -1055,28 +1055,17 @@ class Quiz {
 						/**
 						 * Answers stored in DB
 						 */
-						$gap_answer = (array) explode( '|', $get_original_answer->answer_two_gap_match );
-						$gap_answer = maybe_serialize(
-							array_map(
-								function ( $ans ) {
-									return wp_slash( trim( $ans ) );
-								},
-								$gap_answer
-							)
-						);
+						$gap_answer = explode( '|', $get_original_answer->answer_two_gap_match );
 
 						/**
 						 * Answers from user input
 						 */
 						$given_answer = is_array( $answers ) ? array_map( 'sanitize_text_field', $answers ) : array( sanitize_text_field( $answers ) );
-						$given_answer = maybe_serialize( $given_answer );
 
-						/**
-						 * Compare answer's by making both case-insensitive.
-						 */
-						if ( strtolower( $given_answer ) === strtolower( $gap_answer ) ) {
-							$is_answer_was_correct = true;
-						}
+						$normalize             = array( QuizModel::class, 'normalize_text_answer' );
+						$is_answer_was_correct = array_map( $normalize, array_values( $given_answer ) ) === array_map( $normalize, $gap_answer );
+
+						$given_answer = maybe_serialize( $given_answer );
 					} elseif ( QuizModel::QUESTION_TYPE_OPEN_ENDED === $question_type || QuizModel::QUESTION_TYPE_SHORT_ANSWER === $question_type ) {
 						$given_answer = wp_kses_post( $answers );
 
@@ -1123,10 +1112,9 @@ class Quiz {
 
 						$is_answer_was_correct = true;
 						foreach ( $stored_answers as $stored_answer ) {
-							$user_answer    = isset( $image_inputs[ $stored_answer->answer_id ] ) ? trim( wp_unslash( $image_inputs[ $stored_answer->answer_id ] ) ) : '';
-							$correct_answer = trim( wp_unslash( $stored_answer->answer_title ) );
+							$user_answer = $image_inputs[ $stored_answer->answer_id ] ?? '';
 
-							if ( 0 !== strcasecmp( $user_answer, $correct_answer ) ) {
+							if ( QuizModel::normalize_text_answer( $user_answer ) !== QuizModel::normalize_text_answer( $stored_answer->answer_title ) ) {
 								$is_answer_was_correct = false;
 								break;
 							}

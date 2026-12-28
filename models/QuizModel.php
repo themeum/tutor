@@ -1143,6 +1143,36 @@ class QuizModel {
 	}
 
 	/**
+	 * Normalize a text answer so typed and stored answers can be compared.
+	 *
+	 * Ignores letter case, surrounding space, WordPress slashes (typed and stored
+	 * answers can have a different slash level) and the curly quotes and
+	 * non-breaking spaces that phone keyboards and copy-paste add.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param mixed $answer Typed or stored answer text.
+	 *
+	 * @return string
+	 */
+	public static function normalize_text_answer( $answer ): string {
+		$answer = preg_replace( array( '/\\\\+(?=["\'])/', '/\\\\+/' ), array( '', '\\\\' ), (string) $answer );
+		$answer = strtr(
+			$answer,
+			array(
+				"\u{2018}" => "'",
+				"\u{2019}" => "'",
+				"\u{201C}" => '"',
+				"\u{201D}" => '"',
+				"\u{00A0}" => ' ',
+			)
+		);
+		$answer = trim( $answer );
+
+		return function_exists( 'mb_strtolower' ) ? mb_strtolower( $answer, 'UTF-8' ) : strtolower( $answer );
+	}
+
+	/**
 	 * Get normalized attempt-answer status.
 	 *
 	 * Manually graded questions have a separate lifecycle: pending until reviewed,
