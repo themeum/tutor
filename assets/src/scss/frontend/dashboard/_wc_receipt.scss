@@ -132,7 +132,7 @@ html:has(> .tutor-wc-receipt-body) {
     }
 
     .receipt-info {
-      @include tutor-flex(row, start, space-between, wrap);
+      @include tutor-flex(row, start, space-between);
 
       gap: $tutor-spacing-8;
 
@@ -140,6 +140,20 @@ html:has(> .tutor-wc-receipt-body) {
         @include tutor-flex(column, stretch, flex-start);
 
         gap: $tutor-spacing-6;
+      }
+    }
+
+    .receipt-bill-to {
+      min-width: 0;
+      max-width: 300px;
+      overflow-wrap: anywhere;
+
+      @include tutor-breakpoint-down(sm) {
+        max-width: 100%;
+      }
+
+      .receipt-customer-name {
+        @include tutor-typography('tiny', 'bold', 'primary');
       }
     }
 
@@ -218,6 +232,7 @@ html:has(> .tutor-wc-receipt-body) {
   .receipt-box {
     width: 320px;
     max-width: 100%;
+    flex-shrink: 0;
   }
 
   .receipt-row {
