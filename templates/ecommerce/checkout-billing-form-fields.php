@@ -107,7 +107,7 @@ $required_attr = function ( $field ) {
 			<label class="tutor-form-label tutor-color-secondary">
 				<?php esc_html_e( 'City', 'tutor' ); ?>
 			</label>
-			<input class="tutor-form-control" type="text" name="billing_city" placeholder="<?php esc_attr_e( 'City', 'tutor' ); ?>" value="<?php echo tutor_esc_attr_no_shortcodes( $billing_city ); ?>" <?php BillingController::render_pattern_attrs( 'billing_city' ); ?>>
+			<input class="tutor-form-control" type="text" name="billing_city" placeholder="<?php esc_attr_e( 'City', 'tutor' ); ?>" value="<?php echo tutor_esc_attr_no_shortcodes( $billing_city ); ?>" <?php BillingController::render_pattern_attrs( 'billing_city' ); ?> <?php echo esc_attr( $required_attr( 'billing_city' ) ); ?>>
 		</div>
 	</div>
 
@@ -116,7 +116,7 @@ $required_attr = function ( $field ) {
 			<label class="tutor-form-label tutor-color-secondary">
 				<?php esc_html_e( 'Postcode / ZIP', 'tutor' ); ?>
 			</label>
-			<input class="tutor-form-control" type="text" name="billing_zip_code" placeholder="<?php esc_attr_e( 'Postcode / ZIP', 'tutor' ); ?>" value="<?php echo tutor_esc_attr_no_shortcodes( $billing_zip_code ); ?>" <?php BillingController::render_pattern_attrs( 'billing_zip_code' ); ?>>
+			<input class="tutor-form-control" type="text" name="billing_zip_code" placeholder="<?php esc_attr_e( 'Postcode / ZIP', 'tutor' ); ?>" value="<?php echo tutor_esc_attr_no_shortcodes( $billing_zip_code ); ?>" <?php BillingController::render_pattern_attrs( 'billing_zip_code' ); ?> <?php echo esc_attr( $required_attr( 'billing_zip_code' ) ); ?>>
 		</div>
 	</div>
 
@@ -125,7 +125,7 @@ $required_attr = function ( $field ) {
 			<label class="tutor-form-label tutor-color-secondary">
 				<?php esc_html_e( 'Phone', 'tutor' ); ?>
 			</label>
-			<input class="tutor-form-control" type="text" name="billing_phone" placeholder="<?php esc_attr_e( 'Phone', 'tutor' ); ?>" value="<?php echo tutor_esc_attr_no_shortcodes( $billing_phone ); ?>" <?php BillingController::render_pattern_attrs( 'billing_phone' ); ?>>
+			<input class="tutor-form-control" type="text" name="billing_phone" placeholder="<?php esc_attr_e( 'Phone', 'tutor' ); ?>" value="<?php echo tutor_esc_attr_no_shortcodes( $billing_phone ); ?>" <?php BillingController::render_pattern_attrs( 'billing_phone' ); ?> <?php echo esc_attr( $required_attr( 'billing_phone' ) ); ?>>
 		</div>
 	</div>
 
@@ -134,7 +134,7 @@ $required_attr = function ( $field ) {
 			<label class="tutor-form-label tutor-color-secondary">
 				<?php esc_html_e( 'Address', 'tutor' ); ?>
 			</label>
-			<input class="tutor-form-control" type="text" name="billing_address" placeholder="<?php esc_attr_e( 'Address', 'tutor' ); ?>" value="<?php echo tutor_esc_attr_no_shortcodes( $billing_address ); ?>" <?php BillingController::render_pattern_attrs( 'billing_address' ); ?>>
+			<input class="tutor-form-control" type="text" name="billing_address" placeholder="<?php esc_attr_e( 'Address', 'tutor' ); ?>" value="<?php echo tutor_esc_attr_no_shortcodes( $billing_address ); ?>" <?php BillingController::render_pattern_attrs( 'billing_address' ); ?> <?php echo esc_attr( $required_attr( 'billing_address' ) ); ?>>
 		</div>
 	</div>
 </div>

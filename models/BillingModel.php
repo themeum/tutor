@@ -321,9 +321,14 @@ class BillingModel {
 		$errors = array();
 
 		foreach ( self::get_field_formats() as $field => $format ) {
-			$value = is_scalar( $data[ $field ] ) ? trim( (string) ( $data[ $field ] ?? '' ) ) : '';
+			$raw = $data[ $field ] ?? '';
+			if ( ! is_scalar( $raw ) ) {
+				$errors[ $field ][] = $format['message'];   // Array/Object input bypasses required-field validation .
+				continue;
+			}
+
+			$value = trim( (string) $raw );
 			if ( empty( $value ) ) {
-				$errors[ $field ][] = $format['message'];
 				continue;
 			}
 
