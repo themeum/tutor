@@ -164,11 +164,11 @@ class Template extends Tutor_Base {
 			$post_type = array( $post_type );
 		}
 
-		$course_category = get_query_var( 'course-category' );
+		$course_category        = get_query_var( 'course-category' );
 		$course_archive_page_id = (int) apply_filters( 'tutor_filter_course_archive_page', tutor_utils()->get_option( 'course_archive_page' ) );
 		$is_course_archive_page = $course_archive_page_id > 0
 			&& $wp_the_query instanceof \WP_Query
-			&& (int) $wp_the_query->get_queried_object_id() === $course_archive_page_id;
+			&& $wp_the_query->is_page( $course_archive_page_id );
 
 		if ( $is_course_archive_page || ( ( in_array( $this->course_post_type, $post_type, true ) || ! empty( $course_category ) ) && $wp_query->is_archive ) ) {
 			$template = tutor_get_template( 'archive-course' );
@@ -199,8 +199,8 @@ class Template extends Tutor_Base {
 				$selected_archive_page = (int) apply_filters( 'tutor_filter_course_archive_page', tutor_utils()->get_option( 'course_archive_page' ) );
 
 				if ( $page_id === $selected_archive_page ) {
-					$paged        = ( get_query_var( 'paged' ) ) ? absint( get_query_var( 'paged' ) ) : 1;
-					$search_query = get_search_query();
+					$paged             = ( get_query_var( 'paged' ) ) ? absint( get_query_var( 'paged' ) ) : 1;
+					$search_query      = get_search_query();
 					$course_query_args = array(
 						'post_type'      => $this->course_post_type,
 						'post_status'    => 'publish',
