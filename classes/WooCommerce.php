@@ -1527,13 +1527,28 @@ class WooCommerce extends Tutor_Base {
 	 * @return array
 	 */
 	private static function get_receipt_customer_data( \WC_Order $order ): array {
-		$identity = self::get_order_customer_identity( $order );
+		$user         = $order->get_user();
+		$display_name = $user ? $user->display_name : '';
+		$names        = array(
+			$order->get_billing_first_name() . ' ' . $order->get_billing_last_name(),
+			$order->get_billing_last_name() . ' ' . $order->get_billing_first_name(),
+			$display_name,
+		);
+		$names        = array_filter( array_map( fn( $name ) => wc_strtolower( esc_html( trim( $name ) ) ), $names ) );
+
+		// WooCommerce orders the address lines by country, so find the name line to make it bold.
+		$address_lines = explode( '<br/>', (string) $order->get_formatted_billing_address( esc_html( $display_name ) ) );
+		foreach ( $address_lines as $index => $line ) {
+			if ( in_array( wc_strtolower( trim( $line ) ), $names, true ) ) {
+				$address_lines[ $index ] = '<strong class="receipt-customer-name">' . $line . '</strong>';
+				break;
+			}
+		}
+
 		$customer = array(
 			'user_id'           => (int) $order->get_customer_id(),
-			'name'              => $identity['name'],
-			'company'           => (string) $order->get_billing_company(),
-			'formatted_address' => (string) $order->get_formatted_billing_address(),
-			'email'             => $identity['email'],
+			'formatted_address' => implode( '<br/>', $address_lines ),
+			'email'             => (string) ( $order->get_billing_email() ? $order->get_billing_email() : ( $user ? $user->user_email : '' ) ),
 			'phone'             => (string) $order->get_billing_phone(),
 			'tax_id'            => '',
 		);
@@ -1642,34 +1657,6 @@ class WooCommerce extends Tutor_Base {
 		}
 
 		return '';
-	}
-
-	/**
-	 * Resolve display name and email from an order with WordPress user fallbacks.
-	 *
-	 * @since 4.3.0
-	 *
-	 * @param \WC_Order $order WooCommerce order object.
-	 *
-	 * @return array
-	 */
-	private static function get_order_customer_identity( \WC_Order $order ): array {
-		$user  = $order->get_user();
-		$name  = trim( (string) $order->get_formatted_billing_full_name() );
-		$email = (string) $order->get_billing_email();
-
-		if ( '' === $name && $user instanceof \WP_User ) {
-			$name = (string) $user->display_name;
-		}
-
-		if ( '' === $email && $user instanceof \WP_User ) {
-			$email = (string) $user->user_email;
-		}
-
-		return array(
-			'name'  => $name,
-			'email' => $email,
-		);
 	}
 
 	/**
