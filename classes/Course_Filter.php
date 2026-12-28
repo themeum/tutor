@@ -120,12 +120,16 @@ class Course_Filter {
 
 		// Shortcode/archive ordering is sent as part of the archive metadata so
 		// AJAX pagination uses the same stable ordering as the initial query.
-		$requested_order_by = self::sanitize_course_orderby( tutils()->array_get( 'orderby', $sanitized_post, '' ) );
+		$requested_order_by = self::sanitize_course_orderby(
+			tutils()->array_get( 'course_orderby', $sanitized_post, '' )
+		);
 		if ( null !== $requested_order_by ) {
 			$order_by = 'date' === $requested_order_by ? 'post_date' : $requested_order_by;
 		}
 
-		$requested_order = strtoupper( (string) tutils()->array_get( 'order', $sanitized_post, '' ) );
+		$requested_order = strtoupper(
+			(string) tutils()->array_get( 'course_sort_order', $sanitized_post, '' )
+		);
 		if ( in_array( $requested_order, array( 'ASC', 'DESC' ), true ) ) {
 			$order = $requested_order;
 		}
@@ -348,14 +352,14 @@ class Course_Filter {
 			$args['current_page'] = max( 1, (int) $data['current_page'] );
 		}
 
-		$orderby = isset( $data['orderby'] ) ? self::sanitize_course_orderby( $data['orderby'] ) : null;
-		if ( null !== $orderby ) {
-			$args['orderby'] = $orderby;
+		$course_orderby = isset( $data['course_orderby'] ) ? self::sanitize_course_orderby( $data['course_orderby'] ) : null;
+		if ( null !== $course_orderby ) {
+			$args['course_orderby'] = $course_orderby;
 		}
 
-		$order = isset( $data['order'] ) && is_string( $data['order'] ) ? strtoupper( $data['order'] ) : '';
-		if ( in_array( $order, array( 'ASC', 'DESC' ), true ) ) {
-			$args['order'] = $order;
+		$course_sort_order = isset( $data['course_sort_order'] ) && is_string( $data['course_sort_order'] ) ? strtoupper( $data['course_sort_order'] ) : '';
+		if ( in_array( $course_sort_order, array( 'ASC', 'DESC' ), true ) ) {
+			$args['course_sort_order'] = $course_sort_order;
 		}
 
 		return $args;

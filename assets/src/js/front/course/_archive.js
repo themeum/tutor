@@ -4,6 +4,8 @@ import tutorFormData from "../../helper/tutor-formdata";
 const tutor_filters = [
     'keyword',
     'course_order',
+    'course_orderby',
+    'course_sort_order',
     'tutor-course-filter-type',
     'tutor-course-filter-level',
     'tutor-course-filter-tag',
