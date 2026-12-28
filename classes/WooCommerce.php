@@ -1527,21 +1527,19 @@ class WooCommerce extends Tutor_Base {
 	 * @return array
 	 */
 	private static function get_receipt_customer_data( \WC_Order $order ): array {
-		$user         = $order->get_user();
-		$display_name = $user ? $user->display_name : '';
-		$names        = array(
-			$order->get_billing_first_name() . ' ' . $order->get_billing_last_name(),
-			$order->get_billing_last_name() . ' ' . $order->get_billing_first_name(),
-			$display_name,
-		);
-		$names        = array_filter( array_map( fn( $name ) => wc_strtolower( esc_html( trim( $name ) ) ), $names ) );
+		$user       = $order->get_user();
+		$first_name = preg_quote( esc_html( trim( $order->get_billing_first_name() ) ), '/' );
+		$last_name  = preg_quote( esc_html( trim( $order->get_billing_last_name() ) ), '/' );
 
 		// WooCommerce orders the address lines by country, so find the name line to make it bold.
-		$address_lines = explode( '<br/>', (string) $order->get_formatted_billing_address( esc_html( $display_name ) ) );
-		foreach ( $address_lines as $index => $line ) {
-			if ( in_array( wc_strtolower( trim( $line ) ), $names, true ) ) {
-				$address_lines[ $index ] = '<strong class="receipt-customer-name">' . $line . '</strong>';
-				break;
+		$address_lines = explode( '<br/>', (string) $order->get_formatted_billing_address( $user ? esc_html( $user->display_name ) : '' ) );
+		if ( $first_name || $last_name ) {
+			$name_pattern = "/^\s*(?:{$first_name}\s*{$last_name}|{$last_name}\s*{$first_name})\s*$/iu";
+			foreach ( $address_lines as $index => $line ) {
+				if ( preg_match( $name_pattern, $line ) ) {
+					$address_lines[ $index ] = '<strong class="receipt-customer-name">' . $line . '</strong>';
+					break;
+				}
 			}
 		}
 
