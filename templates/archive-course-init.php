@@ -18,8 +18,8 @@ use Tutor\Core\Input;
 ! isset( $course_per_page ) ? $course_per_page     = tutor_utils()->get_option( 'courses_per_page', 12 ) : 0;
 ! isset( $show_pagination ) ? $show_pagination     = true : 0;
 ! isset( $current_page ) ? $current_page           = 1 : 0;
-! isset( $course_orderby ) ? $course_orderby         = null : 0;
-! isset( $course_sort_order ) ? $course_sort_order   = null : 0;
+! isset( $course_orderby ) ? $course_orderby       = null : 0;
+! isset( $course_sort_order ) ? $course_sort_order = null : 0;
 
 // Hide pagination is there is no page after first one.
 $pages_count = 0;
@@ -108,6 +108,8 @@ if ( isset( $the_query ) ) {
 					'action'            => 'tutor_course_filter_ajax',
 					'course_per_page'   => $course_per_page,
 					'column_per_row'    => $column_per_row,
+					'course_orderby'    => $course_orderby,
+					'course_sort_order' => $course_sort_order,
 				)
 			),
 		);
