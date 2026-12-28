@@ -207,7 +207,7 @@ $order_num   = (string) ( $order_info['number'] ?? $wc_order->get_order_number()
 												<img src="<?php echo esc_url( (string) $item['image'] ); ?>" alt="<?php echo esc_attr( (string) ( $item['name'] ?? '' ) ); ?>">
 											</div>
 										<?php endif; ?>
-										<div class="tutor-font-bold tutor-text-tiny tutor-text-primary">
+										<div class="tutor-font-regular tutor-text-tiny tutor-text-primary">
 											<?php echo esc_html( (string) ( $item['name'] ?? '' ) ); ?>
 											<?php if ( ! empty( $item['is_course'] ) || ! empty( $item['sku'] ) ) : ?>
 												<div class="item-meta tutor-font-regular tutor-text-subdued">
