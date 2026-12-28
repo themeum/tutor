@@ -170,8 +170,12 @@ class Shortcode {
 			$atts
 		);
 
+		$a['orderby'] = sanitize_key( $a['orderby'] ?? '' );
+		if ( empty( $a['orderby'] ) ) {
+			$a['orderby'] = 'date';
+		}
+
 		$a = apply_filters( 'tutor_get_course_list_filter_args', $a );
-		$a['orderby'] = Course_Filter::sanitize_course_orderby( $a['orderby'] ?? '' ) ?? 'date';
 
 		$supported_filters         = tutor_utils()->get_option( 'supported_course_filters', array() );
 		$course_filter_category    = array();
