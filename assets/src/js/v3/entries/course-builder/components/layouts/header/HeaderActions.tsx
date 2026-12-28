@@ -190,7 +190,7 @@ const HeaderActions = () => {
         tutorConfig.settings?.enable_redirect_on_course_publish_from_frontend === 'on' &&
         ['publish', 'future'].includes(determinedPostStatus)
       ) {
-        window.location.href = config.TUTOR_MY_COURSES_PAGE_URL;
+        window.location.assign(config.TUTOR_MY_COURSES_PAGE_URL);
       }
 
       return;
@@ -199,7 +199,9 @@ const HeaderActions = () => {
     const response = await createCourseMutation.mutateAsync({ ...payload });
 
     if (response.data) {
-      window.location.href = `${config.TUTOR_SITE_URL}/wp-admin/admin.php?page=create-course&course_id=${response.data}`;
+      window.location.assign(
+        `${config.TUTOR_SITE_URL}/wp-admin/admin.php?page=create-course&course_id=${response.data}`,
+      );
     }
   };
 
