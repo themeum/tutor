@@ -86,7 +86,7 @@ class BillingModel {
 	/**
 	 * Get validation rules
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @return array Validation rules.
 	 */
@@ -112,7 +112,7 @@ class BillingModel {
 	 * Prevents tax reduction abuse by rejecting unknown countries and states
 	 * that don't belong to the given country.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param string $country Billing country name.
 	 * @param string $state   Billing state name.

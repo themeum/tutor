@@ -13,7 +13,9 @@ namespace Tutor\GDPR;
 use AllowDynamicProperties;
 use Tutor\GDPR\Controllers\LegalConsent;
 use Tutor\GDPR\Controllers\UserConsent;
-use Tutor\GDPR\DB\DB;
+use Tutor\Database\Tables\LegalConsentLogsTable;
+use Tutor\Database\Tables\LegalConsentsTable;
+use Tutor\Database\Tables\UserConsentsTable;
 use Tutor\Core\Singleton;
 
 defined( 'ABSPATH' ) || exit;
@@ -93,12 +95,10 @@ final class GDPR extends Singleton {
 			return;
 		}
 
-		// Only create tables when WordPress is fully installed.
-		if ( ! function_exists( 'dbDelta' ) ) {
-			require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-		}
+		LegalConsentsTable::create();
+		UserConsentsTable::create();
+		LegalConsentLogsTable::create();
 
-		DB::create_tables();
 		update_option( self::DB_SCHEMA_VERSION_OPTION, self::DB_SCHEMA_VERSION, false );
 	}
 }

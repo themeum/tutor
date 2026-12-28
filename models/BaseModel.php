@@ -240,7 +240,10 @@ abstract class BaseModel {
 
 		if ( isset( $args['search'] ) && is_array( $args['search'] ) ) {
 			if ( count( $args['search'] ) ) {
-				$where_clause .= ( empty( $where_clause ) ? 'WHERE ' : ' AND ' ) . QueryHelper::prepare_like_clause( $args['search'], 'AND' );
+				$like_clause = QueryHelper::prepare_like_clause( $args['search'], 'AND' );
+				if ( ! empty( $like_clause ) ) {
+					$where_clause .= ( empty( $where_clause ) ? 'WHERE ' : ' AND ' ) . '(' . $like_clause . ')';
+				}
 			}
 		}
 

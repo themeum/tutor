@@ -5,7 +5,7 @@
  * @package Tutor\Database\Tables
  * @author Themeum <support@themeum.com>
  * @link https://themeum.com
- * @since 4.3.0
+ * @since 4.2.5
  */
 
 namespace Tutor\Database\Tables;
@@ -17,14 +17,14 @@ use Tutor\Core\DB;
 /**
  * Class CouponUsagesTable
  *
- * @since 4.3.0
+ * @since 4.2.5
  */
 class CouponUsagesTable extends Table {
 
 	/**
 	 * Base table name.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @var string
 	 */
@@ -33,7 +33,7 @@ class CouponUsagesTable extends Table {
 	/**
 	 * Get CREATE TABLE SQL DDL schema.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param bool $include_constraints Whether to include foreign key constraints.
 	 *

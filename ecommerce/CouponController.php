@@ -442,7 +442,7 @@ class CouponController extends BaseController {
 		$status_filter = array();
 
 		if ( ! empty( $date ) ) {
-			$where['date(created_at_gmt)'] = tutor_get_formated_date( 'Y-m-d', $date );
+			$where['DATE(created_at_gmt) = %s'] = array( 'RAW', array( tutor_get_formated_date( 'Y-m-d', $date ) ) );
 		}
 
 		if ( ! empty( $coupon_status ) ) {
@@ -504,9 +504,9 @@ class CouponController extends BaseController {
 						$gm_date,
 					);
 
-					$status_filter[ "IFNULL( expire_date_gmt, '{$gm_date}' )" ] = array(
-						'>=',
-						$gm_date,
+					$status_filter['( expire_date_gmt IS NULL OR expire_date_gmt >= %s )'] = array(
+						'RAW',
+						array( $gm_date ),
 					);
 					break;
 			}
@@ -544,7 +544,7 @@ class CouponController extends BaseController {
 		$where_clause = array();
 
 		if ( $date ) {
-			$where_clause['date(created_at_gmt)'] = tutor_get_formated_date( '', $date );
+			$where_clause['DATE(created_at_gmt) = %s'] = array( 'RAW', array( tutor_get_formated_date( 'Y-m-d', $date ) ) );
 		}
 
 		if ( $coupon_status ) {
@@ -588,9 +588,9 @@ class CouponController extends BaseController {
 						$gm_date,
 					);
 
-					$where_clause[ "IFNULL( expire_date_gmt, '{$gm_date}' )" ] = array(
-						'>=',
-						$gm_date,
+					$where_clause['( expire_date_gmt IS NULL OR expire_date_gmt >= %s )'] = array(
+						'RAW',
+						array( $gm_date ),
 					);
 					break;
 			}

@@ -59,28 +59,28 @@ use TUTOR\Icon;
 			<div class="tutor-input-field">
 				<label for="first_name" class="tutor-label tutor-label-required"><?php esc_html_e( 'First Name', 'tutor' ); ?></label>
 				<div class="tutor-input-wrapper">
-					<input class="tutor-input" id="first_name" type="text" name="first_name" value="<?php echo esc_attr( tutor_utils()->input_old( 'first_name' ) ); ?>" placeholder="<?php esc_attr_e( 'First Name', 'tutor' ); ?>" required autocomplete="given-name">
+					<input class="tutor-input" id="first_name" type="text" name="first_name" value="<?php echo tutor_esc_attr_no_shortcodes( tutor_utils()->input_old( 'first_name' ) ); ?>" placeholder="<?php esc_attr_e( 'First Name', 'tutor' ); ?>" required autocomplete="given-name">
 				</div>
 			</div>
 
 			<div class="tutor-input-field">
 				<label for="last_name" class="tutor-label tutor-label-required"><?php esc_html_e( 'Last Name', 'tutor' ); ?></label>
 				<div class="tutor-input-wrapper">
-					<input class="tutor-input" id="last_name" type="text" name="last_name" value="<?php echo esc_attr( tutor_utils()->input_old( 'last_name' ) ); ?>" placeholder="<?php esc_attr_e( 'Last Name', 'tutor' ); ?>" required autocomplete="family-name">
+					<input class="tutor-input" id="last_name" type="text" name="last_name" value="<?php echo tutor_esc_attr_no_shortcodes( tutor_utils()->input_old( 'last_name' ) ); ?>" placeholder="<?php esc_attr_e( 'Last Name', 'tutor' ); ?>" required autocomplete="family-name">
 				</div>
 			</div>
 
 			<div class="tutor-input-field">
 				<label for="user_login" class="tutor-label tutor-label-required"><?php esc_html_e( 'User Name', 'tutor' ); ?></label>
 				<div class="tutor-input-wrapper">
-					<input class="tutor-input tutor_user_name" id="user_login" type="text" name="user_login" value="<?php echo esc_attr( tutor_utils()->input_old( 'user_login' ) ); ?>" placeholder="<?php esc_attr_e( 'User Name', 'tutor' ); ?>" required autocomplete="username">
+					<input class="tutor-input tutor_user_name" id="user_login" type="text" name="user_login" value="<?php echo tutor_esc_attr_no_shortcodes( tutor_utils()->input_old( 'user_login' ) ); ?>" placeholder="<?php esc_attr_e( 'User Name', 'tutor' ); ?>" required autocomplete="username">
 				</div>
 			</div>
 
 			<div class="tutor-input-field">
 				<label for="email" class="tutor-label tutor-label-required"><?php esc_html_e( 'E-Mail', 'tutor' ); ?></label>
 				<div class="tutor-input-wrapper">
-					<input class="tutor-input" id="email" type="email" name="email" value="<?php echo esc_attr( tutor_utils()->input_old( 'email' ) ); ?>" placeholder="<?php esc_attr_e( 'E-Mail', 'tutor' ); ?>" required autocomplete="email">
+					<input class="tutor-input" id="email" type="email" name="email" value="<?php echo tutor_esc_attr_no_shortcodes( tutor_utils()->input_old( 'email' ) ); ?>" placeholder="<?php esc_attr_e( 'E-Mail', 'tutor' ); ?>" required autocomplete="email">
 				</div>
 			</div>
 

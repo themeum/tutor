@@ -27,18 +27,27 @@ function readLogSince(offset: number): string {
 }
 
 const IGNORED_5XX = [/\/wp-cron\.php/, /heartbeat/];
-const IGNORED_PAGE_ERRORS = [/A network error occurred/i];
+// Chrome aborts a page View Transition during navigation; it is browser noise, not an app error.
+const IGNORED_PAGE_ERRORS = [/A network error occurred/i, /Transition was aborted because of invalid state/i];
 
 function watch(page: Page): string[] {
   const problems: string[] = [];
+  // A pageerror such as "HTTP 400" names no request; keep the last failures so
+  // the report points at the endpoint that caused it.
+  const recentFailures: string[] = [];
   page.on('pageerror', (e) => {
     if (IGNORED_PAGE_ERRORS.some((re) => re.test(e.message))) return;
-    problems.push(`pageerror: ${e.message}`);
+    const context = recentFailures.length ? ` after ${recentFailures.join(' | ')}` : '';
+    problems.push(`pageerror: ${e.message}${context}`);
   });
   page.on('response', (r) => {
     const url = r.url();
     if (!url.startsWith(baseURL) || IGNORED_5XX.some((re) => re.test(url))) return;
     if (r.status() >= 500) problems.push(`${r.status()} ${r.request().method()} ${url}`);
+    if (r.status() >= 400) {
+      recentFailures.push(`${r.status()} ${r.request().method()} ${url}`);
+      if (recentFailures.length > 3) recentFailures.shift();
+    }
   });
   return problems;
 }
