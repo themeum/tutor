@@ -24,13 +24,6 @@ use Tutor\Models\EnrollmentModel;
 class Private_Course_Access extends Tutor_Base {
 
 	/**
-	 * Allow empty
-	 *
-	 * @var boolean
-	 */
-	private $allow_empty = false;
-
-	/**
 	 * Register hooks
 	 *
 	 * @since 1.0.0
@@ -43,28 +36,38 @@ class Private_Course_Access extends Tutor_Base {
 	}
 
 	/**
-	 * Enable private course access
+	 * Enable private course access for enrolled students on targeted course queries.
 	 *
-	 * @param mixed $query query.
+	 * @param mixed $query WP_Query instance.
 	 *
 	 * @return void
 	 */
 	public function enable_private_access( $query = null ) {
+		if ( is_admin() || ! is_user_logged_in() || ! $query instanceof \WP_Query ) {
+			return;
+		}
 
-		if ( ! is_admin() && is_user_logged_in() ) {
+		$course_post_type = tutor()->course_post_type;
+		$post_type        = $query->get( 'post_type' );
+		if ( ! empty( $post_type ) && ! in_array( $course_post_type, (array) $post_type, true ) ) {
+			return;
+		}
 
-			global $wpdb;
-			$p_name = isset( $query->query['name'] ) ? $query->query['name'] : '';
-			$p_name = esc_sql( $p_name );
+		$p_name = ! empty( $query->query['name'] ) ? sanitize_title( $query->query['name'] ) : '';
+		$p_id   = absint( $query->get( 'p' ) );
 
-			if ( $this->allow_empty && empty( $p_name ) ) {
-				$query->set( 'post_status', array( 'private', 'publish' ) );
-				return;
-			}
+		if ( empty( $p_name ) && ! $p_id ) {
+			return;
+		}
 
-			// Get using raw query to speed up.
-			$course_post_type = tutor()->course_post_type;
+		global $wpdb;
 
+		if ( $p_id ) {
+			$course            = get_post( $p_id );
+			$private_course_id = ( $course && $course_post_type === $course->post_type && CourseModel::STATUS_PRIVATE === $course->post_status )
+				? (int) $course->ID
+				: 0;
+		} else {
 			// Get data from cache.
 			$cache_key = "tutor_private_query_{$course_post_type}_{$p_name}";
 			$result    = TutorCache::get( $cache_key );
@@ -79,19 +82,18 @@ class Private_Course_Access extends Tutor_Base {
 					",
 					$course_post_type,
 					$p_name,
-					'private'
+					CourseModel::STATUS_PRIVATE
 				);
 				$result = $wpdb->get_results( $private_query ); //phpcs:ignore
 				// Set cache data.
 				TutorCache::set( $cache_key, $result );
 			}
 
-			$private_course_id = ( is_array( $result ) && isset( $result[0] ) ) ? $result[0]->ID : 0;
+			$private_course_id = ( is_array( $result ) && isset( $result[0] ) ) ? (int) $result[0]->ID : 0;
+		}
 
-			if ( $private_course_id > 0 && EnrollmentModel::is_enrolled( $private_course_id ) ) {
-				$this->allow_empty = true;
-				$query->set( 'post_status', array( 'private', 'publish' ) );
-			}
+		if ( $private_course_id > 0 && EnrollmentModel::is_enrolled( $private_course_id ) ) {
+			$query->set( 'post_status', array( 'private', 'publish' ) );
 		}
 	}
 
@@ -101,7 +103,7 @@ class Private_Course_Access extends Tutor_Base {
 	 * @since 3.0.0
 	 *
 	 * @param string  $url permalink.
-	 * @param WP_Post $post post object.
+	 * @param \WP_Post $post post object.
 	 *
 	 * @return string
 	 */

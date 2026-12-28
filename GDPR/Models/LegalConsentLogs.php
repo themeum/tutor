@@ -10,7 +10,7 @@
 
 namespace Tutor\GDPR\Models;
 
-use Tutor\GDPR\DB\Logs as Table;
+use Tutor\Database\Tables\LegalConsentLogsTable as Table;
 use Tutor\Models\BaseModel;
 
 defined( 'ABSPATH' ) || exit;
@@ -53,7 +53,7 @@ class LegalConsentLogs extends BaseModel {
 	 * @since 4.0.0
 	 */
 	public function __construct() {
-		$this->table_name = Table::get_table_name();
+		$this->table_name = Table::get_name();
 		parent::__construct();
 	}
 }

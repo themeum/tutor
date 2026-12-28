@@ -504,9 +504,9 @@ class CouponController extends BaseController {
 						$gm_date,
 					);
 
-					$status_filter[ "IFNULL( expire_date_gmt, '{$gm_date}' )" ] = array(
-						'>=',
-						$gm_date,
+					$status_filter['( expire_date_gmt IS NULL OR expire_date_gmt >= %s )'] = array(
+						'RAW',
+						array( $gm_date ),
 					);
 					break;
 			}
@@ -588,9 +588,9 @@ class CouponController extends BaseController {
 						$gm_date,
 					);
 
-					$where_clause[ "IFNULL( expire_date_gmt, '{$gm_date}' )" ] = array(
-						'>=',
-						$gm_date,
+					$where_clause['( expire_date_gmt IS NULL OR expire_date_gmt >= %s )'] = array(
+						'RAW',
+						array( $gm_date ),
 					);
 					break;
 			}

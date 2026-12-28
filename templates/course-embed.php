@@ -31,7 +31,7 @@ $placeholder_img   = tutor()->url . 'assets/images/placeholder.svg';
 	</div>
 	<div class="tutor-card-body">
 
-		<div class="tutor-mb-12 tutor-course-ratings<?php echo esc_html( $class ); ?>">
+		<div class="tutor-mb-12 tutor-course-ratings">
 			<div class="tutor-ratings">
 				<div class="tutor-ratings-stars">
 					<?php

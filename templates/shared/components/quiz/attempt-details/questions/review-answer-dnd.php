@@ -36,7 +36,7 @@ $given_answer                            = maybe_unserialize( $given_raw );
 $is_skipped                              = ! empty( $is_skipped );
 
 $normalize = static function ( $value ) {
-	return strtolower( trim( wp_strip_all_tags( (string) $value ) ) );
+	return strtolower( trim( wp_strip_all_tags( wp_unslash( (string) $value ) ) ) );
 };
 
 $get_answer_by_id = static function ( $answer_id ) {
@@ -93,13 +93,14 @@ if ( 'ordering' === $question_type ) {
 		$answer_id    = (int) ( $correct_item->answer_id ?? 0 );
 		$given_text   = (string) ( $given_map[ $answer_id ] ?? '' );
 		$correct_text = (string) ( $correct_item->answer_title ?? '' );
+		$is_row_ok    = $normalize( $given_text ) === $normalize( $correct_text );
 
 		$rows[] = array(
 			'given_text'    => $given_text,
 			'given_image'   => $get_image_url( $correct_item ),
 			'correct_text'  => $correct_text,
 			'correct_image' => $get_image_url( $correct_item ),
-			'given_status'  => $row_item_state,
+			'given_status'  => 'pending' === $answer_status ? 'pending' : ( $is_row_ok ? 'correct' : 'incorrect' ),
 		);
 	}
 }

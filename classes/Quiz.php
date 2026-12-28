@@ -2988,7 +2988,7 @@ class Quiz {
 	 *
 	 * @return string
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 */
 	public static function get_true_false_title( $answer ): string {
 		$raw_title  = is_array( $answer ) ? ( $answer['answer_title'] ?? '' ) : ( is_object( $answer ) ? ( $answer->answer_title ?? '' ) : (string) $answer );
