@@ -1535,7 +1535,6 @@ class WooCommerce extends Tutor_Base {
 			'formatted_address' => (string) $order->get_formatted_billing_address(),
 			'email'             => $identity['email'],
 			'phone'             => (string) $order->get_billing_phone(),
-			'note'              => (string) $order->get_customer_note(),
 			'tax_id'            => '',
 		);
 

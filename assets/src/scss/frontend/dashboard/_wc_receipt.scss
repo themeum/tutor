@@ -143,15 +143,6 @@ html:has(> .tutor-wc-receipt-body) {
       }
     }
 
-    .receipt-note {
-      margin-top: $tutor-spacing-4;
-      padding: $tutor-spacing-4 $tutor-spacing-5;
-      background-color: $tutor-surface-l2;
-      border-radius: $tutor-radius-md;
-
-      @include tutor-typography('tiny-2', 'regular', 'secondary');
-    }
-
     .receipt-table {
       width: 100%;
       border-collapse: collapse;
