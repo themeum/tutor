@@ -280,7 +280,7 @@ class LessonPlayer {
               (instance as any).media.currentTime = previousDuration;
             }
           }
-        }, 500);
+        }, 0);
       }
 
       /**
