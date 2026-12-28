@@ -137,6 +137,10 @@ class QuizBuilder {
 				'data_status' => $data_status,
 			)
 		);
+		// Input::sanitize() unslashes again, so slash the gap answers to keep their backslashes.
+		if ( QuizModel::QUESTION_TYPE_FILL_IN_THE_BLANK === $question_type ) {
+			$answer_two_gap_match_raw = wp_slash( $answer_two_gap_match_raw );
+		}
 		$answer_two_gap_match     = Input::sanitize( $answer_two_gap_match_raw ?? '', '' );
 		$answer_view_format       = Input::sanitize( $input['answer_view_format'] ?? '' );
 		$answer_settings          = null;
