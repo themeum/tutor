@@ -858,7 +858,7 @@ class QuizBuilder {
 			// Add or update the quiz.
 			if ( $is_update ) {
 				$quiz_data['ID'] = $quiz_id;
-				unset( $quiz_data['post_author'] );
+				$quiz_data['post_author'] = (int) get_post_field( 'post_author', $quiz_id );
 			}
 
 			$quiz_id = wp_insert_post( $quiz_data );

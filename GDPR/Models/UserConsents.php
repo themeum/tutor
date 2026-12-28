@@ -10,7 +10,7 @@
 
 namespace Tutor\GDPR\Models;
 
-use Tutor\GDPR\DB\UserConsents as Table;
+use Tutor\Database\Tables\UserConsentsTable as Table;
 use Tutor\Core\Input;
 use Tutor\Models\BaseModel;
 
@@ -60,7 +60,7 @@ class UserConsents extends BaseModel {
 	 * @since 4.0.0
 	 */
 	public function __construct() {
-		$this->table_name = Table::get_table_name();
+		$this->table_name = Table::get_name();
 		parent::__construct();
 	}
 }

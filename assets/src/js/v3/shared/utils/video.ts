@@ -5,7 +5,12 @@ import { VideoRegex } from '@TutorShared/config/constants';
 export async function getVimeoVideoDuration(videoUrl: string): Promise<number | null> {
   const match = videoUrl.match(VideoRegex.VIMEO);
   const videoId = match ? match[5] : null;
-  const jsonUrl = `https://vimeo.com/api/v2/video/${videoId}.xml`;
+
+  if (!videoId) {
+    return null;
+  }
+
+  const jsonUrl = `https://vimeo.com/api/v2/video/${videoId}.json`;
 
   try {
     const response = await fetch(jsonUrl);
@@ -13,18 +18,10 @@ export async function getVimeoVideoDuration(videoUrl: string): Promise<number | 
       throw new Error(__('Failed to fetch the video data', __TUTOR_TEXT_DOMAIN__));
     }
 
-    const textData = await response.text();
+    const data = await response.json();
+    const duration = Number(data[0]?.duration);
 
-    const parser = new DOMParser();
-    const xmlDoc = parser.parseFromString(textData, 'application/xml');
-
-    const durationElement = xmlDoc.getElementsByTagName('duration')[0];
-    if (!durationElement || !durationElement.textContent) {
-      return null;
-    }
-
-    const duration = Number.parseInt(durationElement.textContent, 10);
-    return duration; // in seconds
+    return Number.isFinite(duration) ? duration : null;
   } catch (error) {
     // eslint-disable-next-line no-console
     console.error('Error fetching video duration:', error);
@@ -40,6 +37,11 @@ export const getExternalVideoDuration = async (videoUrl: string): Promise<number
   return new Promise((resolve) => {
     video.onloadedmetadata = () => {
       resolve(video.duration);
+      video.remove();
+    };
+    video.onerror = () => {
+      resolve(null);
+      video.remove();
     };
   });
 };
@@ -77,10 +79,27 @@ export const generateVideoThumbnail = async (
 
   if (source === 'vimeo') {
     try {
-      const vimeoId = url.split('/').pop();
+      const match = url.match(VideoRegex.VIMEO);
+      const vimeoId = match ? match[5] : null;
+
+      if (!vimeoId) {
+        throw new Error('Invalid Vimeo URL');
+      }
+
       const response = await fetch(`https://vimeo.com/api/v2/video/${vimeoId}.json`);
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch Vimeo video data');
+      }
+
       const data = await response.json();
-      return data[0].thumbnail_large;
+      const thumbnail = data[0]?.thumbnail_large;
+
+      if (!thumbnail) {
+        throw new Error('Vimeo thumbnail not found');
+      }
+
+      return thumbnail;
     } catch (error) {
       throw new Error(`Failed to get Vimeo thumbnail. Error: ${error}`);
     }
