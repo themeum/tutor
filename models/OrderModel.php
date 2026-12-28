@@ -141,6 +141,15 @@ class OrderModel {
 	const ORDER_PLACEMENT_FAILED = 'failed';
 
 	/**
+	 * Minutes an unpaid order counts as a taken seat of the course.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @var int
+	 */
+	const SEAT_HOLD_MINUTES = 30;
+
+	/**
 	 * Order table name
 	 *
 	 * @since 3.0.0
@@ -2177,6 +2186,51 @@ class OrderModel {
 		}
 
 		return $is_valid;
+	}
+
+	/**
+	 * Count the other students who have a recent unpaid order for a course.
+	 *
+	 * Students who are already enrolled are left out, as their seat is counted by the enrollment.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param int $course_id       Course or bundle id.
+	 * @param int $exclude_user_id Student whose own orders are ignored.
+	 *
+	 * @return int
+	 */
+	public function count_recent_unpaid_students( int $course_id, int $exclude_user_id = 0 ): int {
+		global $wpdb;
+
+		return (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(DISTINCT o.user_id)
+				FROM {$wpdb->tutor_orders} AS o
+				INNER JOIN {$wpdb->tutor_order_items} AS i ON i.order_id = o.id
+				WHERE i.item_id = %d
+					AND o.order_type = %s
+					AND o.order_status IN (%s, %s)
+					AND o.user_id != %d
+					AND o.updated_at_gmt > %s
+					AND NOT EXISTS (
+						SELECT 1
+						FROM {$wpdb->posts} AS e
+						WHERE e.post_type = %s
+							AND e.post_status = %s
+							AND e.post_parent = i.item_id
+							AND e.post_author = o.user_id
+					)",
+				$course_id,
+				self::TYPE_SINGLE_ORDER,
+				self::ORDER_INCOMPLETE,
+				self::ORDER_PENDING,
+				$exclude_user_id,
+				gmdate( 'Y-m-d H:i:s', time() - self::SEAT_HOLD_MINUTES * MINUTE_IN_SECONDS ),
+				EnrollmentModel::POST_TYPE,
+				EnrollmentModel::STATUS_COMPLETED
+			)
+		);
 	}
 
 	/**

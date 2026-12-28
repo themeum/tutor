@@ -775,13 +775,34 @@ class CheckoutController {
 			);
 		}
 
+		$maximum_students = (int) tutor_utils()->get_course_settings( $course_id, 'maximum_students' );
+
 		// A student who already has an enrollment (completed or pending) does not need a new seat.
-		if ( tutor_utils()->is_course_fully_booked( $course_id ) && ! EnrollmentModel::is_enrolled( $course_id, 0, false ) ) {
+		if ( ! $maximum_students || EnrollmentModel::is_enrolled( $course_id, 0, false ) ) {
+			return $can_purchase;
+		}
+
+		if ( tutor_utils()->is_course_fully_booked( $course_id ) ) {
 			return new WP_Error(
 				'course_fully_booked',
 				sprintf(
 					/* translators: %s: course title. */
 					__( '"%s" is fully booked and is no longer available for purchase.', 'tutor' ),
+					get_the_title( $course_id )
+				)
+			);
+		}
+
+		// Other students who are still paying also take a seat.
+		$taken_seats = tutor_utils()->count_enrolled_users_by_course( $course_id )
+			+ ( new OrderModel() )->count_recent_unpaid_students( (int) $course_id, get_current_user_id() );
+
+		if ( $taken_seats >= $maximum_students ) {
+			return new WP_Error(
+				'course_seats_on_hold',
+				sprintf(
+					/* translators: %s: course title. */
+					__( '"%s" has no seats available right now. Please try again later.', 'tutor' ),
 					get_the_title( $course_id )
 				)
 			);
@@ -1515,6 +1536,9 @@ class CheckoutController {
 							tutor_redirect_after_payment( OrderModel::ORDER_PLACEMENT_FAILED, $order_data->id, implode( ' ', $validated ) );
 							return;
 						}
+
+						// Hold the seat again for this payment attempt.
+						$order_model->update_order( $order_data->id, array( 'updated_at_gmt' => current_time( 'mysql', true ) ) );
 					}
 
 					if ( ! empty( $payment_method ) && OrderModel::PAYMENT_METHOD_MANUAL === $order_data->payment_method ) {
