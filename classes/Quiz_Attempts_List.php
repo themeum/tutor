@@ -759,11 +759,19 @@ class Quiz_Attempts_List {
 			),
 		);
 
+		$static_items = array_filter(
+			$static_items,
+			static function ( $item ) {
+				return $item['count'] > 0;
+			}
+		);
+
 		/**
 		 * Filters the attempt summary statics and their render order.
 		 *
 		 * The value is an associative array of `key => item` pairs rendered in
 		 * array order by `templates/shared/components/quiz/attempt-details/summary.php`.
+		 * Core items with a zero count are already removed.
 		 * Each item is an associative array with the following keys:
 		 *
 		 * - `class`: Wrap CSS class. Appended to the
@@ -786,14 +794,7 @@ class Quiz_Attempts_List {
 		 *
 		 * @return array Ordered associative array of `key => item` pairs.
 		 */
-		$static_items = apply_filters( 'tutor_quiz_attempt_summary_statics', $static_items, $attempt_data, $answers );
-
-		return array_filter(
-			$static_items,
-			static function ( $item ) {
-				return is_array( $item ) && (int) ( $item['count'] ?? 0 ) > 0;
-			}
-		);
+		return apply_filters( 'tutor_quiz_attempt_summary_statics', $static_items, $attempt_data, $answers );
 	}
 
 	/**

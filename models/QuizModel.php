@@ -252,7 +252,7 @@ class QuizModel {
 			$earned_percent = self::calculate_attempt_earned_percentage( $quiz_attempt );
 
 			$answers           = self::get_quiz_answers_by_attempt_id( $quiz_attempt->attempt_id );
-			$answer_counts     = self::get_attempt_answer_counts( $answers );
+			$answer_counts     = self::get_attempt_answer_counts( $answers, (int) ( $quiz_attempt->total_questions ?? 0 ) );
 			$correct_answers   = $answer_counts['correct'];
 			$incorrect_answers = $answer_counts['incorrect'];
 

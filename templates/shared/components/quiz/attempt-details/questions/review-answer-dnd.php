@@ -85,9 +85,8 @@ if ( 'ordering' === $question_type ) {
 		);
 	}
 } elseif ( 'image_answering' === $question_type ) {
-	$given_map      = is_array( $given_answer ) ? $given_answer : array();
-	$answer_status  = QuizModel::get_attempt_answer_status( $question );
-	$row_item_state = $is_skipped ? 'neutral' : ( 'correct' === $answer_status ? 'correct' : ( 'pending' === $answer_status ? 'pending' : 'incorrect' ) );
+	$given_map     = is_array( $given_answer ) ? $given_answer : array();
+	$answer_status = QuizModel::get_attempt_answer_status( $question );
 
 	foreach ( $question_answers as $correct_item ) {
 		$answer_id    = (int) ( $correct_item->answer_id ?? 0 );
@@ -100,7 +99,7 @@ if ( 'ordering' === $question_type ) {
 			'given_image'   => $get_image_url( $correct_item ),
 			'correct_text'  => $correct_text,
 			'correct_image' => $get_image_url( $correct_item ),
-			'given_status'  => 'pending' === $answer_status ? 'pending' : ( $is_row_ok ? 'correct' : 'incorrect' ),
+			'given_status'  => $is_skipped ? 'neutral' : ( 'pending' === $answer_status ? 'pending' : ( $is_row_ok ? 'correct' : 'incorrect' ) ),
 		);
 	}
 }
