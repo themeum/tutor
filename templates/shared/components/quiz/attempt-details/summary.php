@@ -13,7 +13,6 @@ defined( 'ABSPATH' ) || exit;
 use TUTOR\Icon;
 use Tutor\Components\SvgIcon;
 use Tutor\Components\Button;
-use Tutor\Components\ConfirmationModal;
 use Tutor\Components\Constants\Color;
 use Tutor\Components\Progress;
 use Tutor\Components\Constants\Variant;
@@ -251,15 +250,7 @@ if ( QuizModel::RESULT_PASS === $attempt_result ) {
 
 	<?php if ( ! $is_instructor_review && $can_retry ) : ?>
 		<?php
-		ConfirmationModal::make()
-			->id( $retry_modal_id )
-			->title( __( 'Retake Quiz?', 'tutor' ) )
-			->icon( tutor_utils()->get_themed_svg( 'images/illustrations/quiz-retry.svg' ), 80, 80, ConfirmationModal::ICON_TYPE_HTML )
-			->message( __( 'Retrying this quiz will reset your current attempt. Your answers and score from this attempt will be lost.', 'tutor' ) )
-			->confirm_handler( 'retryMutation?.mutate({...payload?.data})' )
-			->confirm_text( __( 'Retry Quiz', 'tutor' ) )
-			->mutation_state( 'retryMutation' )
-			->render();
+		Quiz::render_retry_modal( $retry_modal_id );
 		?>
 	<?php endif; ?>
 

@@ -220,6 +220,7 @@
           gap: $tutor-spacing-1;
 
           .tutor-quiz-marks-correct,
+          .tutor-quiz-marks-partial,
           .tutor-quiz-marks-incorrect {
             @include tutor-badge-base();
 
