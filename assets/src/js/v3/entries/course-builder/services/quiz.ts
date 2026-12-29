@@ -439,6 +439,7 @@ const importQuiz = (payload: ImportQuizPayload) => {
     {
       data: {
         message?: string;
+        skipped_questions?: number;
       };
       success: boolean;
     }
@@ -456,10 +457,14 @@ export const useImportQuizMutation = () => {
         queryClient.invalidateQueries({
           queryKey: ['Topic'],
         });
-        // A success can still carry a message, e.g. how many questions were skipped.
+        // Questions with an unsupported type are skipped; the server's message names how many.
+        const hasSkippedQuestions = (response.data?.skipped_questions ?? 0) > 0;
         showToast({
-          message: response.data?.message || __('Quiz imported successfully', 'tutor'),
-          type: response.data?.message ? 'warning' : 'success',
+          message:
+            hasSkippedQuestions && response.data?.message
+              ? response.data.message
+              : __('Quiz imported successfully', 'tutor'),
+          type: hasSkippedQuestions ? 'warning' : 'success',
         });
       } else {
         showToast({
