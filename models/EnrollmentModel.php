@@ -72,7 +72,18 @@ class EnrollmentModel {
 			return $enrolled_id;
 		}
 
-		$can_enroll = apply_filters( 'tutor_allow_course_enrollment', true, $course_id );
+		/**
+		 * Whether the user is allowed to enroll in the course.
+		 *
+		 * @since 4.3.0 Order id & user id args added, so listeners can identify an order fulfillment 
+		 * regardless of the monetization engine.
+		 *
+		 * @param bool|\WP_Error $can_enroll whether the user can enroll.
+		 * @param int            $course_id  the course id.
+		 * @param int            $order_id   the order id, 0 when not order based.
+		 * @param int            $user_id    the current user id.
+		 */
+		$can_enroll = apply_filters( 'tutor_allow_course_enrollment', true, $course_id, (int) $order_id, tutor_utils()->get_user_id() );
 		if ( is_wp_error( $can_enroll ) || ! $can_enroll ) {
 			return $enrolled_id;
 		}

@@ -443,6 +443,15 @@ final class Tutor extends Singleton {
 	private $permalink;
 
 	/**
+	 * Common filter hooks.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @var Filters
+	 */
+	private $filters;
+
+	/**
 	 * Initialize props & other dependencies
 	 *
 	 * @since 1.0.0
@@ -531,6 +540,7 @@ final class Tutor extends Singleton {
 		$this->private_course_access = new Private_Course_Access();
 		$this->course_filter         = new Course_Filter();
 		$this->permalink             = new Permalink();
+		$this->filters               = new Filters();
 
 		// Integrations.
 		$this->woocommerce = new WooCommerce();
