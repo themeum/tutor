@@ -156,10 +156,17 @@ export interface CourseTreeLessonInput {
   meta?: Record<string, unknown>;
 }
 
+export interface CourseTreeQuizQuestionInput {
+  title?: string;
+  type?: string;
+  answers?: Array<{ title?: string; match?: string }>;
+}
+
 export interface CourseTreeQuizInput {
   title?: string;
   description?: string;
   meta?: Record<string, unknown>;
+  questions?: CourseTreeQuizQuestionInput[];
 }
 
 export interface CourseTreeAssignmentInput {

@@ -48,6 +48,7 @@
 
   &-title {
     @include tutor-typography('h3', 'semibold', 'primary', 'heading');
+    @include tutor-text-wrap();
 
     margin-top: $tutor-spacing-8;
 
@@ -60,6 +61,7 @@
 
   &-description {
     @include tutor-typography('p1', 'regular', 'secondary');
+    @include tutor-text-wrap();
 
     margin-block: $tutor-spacing-5 $tutor-spacing-8;
 

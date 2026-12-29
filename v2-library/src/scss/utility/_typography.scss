@@ -1,3 +1,5 @@
+@use '@Core/scss/mixins/typography' as *;
+
 // Tutor typography classes
 // Typography utlity .text-#{$variable}{...}
 $typographyUtils: (
@@ -62,4 +64,8 @@ $typographyUtils: (
 
 .text-body {
 	@extend .text-regular-small;
+}
+
+.tutor-text-wrap {
+	@include tutor-text-wrap;
 }
