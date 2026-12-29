@@ -10,7 +10,6 @@ use Ollyo\PaymentHub\Exceptions\NotFoundException;
 use Ollyo\PaymentHub\Contracts\Config\RepositoryContract;
 use Tutor\Models\OrderModel;
 use Tutor\PaymentGateways\Exceptions\HttpRequestException;
-use Tutor\PaymentGateways\Exceptions\InvalidDataException;
 use Tutor\PaymentGateways\Utils;
 
 /**
@@ -292,12 +291,14 @@ class Paypal extends BasePayment {
 
 		$tutorOrder = ( new OrderModel() )->get_order_by_id( $orderId );
 		if ( ! $tutorOrder ) {
-			throw new InvalidDataException( 'Tutor Order Not Found.' );
+			error_log('Paypal Error: Tutor Order Not Found for Order ID ' . $orderId); //phpcs:ignore.
+			return new \stdClass();
 		}
 
-		$is_amount_matched = (float) $tutorOrder->total_price === (float) $transactionInfo->amount->value;
+		$is_amount_matched = abs( (float) $transactionInfo->amount->value - (float) $tutorOrder->total_price ) <= 0.01; // For free trail minimum charge is 0.01.
 		if ( ! $is_amount_matched ) {
-			throw new InvalidDataException( 'Order amount does not match.' );
+			error_log('Order amount does not match.' . $orderId); //phpcs:ignore.
+			return new \stdClass();
 		}
 
 		$returnData->id              = $orderId;
