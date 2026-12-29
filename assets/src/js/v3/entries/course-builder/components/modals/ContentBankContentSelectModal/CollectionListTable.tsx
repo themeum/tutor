@@ -4,6 +4,7 @@ import { css } from '@emotion/react';
 import { __, _n, sprintf } from '@wordpress/i18n';
 
 import { LoadingSection } from '@TutorShared/atoms/LoadingSpinner';
+import Text from '@TutorShared/atoms/Text';
 
 import { borderRadius, colorTokens, spacing } from '@TutorShared/config/styles';
 import { typography } from '@TutorShared/config/typography';
@@ -70,7 +71,7 @@ const CollectionListTable = ({
             >
               <div css={styles.title}>
                 <div data-collection-title aria-disabled={totalItems === 0}>
-                  {item.post_title}
+                  <Text text={item.post_title} />
                 </div>
                 <Show when={(totalItems ?? 0) > 0}>
                   <div>

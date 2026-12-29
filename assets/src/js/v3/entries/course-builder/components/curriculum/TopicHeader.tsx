@@ -9,6 +9,7 @@ import Button from '@TutorShared/atoms/Button';
 import LoadingSpinner from '@TutorShared/atoms/LoadingSpinner';
 import ProBadge from '@TutorShared/atoms/ProBadge';
 import SVGIcon from '@TutorShared/atoms/SVGIcon';
+import Text from '@TutorShared/atoms/Text';
 import Tooltip from '@TutorShared/atoms/Tooltip';
 
 import FormInput from '@TutorShared/components/fields/FormInput';
@@ -163,7 +164,7 @@ const TopicHeader = ({
               when={isEdit}
               fallback={
                 <div css={styles.title({ isEdit })} onDoubleClick={() => setIsEdit(true)}>
-                  {form.watch('title')}
+                  <Text text={form.watch('title')} />
                 </div>
               }
             >
@@ -265,7 +266,7 @@ const TopicHeader = ({
             <Show when={hasSummary}>
               <animated.div style={{ ...collapseAnimationDescription }}>
                 <div css={styles.description({ isEdit })} ref={descriptionRef} onDoubleClick={() => setIsEdit(true)}>
-                  {summaryValue}
+                  <Text text={summaryValue} />
                 </div>
               </animated.div>
             </Show>

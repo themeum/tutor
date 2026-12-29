@@ -3,6 +3,7 @@ import { DragDropManager, Draggable, Droppable, KeyboardSensor, PointerSensor } 
 import { __ } from '@wordpress/i18n';
 
 import SVGIcon from '@TutorShared/atoms/SVGIcon';
+import Text from '@TutorShared/atoms/Text';
 
 import For from '@TutorShared/controls/For';
 import Show from '@TutorShared/controls/Show';
@@ -107,7 +108,7 @@ const MatchingPreview = ({ answers, isImageMatching }: { answers: QuizQuestionOp
                   fallback={
                     <div data-title>
                       <div className="tutor-quiz-question-option-number">{answer.answer_order || index + 1}</div>
-                      {answer.answer_title}
+                      <Text text={answer.answer_title || ''} />
                     </div>
                   }
                 >
@@ -128,7 +129,7 @@ const MatchingPreview = ({ answers, isImageMatching }: { answers: QuizQuestionOp
                     }
                   >
                     <div data-option="dropped" data-id={matches[dropZoneId]}>
-                      {matchedTitle}
+                      <Text text={matchedTitle || ''} />
                     </div>
                     <button
                       type="button"
@@ -167,9 +168,7 @@ const MatchingPreview = ({ answers, isImageMatching }: { answers: QuizQuestionOp
                 data-id={answer.answer_id}
               >
                 <div data-title>
-                  <Show when={isImageMatching} fallback={answer.answer_two_gap_match}>
-                    {answer.answer_title}
-                  </Show>
+                  <Text text={(isImageMatching ? answer.answer_title : answer.answer_two_gap_match) || ''} />
                 </div>
                 <button type="button" data-grab-handle tabIndex={-1} aria-label={answer.answer_title}>
                   <SVGIcon name="grabHandle" width={24} height={24} />

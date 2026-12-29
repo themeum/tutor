@@ -1,0 +1,6 @@
+// Keep MathJax display formulas inline. Include it only inside Tutor wrappers: Tutor's CSS also loads on blog posts.
+@mixin tutor-mathjax-inline {
+  mjx-container, .MathJax_Display {
+    display: inline !important;
+  }
+}

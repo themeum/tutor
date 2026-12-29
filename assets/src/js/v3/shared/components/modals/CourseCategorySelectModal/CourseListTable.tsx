@@ -4,6 +4,7 @@ import { __, sprintf } from '@wordpress/i18n';
 
 import Checkbox from '@TutorShared/atoms/CheckBox';
 import { LoadingSection } from '@TutorShared/atoms/LoadingSpinner';
+import Text from '@TutorShared/atoms/Text';
 
 import { borderRadius, colorTokens, spacing } from '@TutorShared/config/styles';
 import { typography } from '@TutorShared/config/typography';
@@ -85,7 +86,9 @@ const CourseListTable = ({ type, form }: CourseListTableProps) => {
               alt={__('course item', __TUTOR_TEXT_DOMAIN__)}
             />
             <div css={styles.courseItem}>
-              <div>{item.title}</div>
+              <div>
+                <Text text={item.title} />
+              </div>
               <p>{item.author}</p>
             </div>
           </div>

@@ -4,6 +4,7 @@ import { __ } from '@wordpress/i18n';
 
 import Button from '@TutorShared/atoms/Button';
 import SVGIcon from '@TutorShared/atoms/SVGIcon';
+import Text from '@TutorShared/atoms/Text';
 
 import FormFieldWrapper from '@TutorShared/components/fields/FormFieldWrapper';
 
@@ -163,7 +164,7 @@ const FormQuestionTitle = ({
                   }
                 }}
               >
-                {field.value || placeholder}
+                <Text text={field.value || placeholder || ''} />
               </div>
             </Show>
 

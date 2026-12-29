@@ -235,7 +235,9 @@ const questionMatching = (
         const clone = document.createElement('div');
         clone.setAttribute(QUESTION_MATCHING_CONSTANTS.ATTRS.OPTION, QUESTION_MATCHING_CONSTANTS.VALUES.DROPPED);
         clone.setAttribute(QUESTION_MATCHING_CONSTANTS.ATTRS.ID, String(sourceId));
-        clone.textContent = sourceElement?.textContent ?? '';
+        // Copy nodes, not text, so LaTeX already rendered by MathJax survives the drop.
+        const title = sourceElement?.querySelector('[data-title] span') ?? sourceElement;
+        clone.append(...Array.from(title?.childNodes ?? [], (node) => node.cloneNode(true)));
 
         const placeholder = dropZoneEl?.querySelector(`[${QUESTION_MATCHING_CONSTANTS.ATTRS.DROP_PLACEHOLDER}]`);
         const droppedOption = dropZoneEl?.querySelector(

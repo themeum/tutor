@@ -7,6 +7,7 @@ import { __ } from '@wordpress/i18n';
 
 import ProBadge from '@TutorShared/atoms/ProBadge';
 import SVGIcon from '@TutorShared/atoms/SVGIcon';
+import Text from '@TutorShared/atoms/Text';
 import Tooltip from '@TutorShared/atoms/Tooltip';
 
 import { tutorConfig } from '@TutorShared/config/config';
@@ -137,7 +138,7 @@ const Question = ({ question, index, onDuplicateQuestion, onRemoveQuestion, isOv
           isActive: String(activeQuestionId) === String(question.question_id),
         })}
       >
-        {question.question_title}
+        <Text text={question.question_title} />
       </span>
       <ThreeDots
         isOpen={isThreeDotOpen}

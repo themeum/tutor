@@ -8,6 +8,7 @@ import Button from '@TutorShared/atoms/Button';
 import ImageInput from '@TutorShared/atoms/ImageInput';
 import ProBadge from '@TutorShared/atoms/ProBadge';
 import SVGIcon from '@TutorShared/atoms/SVGIcon';
+import Text from '@TutorShared/atoms/Text';
 import Tooltip from '@TutorShared/atoms/Tooltip';
 
 import { tutorConfig } from '@TutorShared/config/config';
@@ -296,7 +297,7 @@ const FormMultipleChoiceAndOrdering = ({
                   }
                 </Show>
                 <div css={styles.optionPlaceholder}>
-                  {inputValue.answer_title || __('Write answer option...', __TUTOR_TEXT_DOMAIN__)}
+                  <Text text={inputValue.answer_title || __('Write answer option...', __TUTOR_TEXT_DOMAIN__)} />
                 </div>
               </div>
             }

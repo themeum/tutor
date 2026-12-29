@@ -3,6 +3,7 @@ import { css } from '@emotion/react';
 import { __ } from '@wordpress/i18n';
 
 import Button, { type ButtonVariant } from '@TutorShared/atoms/Button';
+import Text from '@TutorShared/atoms/Text';
 
 import { borderRadius, colorTokens, shadow, spacing } from '@TutorShared/config/styles';
 import { typography } from '@TutorShared/config/typography';
@@ -73,8 +74,8 @@ const ConfirmationPopover = <TRef extends HTMLElement>({
     >
       <div css={styles.content}>
         <div css={styles.body}>
-          <div css={styles.title}>{title}</div>
-          <p css={styles.description}>{message}</p>
+          <div css={styles.title}>{typeof title === 'string' ? <Text text={title} /> : title}</div>
+          <p css={styles.description}>{typeof message === 'string' ? <Text text={message} /> : message}</p>
         </div>
         <div css={styles.footer({ isDelete: confirmButton?.isDelete ?? false })}>
           <Button variant={cancelButton?.variant ?? 'text'} size="small" onClick={onCancel ?? closePopover}>

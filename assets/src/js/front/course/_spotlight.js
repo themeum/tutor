@@ -206,14 +206,19 @@ document.addEventListener('DOMContentLoaded', (event) => {
 					}
 
 					dropZone.appendChild(newInput);
-					const copyContent = copiedDragElement.querySelector('.tutor-dragging-text-conent').textContent;
-					dropZone.querySelector('.tutor-dragging-text-conent').textContent = copyContent;
+					copyDraggingText(copiedDragElement, dropZone);
 					dropZone.querySelector('.tutor-dragging-text-conent').classList.add('tutor-color-black');
 					this.classList.remove('tutor-dragging');
 				}
 			}
 			stopScroll();
 		}
+	}
+	// Copy nodes, not text, so LaTeX already rendered by MathJax survives the drop.
+	function copyDraggingText(fromElement, toElement) {
+		const source = fromElement.querySelector('.tutor-dragging-text-conent');
+		const target = toElement.querySelector('.tutor-dragging-text-conent');
+		target.replaceChildren(...Array.from(source.childNodes, (node) => node.cloneNode(true)));
 	}
 	function stopScroll() {
 		clearInterval(scrollInterval);
@@ -256,8 +261,7 @@ document.addEventListener('DOMContentLoaded', (event) => {
 		newInput.setAttribute('value', input.value);
 		newInput.setAttribute('name', inputName);
 		this.appendChild(newInput);
-		const copyContent = copyElement.querySelector('.tutor-dragging-text-conent').textContent;
-		this.querySelector('.tutor-dragging-text-conent').textContent = copyContent;
+		copyDraggingText(copyElement, this);
 		this.querySelector('.tutor-dragging-text-conent').classList.add('tutor-color-black');
 		this.classList.remove('tutor-drop-over');
 	}

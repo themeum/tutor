@@ -6,6 +6,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { Box, BoxTitle } from '@TutorShared/atoms/Box';
 import Button from '@TutorShared/atoms/Button';
 import SVGIcon from '@TutorShared/atoms/SVGIcon';
+import Text from '@TutorShared/atoms/Text';
 
 import FormInputWithContent from '@TutorShared/components/fields/FormInputWithContent';
 import FormSelectInput from '@TutorShared/components/fields/FormSelectInput';
@@ -286,7 +287,9 @@ function AppliesToItem({ type, image, title, subTitle, handleDeleteClick }: Appl
         )}
       </div>
       <div css={styles.selectedContent}>
-        <div css={styles.selectedTitle}>{decodeHtmlEntities(title)}</div>
+        <div css={styles.selectedTitle}>
+          <Text text={decodeHtmlEntities(title)} />
+        </div>
         <div css={styles.selectedSubTitle}>{subTitle}</div>
       </div>
       <div>

@@ -3,6 +3,7 @@ import { css } from '@emotion/react';
 import { __ } from '@wordpress/i18n';
 
 import Button from '@TutorShared/atoms/Button';
+import Text from '@TutorShared/atoms/Text';
 
 import FormTextareaInput from '@TutorShared/components/fields/FormTextareaInput';
 import FormWPEditor from '@TutorShared/components/fields/FormWPEditor';
@@ -118,14 +119,9 @@ const FormQuestionDescription = ({
             </div>
           }
         >
-          <div
-            css={styles.placeholder}
-            dangerouslySetInnerHTML={{
-              __html: inputValue || placeholder || '',
-            }}
-            tabIndex={-1}
-            aria-hidden="true"
-          />
+          <div css={styles.placeholder} tabIndex={-1} aria-hidden="true">
+            <Text as="div" asHtml text={inputValue || placeholder || ''} />
+          </div>
         </Show>
 
         <Show when={isEdit}>

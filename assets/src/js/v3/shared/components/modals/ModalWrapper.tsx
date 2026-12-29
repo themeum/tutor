@@ -2,6 +2,7 @@ import type React from 'react';
 import { css } from '@emotion/react';
 
 import SVGIcon from '@TutorShared/atoms/SVGIcon';
+import Text from '@TutorShared/atoms/Text';
 
 import ErrorBoundary from '@TutorShared/components/ErrorBoundary';
 import FocusTrap from '@TutorShared/components/FocusTrap';
@@ -64,12 +65,14 @@ const ModalWrapper = ({
                     <Show when={icon}>{icon}</Show>
                     <Show when={title}>
                       <h6 css={styles.title} title={typeof title === 'string' ? title : ''}>
-                        {title}
+                        {typeof title === 'string' ? <Text text={title} /> : title}
                       </h6>
                     </Show>
                   </div>
                   <Show when={subtitle}>
-                    <span css={styles.subtitle}>{subtitle}</span>
+                    <span css={styles.subtitle}>
+                      <Text text={subtitle || ''} />
+                    </span>
                   </Show>
                 </div>
                 <div css={styles.headerChildren}>

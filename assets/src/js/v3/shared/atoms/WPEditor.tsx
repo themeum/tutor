@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { css } from '@emotion/react';
 
+import { typesetEditorMath } from '@TutorShared/atoms/Text';
+
 import { tutorConfig } from '@TutorShared/config/config';
 import { CURRENT_VIEWPORT } from '@TutorShared/config/constants';
 import { borderRadius, colorTokens, spacing } from '@TutorShared/config/styles';
@@ -100,17 +102,22 @@ function editorConfig(
             const editorBody = editor.contentDocument.querySelector('.mce-content-body');
             editorBody.style.backgroundColor = 'transparent';
 
-            setTimeout(() => {
+            const adjustHeight = () => {
               const height = editorBody.scrollHeight;
 
               if (height) {
                 editor.iframeElement.style.height = `${height}px`;
               }
-            }, 500);
+            };
+
+            setTimeout(adjustHeight, 500);
+            typesetEditorMath(editor, adjustHeight);
           }
         });
         editor.on('change keyup paste', () => {
-          onChange(editor.getContent());
+          if (!readOnly) {
+            onChange(editor.getContent());
+          }
         });
         editor.on('focus', () => {
           setIsFocused(true);
@@ -163,6 +170,11 @@ const WPEditor = ({
   const editorRef = useRef<HTMLTextAreaElement>(null);
   const { current: editorId } = useRef(nanoid());
   const [isFocused, setIsFocused] = useState(autoFocus);
+  const valueRef = useRef(value);
+
+  useEffect(() => {
+    valueRef.current = value;
+  }, [value]);
 
   const handleOnChange = (event: Event) => {
     const target = event.target as HTMLTextAreaElement;
@@ -180,10 +192,14 @@ const WPEditor = ({
       if (editorInstance) {
         if (value !== editorInstance.getContent()) {
           editorInstance.setContent(value);
+
+          if (readonly) {
+            typesetEditorMath(editorInstance);
+          }
         }
       }
     },
-    [editorId, isFocused],
+    [editorId, isFocused, readonly],
   );
 
   useEffect(() => {
@@ -257,6 +273,7 @@ const WPEditor = ({
             editor.on('init', () => {
               if (readonly) {
                 editor.setMode('readonly');
+                typesetEditorMath(editor);
               }
 
               const body = editor.getBody();
@@ -270,7 +287,9 @@ const WPEditor = ({
             });
 
             editor.on('change keyup paste', () => {
-              onChange(editor.getContent());
+              if (!readonly) {
+                onChange(editor.getContent());
+              }
             });
             editor.on('focus', () => setIsFocused(true));
             editor.on('blur', () => setIsFocused(false));
@@ -298,6 +317,13 @@ const WPEditor = ({
       currentRef?.addEventListener('input', handleOnChange);
 
       return () => {
+        // Read-only editors hold typeset math in the DOM; restore the source
+        // before TinyMCE saves its content back to the textarea.
+        const editorInstance = window.tinymce.get(editorId);
+        if (readonly && editorInstance) {
+          editorInstance.setContent(valueRef.current);
+        }
+
         window.wp.editor.remove(editorId);
 
         currentRef?.removeEventListener('change', handleOnChange);
