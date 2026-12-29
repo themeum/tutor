@@ -16,6 +16,7 @@ use Tutor\Core\Input;
 use Tutor\Helpers\HttpHelper;
 use Tutor\Helpers\QueryHelper;
 use Tutor\Helpers\ValidationHelper;
+use Tutor\Models\CourseModel;
 use Tutor\Models\EnrollmentModel;
 use Tutor\Models\LessonModel;
 use Tutor\Traits\JsonResponse;
@@ -663,19 +664,45 @@ class Lesson extends Tutor_Base {
 		$lesson_id = Input::post( 'lesson_id', 0, Input::TYPE_INT );
 		if ( ! $lesson_id ) {
 			$this->response_bad_request( tutor_utils()->error_message( 'invalid_req' ) );
+			return;
 		}
 
-		$course_id = tutor_utils()->get_course_id_by( 'lesson', $lesson_id );
+		$lesson = get_post( $lesson_id );
+		if ( ! $lesson || $this->post_type !== $lesson->post_type ) {
+			$this->response_bad_request( tutor_utils()->error_message( 'invalid_req' ) );
+			return;
+		}
 
-		// Course must be public or current user must be enrolled to access this lesson.
-		if ( ! Course_List::is_public( $course_id ) && ! EnrollmentModel::is_enrolled( $course_id ) ) {
+		$course_id = (int) tutor_utils()->get_course_id_by( 'lesson', $lesson_id );
+		if ( ! $course_id ) {
+			$this->response_bad_request( tutor_utils()->error_message( 'invalid_req' ) );
+			return;
+		}
 
-			$allowed = User::is_admin() ? true : tutor_utils()->is_instructor_of_this_course( get_current_user_id(), $course_id );
+		// Admin and course instructors can access the lesson regardless of lesson and course status.
+		$can_edit = tutor_utils()->can_user_edit_course( get_current_user_id(), $course_id );
 
-			if ( ! $allowed ) {
-				$this->response_bad_request( tutor_utils()->error_message() );
-				exit;
-			}
+		if ( ! $can_edit && 'publish' !== $lesson->post_status ) {
+			$this->response_bad_request( tutor_utils()->error_message( 'invalid_req' ) );
+			return;
+		}
+
+		if ( ! $can_edit && ( ! CourseModel::is_course_accessible( $course_id ) || post_password_required( $course_id ) ) ) {
+			$this->response_bad_request( tutor_utils()->error_message( 'invalid_req' ) );
+			return;
+		}
+
+		// Without enrollment, the course must be public and readable by the current user.
+		$has_access = $can_edit || EnrollmentModel::is_enrolled( $course_id );
+
+		if ( ! $has_access && ! Course_List::is_public( $course_id ) ) {
+			$this->response_bad_request( tutor_utils()->error_message() );
+			return;
+		}
+
+		if ( ! $has_access && CourseModel::STATUS_PRIVATE === get_post_status( $course_id ) && ! current_user_can( 'read_post', $course_id ) ) {
+			$this->response_bad_request( tutor_utils()->error_message() );
+			return;
 		}
 
 		ob_start();
