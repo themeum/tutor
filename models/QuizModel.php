@@ -1769,6 +1769,9 @@ class QuizModel {
 
 		foreach ( $answers as $answer ) {
 			$answer->answer_title = stripslashes( $answer->answer_title );
+			if ( self::QUESTION_TYPE_MATCHING === $answer->belongs_question_type ) {
+				$answer->answer_two_gap_match = stripslashes( (string) $answer->answer_two_gap_match );
+			}
 			if ( $answer->image_id ) {
 				$answer->image_url = wp_get_attachment_url( $answer->image_id );
 			}

@@ -155,4 +155,74 @@ class QuizTextAnswerTest extends \WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'data-option="incorrect"', $html );
 		$this->assertStringNotContainsString( '\\', $html );
 	}
+
+	/**
+	 * Matching text keeps its backslashes, and rows saved slashed by Tutor 2.1 and older show no extra slash.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @return void
+	 */
+	public function test_matching_text_is_shown_as_typed() {
+		global $wpdb;
+		foreach ( array( QuizQuestionsTable::class, QuizQuestionAnswersTable::class ) as $table ) {
+			$wpdb->query( str_replace( 'CREATE TABLE', 'CREATE TABLE IF NOT EXISTS', $table::get_schema( false ) ) ); //phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- static schema.
+		}
+
+		$text    = "\\frac{1}{2} O'Brien C:\\dir";
+		$builder = new QuizBuilder( false );
+		$type    = QuizModel::QUESTION_TYPE_MATCHING;
+		$wpdb->insert( $wpdb->prefix . 'tutor_quiz_questions', array( 'question_type' => $type ) );
+		$question_id = (int) $wpdb->insert_id;
+		$answer      = array(
+			'_data_status'         => QuizBuilder::FLAG_NEW,
+			'answer_title'         => 'Left',
+			'answer_two_gap_match' => $text,
+		);
+
+		foreach ( array( 'save', 'save again' ) as $step ) {
+			$builder->save_question_answers( $question_id, $type, wp_slash( array( $answer ) ) );
+			$answer = (array) QuizModel::get_question_answers( $question_id, $type )[0];
+			$this->assertSame( $text, $answer['answer_two_gap_match'], $step );
+			$answer['_data_status'] = QuizBuilder::FLAG_UPDATE;
+		}
+		$this->assert_matching_pages_show( $question_id, $text );
+
+		$wpdb->update( $wpdb->prefix . 'tutor_quiz_question_answers', array( 'answer_two_gap_match' => "O\\'Brien" ), array( 'belongs_question_id' => $question_id ) );
+		$this->assertSame( "O'Brien", QuizModel::get_question_answers( $question_id, $type )[0]->answer_two_gap_match, 'old row in the builder' );
+		$this->assert_matching_pages_show( $question_id, "O'Brien" );
+	}
+
+	/**
+	 * Assert the quiz page and the review page show the matching text as typed.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param int    $question_id Question ID.
+	 * @param string $text        Text as typed by the instructor.
+	 *
+	 * @return void
+	 */
+	private function assert_matching_pages_show( int $question_id, string $text ) {
+		$answer   = (array) QuizModel::get_answers_by_quiz_question( $question_id )[0];
+		$expected = '>' . esc_html( $text ) . '<';
+
+		$question = array(
+			'question_id'      => $question_id,
+			'question_answers' => array( $answer ),
+		);
+		ob_start();
+		include tutor()->path . 'templates/learning-area/quiz/questions/matching.php';
+		$this->assertStringContainsString( $expected, ob_get_clean(), 'quiz page' );
+
+		$question = (object) array(
+			'question_id'       => $question_id,
+			'question_type'     => QuizModel::QUESTION_TYPE_MATCHING,
+			'question_settings' => '',
+			'given_answer'      => maybe_serialize( array( $answer['answer_id'] ) ),
+		);
+		ob_start();
+		include tutor()->path . 'templates/shared/components/quiz/attempt-details/questions/review-answer-dnd.php';
+		$this->assertSame( 2, substr_count( ob_get_clean(), $expected ), 'review page' );
+	}
 }
