@@ -8,7 +8,7 @@ use Ollyo\PaymentHub\Core\Support\Arr;
 use Ollyo\PaymentHub\Core\Payment\BasePayment;
 use Ollyo\PaymentHub\Exceptions\NotFoundException;
 use Ollyo\PaymentHub\Contracts\Config\RepositoryContract;
-use Tutor\Models\OrderModel;
+use Tutor\Core\DB;
 use Tutor\PaymentGateways\Exceptions\HttpRequestException;
 use Tutor\PaymentGateways\Utils;
 
@@ -275,7 +275,7 @@ class Paypal extends BasePayment {
 	 * @return object                     The constructed order data object.
 	 * @since  3.0.0
 	 * @since  4.2.0 Uses Utils::defaultOrderData() instead of System::defaultOrderData().
-	 * @since  4.3.0 Rejects orders with mismatched amounts and throws an InvalidDataException.
+	 * @since  4.3.0 Rejects orders with mismatched amounts and returns empty object.
 	 */
 	private function setReturnData( $payloadStream ): object {
 		$returnData = Utils::defaultOrderData();
@@ -289,15 +289,16 @@ class Paypal extends BasePayment {
 		$transactionInfo = $payloadStream->resource;
 		$orderId         = absint( $transactionInfo->custom_id ?? 0 );
 
-		$tutorOrder = ( new OrderModel() )->get_order_by_id( $orderId );
+		$tutorOrder = DB::table( 'tutor_orders' )->where( 'id', $orderId )->first();
 		if ( ! $tutorOrder ) {
 			error_log('Paypal Error: Tutor Order Not Found for Order ID ' . $orderId); //phpcs:ignore.
 			return new \stdClass();
 		}
 
-		$is_amount_matched = abs( (float) $transactionInfo->amount->value - (float) $tutorOrder->total_price ) <= 0.01; // Free trial minimum charge is 0.01.
+		$is_amount_matched = ! empty( $tutorOrder->total_price ) &&
+							abs( (float) $transactionInfo->amount->value - (float) $tutorOrder->total_price ) <= 0.01; // Free trial minimum charge is 0.01.
 		if ( ! $is_amount_matched ) {
-			error_log('Order amount does not match.' . $orderId); //phpcs:ignore.
+			error_log('Order amount does not match for Order ID: ' . $orderId); //phpcs:ignore.
 			return new \stdClass();
 		}
 
