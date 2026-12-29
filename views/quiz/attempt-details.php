@@ -580,9 +580,10 @@ if ( is_array( $answers ) && count( $answers ) ) {
 											 * Allow Pro and add-ons to render given answer for custom question types.
 											 * Pro handles draw_image and pin_image via this action.
 											 *
-											 * @param object $answer Answer object.
+											 * @param object $answer               Answer object.
+											 * @param bool   $is_instructor_review Whether the reviewer is an instructor.
 											 */
-											do_action( 'tutor_quiz_render_given_answer_for_question_type', $answer );
+											do_action( 'tutor_quiz_render_given_answer_for_question_type', $answer, $is_instructor_review );
 										}
 										?>
 										</div>
