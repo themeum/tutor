@@ -664,19 +664,16 @@ class Lesson extends Tutor_Base {
 		$lesson_id = Input::post( 'lesson_id', 0, Input::TYPE_INT );
 		if ( ! $lesson_id ) {
 			$this->response_bad_request( tutor_utils()->error_message( 'invalid_req' ) );
-			return;
 		}
 
 		$lesson = get_post( $lesson_id );
 		if ( ! $lesson || $this->post_type !== $lesson->post_type ) {
 			$this->response_bad_request( tutor_utils()->error_message( 'invalid_req' ) );
-			return;
 		}
 
 		$course_id = (int) tutor_utils()->get_course_id_by( 'lesson', $lesson_id );
 		if ( ! $course_id ) {
 			$this->response_bad_request( tutor_utils()->error_message( 'invalid_req' ) );
-			return;
 		}
 
 		// Admin and course instructors can access the lesson regardless of lesson and course status.
@@ -684,12 +681,10 @@ class Lesson extends Tutor_Base {
 
 		if ( ! $can_edit && 'publish' !== $lesson->post_status ) {
 			$this->response_bad_request( tutor_utils()->error_message( 'invalid_req' ) );
-			return;
 		}
 
 		if ( ! $can_edit && ( ! CourseModel::is_course_accessible( $course_id ) || post_password_required( $course_id ) ) ) {
 			$this->response_bad_request( tutor_utils()->error_message( 'invalid_req' ) );
-			return;
 		}
 
 		// Without enrollment, the course must be public and readable by the current user.
@@ -697,12 +692,10 @@ class Lesson extends Tutor_Base {
 
 		if ( ! $has_access && ! Course_List::is_public( $course_id ) ) {
 			$this->response_bad_request( tutor_utils()->error_message() );
-			return;
 		}
 
 		if ( ! $has_access && CourseModel::STATUS_PRIVATE === get_post_status( $course_id ) && ! current_user_can( 'read_post', $course_id ) ) {
 			$this->response_bad_request( tutor_utils()->error_message() );
-			return;
 		}
 
 		ob_start();
