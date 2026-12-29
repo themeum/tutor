@@ -8,7 +8,9 @@ use Ollyo\PaymentHub\Core\Support\Arr;
 use Ollyo\PaymentHub\Core\Payment\BasePayment;
 use Ollyo\PaymentHub\Exceptions\NotFoundException;
 use Ollyo\PaymentHub\Contracts\Config\RepositoryContract;
+use Tutor\Models\OrderModel;
 use Tutor\PaymentGateways\Exceptions\HttpRequestException;
+use Tutor\PaymentGateways\Exceptions\InvalidDataException;
 use Tutor\PaymentGateways\Utils;
 
 /**
@@ -228,7 +230,7 @@ class Paypal extends BasePayment {
 	public function verifyAndCreateOrderData( object $payload ): object {
 		try {
 
-			if ( ! Helper::checkWebhookVariables( $payload->server ) ) {
+			if ( ! Helper::checkWebhookVariables( $payload->server ) || ! Helper::isWebhookEventPayload( $payload->stream ) ) {
 				return new \stdClass();
 			}
 
@@ -274,6 +276,7 @@ class Paypal extends BasePayment {
 	 * @return object                     The constructed order data object.
 	 * @since  3.0.0
 	 * @since  4.2.0 Uses Utils::defaultOrderData() instead of System::defaultOrderData().
+	 * @since  4.3.0 Rejects orders with mismatched amounts and throws an InvalidDataException.
 	 */
 	private function setReturnData( $payloadStream ): object {
 		$returnData = Utils::defaultOrderData();
@@ -284,13 +287,24 @@ class Paypal extends BasePayment {
 			'PENDING'   => 'pending',
 		);
 
-		$transactionInfo            = $payloadStream->resource;
-		$returnData->id             = $transactionInfo->custom_id;
-		$returnData->payment_status = $statusMap[ $transactionInfo->status ];
-		$returnData->transaction_id = $transactionInfo->id;
-		$returnData->fees           = $transactionInfo->seller_receivable_breakdown->paypal_fee->value ?? null;
-		$returnData->earnings       = $transactionInfo->seller_receivable_breakdown->net_amount->value ?? null;
+		$transactionInfo = $payloadStream->resource;
+		$orderId         = absint( $transactionInfo->custom_id ?? 0 );
 
+		$tutorOrder = ( new OrderModel() )->get_order_by_id( $orderId );
+		if ( ! $tutorOrder ) {
+			throw new InvalidDataException( 'Tutor Order Not Found.' );
+		}
+
+		$is_amount_matched = (float) $tutorOrder->total_price === (float) $transactionInfo->amount->value;
+		if ( ! $is_amount_matched ) {
+			throw new InvalidDataException( 'Order amount does not match.' );
+		}
+
+		$returnData->id              = $orderId;
+		$returnData->payment_status  = $statusMap[ $transactionInfo->status ];
+		$returnData->transaction_id  = $transactionInfo->id;
+		$returnData->fees            = $transactionInfo->seller_receivable_breakdown->paypal_fee->value ?? null;
+		$returnData->earnings        = $transactionInfo->seller_receivable_breakdown->net_amount->value ?? null;
 		$returnData->payment_payload = addslashes( json_encode( $payloadStream ) );
 		$returnData->payment_method  = $this->config->get( 'name' );
 

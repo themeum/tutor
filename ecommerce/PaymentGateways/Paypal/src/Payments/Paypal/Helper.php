@@ -17,6 +17,30 @@ use Tutor\PaymentGateways\Utils;
 final class Helper {
 
 	/**
+	 * Signature headers PayPal sends with every webhook event delivery.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @var array
+	 */
+	const WEBHOOK_SIGNATURE_HEADERS = array(
+		'HTTP_PAYPAL_AUTH_ALGO',
+		'HTTP_PAYPAL_CERT_URL',
+		'HTTP_PAYPAL_TRANSMISSION_ID',
+		'HTTP_PAYPAL_TRANSMISSION_SIG',
+		'HTTP_PAYPAL_TRANSMISSION_TIME',
+	);
+
+	/**
+	 * Registrable domain every PayPal certificate URL must resolve to.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @var string
+	 */
+	const CERT_URL_DOMAIN = 'paypal.com';
+
+	/**
 	 * Retrieves and formats items from the provided data.
 	 *
 	 * @param  object $data The data object containing item details.
@@ -289,18 +313,28 @@ final class Helper {
 	 *
 	 * @param  array  $links     The array of links to search through.
 	 * @param  string $condition The condition to match against the rel property of the links.
-	 * @return string|null             The URL if a matching link is found, otherwise null.
+	 * @return string            The URL if a matching link is found, otherwise null.
 	 * @since  3.0.0
 	 */
 	public static function getUrl( $links, $condition ): ?string {
-		$url = array_filter(
+		$matches = array_filter(
 			$links,
 			function ( $link ) use ( $condition ) {
 				return $link->rel === $condition;
 			}
 		);
 
-		return $url ? reset( $url )->href : null;
+		if ( ! $matches ) {
+			return null;
+		}
+
+		$url = reset( $matches )->href;
+
+		if ( ! self::isPaypalApiUrl( $url ) ) {
+			throw new HttpRequestException( 'Refused to send an authenticated PayPal request to a non-PayPal URL.' );
+		}
+
+		return $url;
 	}
 
 	/**
@@ -308,15 +342,22 @@ final class Helper {
 	 *
 	 * @param array $server_variables The server variables containing PayPal headers.
 	 *
-	 * @return bool Returns true if all required variables are present, false otherwise.
+	 * @return bool Returns true if all required variables are present and well formed, false otherwise.
 	 * @since  3.0.0
+	 * @since  4.3.0 Rejects empty headers and certificate URLs that are not on a PayPal domain.
 	 */
 	public static function checkWebhookVariables( $server_variables ): bool {
-		return isset( $server_variables['HTTP_PAYPAL_AUTH_ALGO'] )
-		&& isset( $server_variables['HTTP_PAYPAL_CERT_URL'] )
-		&& isset( $server_variables['HTTP_PAYPAL_TRANSMISSION_ID'] )
-		&& isset( $server_variables['HTTP_PAYPAL_TRANSMISSION_SIG'] )
-		&& isset( $server_variables['HTTP_PAYPAL_TRANSMISSION_TIME'] );
+		if ( ! is_array( $server_variables ) ) {
+			return false;
+		}
+
+		foreach ( self::WEBHOOK_SIGNATURE_HEADERS as $header ) {
+			if ( empty( $server_variables[ $header ] ) || ! is_string( $server_variables[ $header ] ) ) {
+				return false;
+			}
+		}
+
+		return self::isPaypalCertUrl( $server_variables['HTTP_PAYPAL_CERT_URL'] );
 	}
 
 	/**
@@ -424,5 +465,81 @@ final class Helper {
 				'address'            => self::format_address( $shipping_address ),
 			),
 		);
+	}
+
+	/**
+	 * Determines whether a certificate URL points at a PayPal domain over HTTPS.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param string $cert_url The PAYPAL-CERT-URL header value.
+	 *
+	 * @return bool True when the URL is HTTPS and its host is paypal.com or a subdomain of it.
+	 */
+	private static function isPaypalCertUrl( string $cert_url ): bool {
+		return self::isUrlWithinDomain( $cert_url, self::CERT_URL_DOMAIN );
+	}
+
+	/**
+	 * Determines whether a URL is an HTTPS URL on the given domain or a subdomain of it.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param string $url    The URL to check.
+	 * @param string $domain The domain the URL must sit on, e.g. paypal.com.
+	 *
+	 * @return bool True when the URL is HTTPS and its host is the domain or below it.
+	 */
+	private static function isUrlWithinDomain( string $url, string $domain ): bool {
+		$scheme = wp_parse_url( $url, PHP_URL_SCHEME );
+		$host   = wp_parse_url( $url, PHP_URL_HOST );
+
+		if ( 'https' !== $scheme || ! is_string( $host ) || '' === $host || '' === $domain ) {
+			return false;
+		}
+
+		$host   = strtolower( rtrim( $host, '.' ) );
+		$domain = strtolower( $domain );
+		$suffix = '.' . $domain;
+
+		return $domain === $host
+			|| substr( $host, -strlen( $suffix ) ) === $suffix;
+	}
+
+	/**
+	 * Determines whether a URL may receive an authenticated PayPal API request.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param string|null $url     The URL to check, typically from Helper::getUrl().
+	 *
+	 * @return bool True when the URL is safe to send an authenticated request to.
+	 */
+	public static function isPaypalApiUrl( $url ): bool {
+		if ( ! is_string( $url ) || '' === trim( $url ) ) {
+			return false;
+		}
+
+		// CERT_URL_DOMAIN is PayPal's own domain; the token must never leave it.
+		return self::isUrlWithinDomain( $url, self::CERT_URL_DOMAIN );
+	}
+
+	/**
+	 * Determines whether a webhook request body looks like a PayPal event.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param string $stream The raw request body.
+	 *
+	 * @return bool True when the body is a JSON object with a non-empty id and event_type.
+	 */
+	public static function isWebhookEventPayload( $stream ): bool {
+		if ( ! is_string( $stream ) || '' === trim( $stream ) ) {
+			return false;
+		}
+
+		$event = json_decode( $stream );
+
+		return is_object( $event ) && ! empty( $event->id ) && ! empty( $event->event_type );
 	}
 }
