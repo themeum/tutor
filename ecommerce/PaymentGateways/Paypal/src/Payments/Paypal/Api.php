@@ -86,7 +86,7 @@ final class Api {
 
 			$response = Http::send( $requestData );
 
-			if ( $response->token_type && $response->access_token ) {
+			if ( ! empty( $response->token_type ) && ! empty( $response->access_token ) ) {
 				$this->accessToken = "{$response->token_type}  {$response->access_token}";
 			}
 		}
@@ -187,7 +187,7 @@ final class Api {
 
 			$response_data = Http::send( $request_data );
 
-			return 'SUCCESS' === $response_data->verification_status ? true : false;
+			return ! empty( $response_data->verification_status ) && 'SUCCESS' === $response_data->verification_status;
 		} catch ( \Throwable $error ) {
 			throw $error;
 		}
@@ -297,7 +297,7 @@ final class Api {
 
 		} catch ( HttpRequestException $error ) {
 			$error_message = Helper::handleErrorResponse( $error ) ?? $error->getMessage();
-			throw new ErrorException( $error_message ); //phpcs:ignore
+			throw new ErrorException( esc_html( $error_message ) );
 		}
 	}
 
@@ -327,6 +327,6 @@ final class Api {
 
 		$responseData = Http::send( $requestData );
 
-		return strtolower( $responseData->status ) ?? null;
+		return ! empty( $responseData->status ) ? strtolower( $responseData->status ) : null;
 	}
 }

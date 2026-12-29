@@ -204,7 +204,7 @@ class Paypal extends BasePayment {
 				throw new ErrorException( 'Checkout Link is Invalid' );
 			}
 
-			header( "Location: {$checkoutUrl}" );
+			wp_redirect( $checkoutUrl );
 			exit();
 		} catch ( HttpRequestException $error ) {
 
@@ -375,7 +375,8 @@ class Paypal extends BasePayment {
 
 		} catch ( HttpRequestException $error ) {
 			$errorMessage = Helper::handleErrorResponse( $error ) ?? $error->getMessage();
-			throw new ErrorException( esc_html( $errorMessage ) );
+			error_log( 'Paypal Refund Error: ' . $errorMessage ); //phpcs:ignore.
+			throw new ErrorException( esc_html__( 'Something Went Wrong', 'tutor' ) );
 		}
 	}
 
@@ -412,7 +413,8 @@ class Paypal extends BasePayment {
 
 		} catch ( HttpRequestException $error ) {
 			$errorMessage = Helper::handleErrorResponse( $error ) ?? $error->getMessage();
-			throw new ErrorException( esc_html( $errorMessage ) );
+			error_log( 'Paypal Refund Error: ' . $errorMessage ); //phpcs:ignore.
+			throw new ErrorException( esc_html__( 'Something Went Wrong', 'tutor' ) );
 		}
 	}
 }
