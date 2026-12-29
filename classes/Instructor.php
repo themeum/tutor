@@ -361,7 +361,7 @@ class Instructor {
 		$email                   = sanitize_text_field( tutor_utils()->input_old( 'email' ) );
 		$user_login              = sanitize_text_field( tutor_utils()->input_old( 'user_login' ) );
 		$phone_number            = sanitize_text_field( tutor_utils()->input_old( 'phone_number' ) );
-		$tutor_profile_bio       = Input::post( 'tutor_profile_bio', '', Input::TYPE_KSES_POST );
+		$tutor_profile_bio       = tutor_utils()->sanitize_profile_bio( Input::post( 'tutor_profile_bio', '', Input::TYPE_KSES_POST ) );
 		$tutor_profile_job_title = sanitize_text_field( wp_strip_all_tags( wp_specialchars_decode( tutor_utils()->input_old( 'tutor_profile_job_title' ), ENT_QUOTES ) ) );
 
 		$userdata = apply_filters(

@@ -9002,6 +9002,8 @@ class Utils {
 			array(
 				'textarea_name' => $textarea_name,
 				'tinymce'       => array(
+					// Leave out `wpview`, it runs shortcodes found in the bio to render live previews.
+					'plugins'  => 'lists,paste,tabfocus,wordpress,wpemoji,wplink,wptextpattern',
 					'toolbar1' => 'bold,italic,underline,blockquote,bullist,numlist,alignleft,aligncenter,alignright,undo,redo,removeformat',
 					'toolbar2' => '',
 					'toolbar3' => '',
@@ -9940,6 +9942,24 @@ class Utils {
 			),
 		);
 		return wp_parse_args( $tags, $supported_tags );
+	}
+
+	/**
+	 * Sanitize profile bio and neutralize any shortcode in it.
+	 *
+	 * Square brackets are encoded instead of using strip_shortcodes(), as that
+	 * turns an escaped `[[video]]` back into a working `[video]`.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param string $bio profile bio.
+	 *
+	 * @return string
+	 */
+	public function sanitize_profile_bio( $bio ) {
+		$bio = wp_kses( (string) $bio, $this->allowed_profile_bio_tags() );
+
+		return str_replace( array( '[', ']' ), array( '&#91;', '&#93;' ), $bio );
 	}
 
 	/**

@@ -208,7 +208,7 @@ class Student {
 		$tutor_profile_job_title = Input::post( 'tutor_profile_job_title', '', Input::TYPE_HTML_DECODE );
 		$timezone                = Input::post( 'timezone', '', Input::TYPE_HTML_DECODE );
 		$display_name            = Input::post( 'display_name', '', Input::TYPE_HTML_DECODE );
-		$tutor_profile_bio       = wp_kses( Input::post( 'tutor_profile_bio', '', Input::TYPE_KSES_POST ), tutor_utils()->allowed_profile_bio_tags() );
+		$tutor_profile_bio       = tutor_utils()->sanitize_profile_bio( Input::post( 'tutor_profile_bio', '', Input::TYPE_KSES_POST ) );
 
 		$userdata = array(
 			'ID'           => $user_id,
