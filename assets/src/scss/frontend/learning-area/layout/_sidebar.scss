@@ -217,6 +217,7 @@
       .tutor-learning-nav-item {
         @include tutor-button-reset();
         @include tutor-typography(small, medium, secondary);
+        @include tutor-text-wrap();
         @include tutor-flex(row, flex-start);
 
         gap: $tutor-spacing-4;

@@ -117,6 +117,7 @@
 
         &-title {
           @include tutor-typography(medium, semibold);
+          @include tutor-text-wrap();
 
           text-align: start;
           margin-bottom: $tutor-spacing-2;
