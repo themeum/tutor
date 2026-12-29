@@ -42,6 +42,9 @@ $question_wrapper_classes = array( 'tutor-quiz-question' );
 if ( 'review-answer-dnd' === $question_template ) {
 	$question_wrapper_classes[] = 'tutor-quiz-review-dnd';
 }
+if ( $is_instructor_review ) {
+	$question_wrapper_classes[] = 'tutor-quiz-question-instructor-review';
+}
 
 ?>
 
@@ -83,7 +86,7 @@ if ( 'review-answer-dnd' === $question_template ) {
 		)
 	);
 
-	do_action( 'tutor_quiz_attempt_details_after_question_template', $question, $question_template, $index );
+	do_action( 'tutor_quiz_attempt_details_after_question_template', $question, $question_template, $index, $is_instructor_review );
 
 	if ( is_object( $question ) ) {
 		do_action( 'tutor_quiz_attempt_details_loop_after_row', $question, $answer_status, array() );

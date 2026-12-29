@@ -2182,13 +2182,21 @@ class Course extends Tutor_Base {
 
 		// Validate if user can manage the topic.
 		if ( ! tutor_utils()->can_user_manage( 'course', $course_id ) || ( $topic_id && ! tutor_utils()->can_user_manage( 'topic', $topic_id ) ) ) {
-			wp_send_json_error( array( 'message' => __( 'Access Denied', 'tutor' ) ) );
+			$this->json_response(
+				tutor_utils()->error_message(),
+				null,
+				HttpHelper::STATUS_FORBIDDEN
+			);
 		}
 
 		if ( $topic_id ) {
 			$existing_topic = get_post( $topic_id );
 			if ( ! $existing_topic || tutor()->topics_post_type !== $existing_topic->post_type || (int) $existing_topic->post_parent !== $course_id ) {
-				wp_send_json_error( array( 'message' => __( 'Access Denied', 'tutor' ) ) );
+				$this->json_response(
+					tutor_utils()->error_message(),
+					null,
+					HttpHelper::STATUS_FORBIDDEN
+				);
 			}
 		}
 

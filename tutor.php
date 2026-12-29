@@ -28,7 +28,6 @@ require_once __DIR__ . '/includes/bootstrap.php';
  */
 define( 'TUTOR_VERSION', '4.2.5' );
 define( 'TUTOR_FILE', __FILE__ );
-define( 'TUTOR_ENV', 'PROD' ); // DEV || PROD.
 
 /**
  * Load text domain for translations.

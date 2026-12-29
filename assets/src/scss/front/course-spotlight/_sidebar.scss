@@ -1,5 +1,6 @@
 @use "../../../../../v2-library/src/scss/mixins/breakpoint";
 @use "../../../../../v2-library/src/scss/utility/variables";
+@use '@Core/scss/mixins/typography' as *;
 
 .tutor-course-single-sidebar {
 	&-title {
@@ -57,6 +58,7 @@
 			}
 
 			.tutor-course-topic-title {
+				@include tutor-text-wrap();
 				position: relative;
 
 				&-info {
@@ -107,6 +109,7 @@
 				}
 	
 				&-title {
+					@include tutor-text-wrap();
 					color: var(--tutor-color-secondary);
 					transition: 300ms ease-in;
 				}

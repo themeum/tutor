@@ -828,7 +828,7 @@ class Options_V2 {
 								'label'       => __( 'Allow Instructors to Trash Courses', 'tutor' ),
 								'label_title' => '',
 								'default'     => 'on',
-								'desc'        => __( 'Enable this setting to allow instructors to delete courses.', 'tutor' ),
+								'desc'        => __( 'Enable this setting to allow instructors to trash courses.', 'tutor' ),
 							),
 						),
 					),
