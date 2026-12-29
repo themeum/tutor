@@ -313,7 +313,7 @@ final class Helper {
 	 *
 	 * @param  array  $links     The array of links to search through.
 	 * @param  string $condition The condition to match against the rel property of the links.
-	 * @return string            The URL if a matching link is found, otherwise null.
+	 * @return string|null       The URL if a matching link is found, otherwise null.
 	 * @since  3.0.0
 	 */
 	public static function getUrl( $links, $condition ): ?string {

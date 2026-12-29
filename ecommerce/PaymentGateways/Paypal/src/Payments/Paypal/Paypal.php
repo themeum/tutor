@@ -295,7 +295,7 @@ class Paypal extends BasePayment {
 			return new \stdClass();
 		}
 
-		$is_amount_matched = abs( (float) $transactionInfo->amount->value - (float) $tutorOrder->total_price ) <= 0.01; // For free trail minimum charge is 0.01.
+		$is_amount_matched = abs( (float) $transactionInfo->amount->value - (float) $tutorOrder->total_price ) <= 0.01; // Free trial minimum charge is 0.01.
 		if ( ! $is_amount_matched ) {
 			error_log('Order amount does not match.' . $orderId); //phpcs:ignore.
 			return new \stdClass();
