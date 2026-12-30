@@ -12,6 +12,7 @@
  * template: templates/account.php
  *
  * @var string $back_url
+ * @var string|null $close_url
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -92,7 +93,7 @@ $settings_tab_data = array_values(
 
 			return {
 				...tabs,
-				backUrl: <?php echo esc_attr( tutor_json_encode( $back_url ) ); ?>,
+				closeUrl: <?php echo esc_attr( tutor_json_encode( $close_url ?? $back_url ) ); ?>,
 				viewportWidth: window.innerWidth,
 				hasInitialUrlTab: tabs.tabs.some((tab) => tab.id === initialTab),
 				handleViewportResize() {
@@ -126,13 +127,14 @@ $settings_tab_data = array_values(
 
 					return tabs.selectTab.call(this, tabId);
 				},
-				handleClose() {
-					if (window.innerWidth < 768 && this.activeTab !== 'none') {
+				handleBack(event) {
+					if (window.innerWidth <= 768 && this.activeTab !== 'none') {
+						event?.preventDefault();
 						this.selectTab('none');
-						return;
 					}
-
-					window.location.href = this.backUrl;
+				},
+				handleClose() {
+					window.location.href = this.closeUrl;
 				},
 			};
 		})()"
