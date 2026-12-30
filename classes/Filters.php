@@ -25,22 +25,20 @@ class Filters {
 	 * @since 4.3.0
 	 */
 	public function __construct() {
-		add_filter( 'tutor_allow_course_enrollment', array( $this, 'allow_order_enrollment' ), 20, 4 );
+		add_filter( 'tutor_allow_course_enrollment', array( $this, 'allow_enrollment_on_paid_order' ), 12, 2 );
 	}
 
 	/**
-	 * Allow enrollment when an order is paid.
+	 * Allow enrollment when an order is paid and the user is an admin.
 	 *
 	 * @since 4.3.0
 	 *
-	 * @param bool|\WP_Error $can_enroll whether the user can enroll in the course.
-	 * @param int            $course_id  the course id.
-	 * @param int            $order_id   the order id, 0 when enrollment is not order based.
-	 * @param int            $user_id    the current user id.
+	 * @param bool $can_enroll Whether the user can enroll in the course.
+	 * @param int  $course_id  The course id.
 	 *
-	 * @return bool|\WP_Error
+	 * @return bool
 	 */
-	public function allow_order_enrollment( $can_enroll, $course_id, $order_id = 0, $user_id = 0 ) {
-		return $order_id && User::is_admin( $user_id ) ? true : $can_enroll;
+	public function allow_enrollment_on_paid_order( $can_enroll, $course_id ) {
+		return User::is_admin() ? true : $can_enroll;
 	}
 }
