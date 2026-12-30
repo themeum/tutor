@@ -462,6 +462,7 @@ const styles = {
     ${!isEdit &&
     css`
       ${styleUtils.text.ellipsis(1)};
+      ${styleUtils.text.wrap};
     `}
   `,
   description: ({ isEdit }: { isEdit: boolean }) => css`
@@ -473,6 +474,7 @@ const styles = {
     ${!isEdit &&
     css`
       ${styleUtils.text.ellipsis(2)};
+      ${styleUtils.text.wrap};
     `}
 
     ${isEdit &&

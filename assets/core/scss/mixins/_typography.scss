@@ -58,9 +58,9 @@
 
 @mixin tutor-text-wrap {
   min-width: 0;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere; // Unlike break-word, also shrinks min-content, so flex parents and table cells can shrink.
   -webkit-hyphens: auto;
   hyphens: auto;
-  hyphenate-limit-chars: 6 3 3;
+  hyphenate-limit-chars: 20 3 3; // Keep ordinary words whole; hyphenate only very long ones.
   text-wrap: pretty;
 }

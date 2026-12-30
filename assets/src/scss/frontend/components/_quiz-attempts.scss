@@ -117,6 +117,7 @@
 
         &-title {
           @include tutor-typography(medium, semibold);
+          @include tutor-text-wrap();
 
           text-align: start;
           margin-bottom: $tutor-spacing-2;
@@ -220,6 +221,7 @@
           gap: $tutor-spacing-1;
 
           .tutor-quiz-marks-correct,
+          .tutor-quiz-marks-partial,
           .tutor-quiz-marks-incorrect {
             @include tutor-badge-base();
 
