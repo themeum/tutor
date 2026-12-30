@@ -75,7 +75,7 @@ class EnrollmentModel {
 		/**
 		 * Whether the user is allowed to enroll in the course.
 		 *
-		 * @since 4.3.0 Order id & user id args added, so listeners can identify an order fulfillment 
+		 * @since 4.3.0 Order id & user id args added, so listeners can identify an order fulfillment
 		 * regardless of the monetization engine.
 		 *
 		 * @param bool|\WP_Error $can_enroll whether the user can enroll.
