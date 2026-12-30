@@ -112,6 +112,13 @@ class Course extends Tutor_Base {
 	const TUTOR_ORDER_FOR_COURSE_ID_META = '_tutor_order_for_course_id_';
 
 	/**
+	 * Meta key for the course ID associated with an instructor.
+	 *
+	 * @since 4.3.0
+	 */
+	const INSTRUCTOR_COURSE_ID_META = '_tutor_instructor_course_id';
+
+	/**
 	 * Additional course meta info
 	 *
 	 * @var array

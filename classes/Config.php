@@ -39,6 +39,7 @@ defined( 'ABSPATH' ) || exit;
  * @property string $topics_post_type Topics post type.
  * @property string $announcement_post_type Announcement post type.
  * @property string $assignment_post_type Assignment post type.
+ * @property string $assignment_comment_type Assignment comment type.
  * @property string $enrollment_post_type Enrollment post type.
  * @property string $quiz_post_type Quiz post type.
  * @property string $zoom_post_type Zoom post type.
