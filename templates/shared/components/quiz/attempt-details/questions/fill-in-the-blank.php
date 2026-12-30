@@ -30,10 +30,6 @@ if ( isset( $question->given_answer ) ) {
 	}
 }
 
-$normalize = static function ( $value ) {
-	return strtolower( trim( wp_strip_all_tags( (string) $value ) ) );
-};
-
 $render_sentence = static function ( string $text, array $values, string $default_status = 'correct' ) {
 	$idx = 0;
 
@@ -83,9 +79,9 @@ $correct_lines      = array();
 	$correct_set     = array();
 
 	for ( $i = 0; $i < $dash_count; $i++ ) {
-		$given_text   = isset( $given_tokens[ $i ] ) ? (string) $given_tokens[ $i ] : '';
+		$given_text   = isset( $given_tokens[ $i ] ) ? wp_unslash( (string) $given_tokens[ $i ] ) : '';
 		$correct_text = isset( $correct_tokens[ $i ] ) ? (string) $correct_tokens[ $i ] : '';
-		$is_match     = '' !== trim( $given_text ) && $normalize( $given_text ) === $normalize( $correct_text );
+		$is_match     = '' !== trim( $given_text ) && QuizModel::normalize_text_answer( $given_text ) === QuizModel::normalize_text_answer( $correct_text );
 
 		$given_token_set[] = array(
 			'value'  => $given_text,

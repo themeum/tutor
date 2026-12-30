@@ -349,4 +349,24 @@ class TopicSecurityTest extends WP_UnitTestCase {
 		$topic = get_post( $this->topic_a );
 		$this->assertEquals( 'Topic A in Course A', $topic->post_title );
 	}
+
+	/**
+	 * Test tutor_save_topic: Quotes and backslashes are saved as typed
+	 *
+	 * @return void
+	 */
+	public function test_save_topic_keeps_backslashes() {
+		wp_set_current_user( $this->instructor_a );
+
+		$text               = "O'Brien \\frac{1}{2}";
+		$_POST['title']     = wp_slash( $text );
+		$_POST['summary']   = wp_slash( $text );
+		$_POST['topic_id']  = $this->topic_a;
+		$_POST['course_id'] = $this->course_a;
+
+		$this->capture_json_response( array( $this->course_instance, 'tutor_save_topic' ) );
+
+		$topic = get_post( $this->topic_a );
+		$this->assertSame( array( $text, $text ), array( $topic->post_title, $topic->post_content ) );
+	}
 }

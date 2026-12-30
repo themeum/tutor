@@ -2210,8 +2210,8 @@ class Course extends Tutor_Base {
 		// Create payload to create/update the topic.
 		$post_arr = array(
 			'post_type'    => 'topics',
-			'post_title'   => $topic_title,
-			'post_content' => $topic_summary,
+			'post_title'   => wp_slash( $topic_title ), // Note: Added wp_slash to support latex syntaxes.
+			'post_content' => wp_slash( $topic_summary ),
 			'post_status'  => 'publish',
 			'post_author'  => get_current_user_id(),
 			'post_parent'  => $course_id,

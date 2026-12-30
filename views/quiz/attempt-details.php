@@ -140,14 +140,14 @@ function tutor_render_fill_in_the_blank_answer( $get_db_answers_by_question, $an
 				$input_data[] = $ans_title ? "<span class='filled_dash_unser'>{$ans_title}</span>" : $spaces;
 			}
 
-			$answer_title = $db_answer->answer_title;
+			$answer_title = stripslashes( $db_answer->answer_title );
 
 			foreach ( $input_data as $index => $replace ) {
 				$replace      = '<span style="text-decoration:underline;">' . $replace . '</span>';
-				$answer_title = preg_replace( '/{dash}/i', $replace, $answer_title, 1 );
+				$answer_title = preg_replace_callback( '/{dash}/i', fn() => $replace, $answer_title, 1 ); // A callback keeps backslashes in the answer.
 			}
 			echo wp_kses(
-				str_replace( '{dash}', "<span class='filled_dash_unser'>{$spaces}</span>", stripslashes( $answer_title ) ),
+				str_replace( '{dash}', "<span class='filled_dash_unser'>{$spaces}</span>", $answer_title ),
 				array(
 					'span' => array(
 						'style' => true,
@@ -483,7 +483,7 @@ if ( is_array( $answers ) && count( $answers ) ) {
 
 											// Fill in the blank.
 										elseif ( 'fill_in_the_blank' === $answer->question_type ) {
-											$answer_titles              = maybe_unserialize( $answer->given_answer );
+											$answer_titles              = wp_unslash( maybe_unserialize( $answer->given_answer ) );
 											$get_db_answers_by_question = QuizModel::get_answers_by_quiz_question( $answer->question_id );
 
 											tutor_render_fill_in_the_blank_answer( $get_db_answers_by_question, $answer_titles ); //phpcs:ignore --contain safe data
@@ -660,7 +660,7 @@ if ( is_array( $answers ) && count( $answers ) ) {
 													)
 												);
 
-												$answer_titles              = explode( '|', stripslashes( $correct_answer ) );
+												$answer_titles              = explode( '|', (string) $correct_answer );
 												$get_db_answers_by_question = QuizModel::get_answers_by_quiz_question( $answer->question_id );
 
 												tutor_render_fill_in_the_blank_answer( $get_db_answers_by_question, $answer_titles ); //phpcs:ignore --contain safe data
@@ -747,7 +747,7 @@ if ( is_array( $answers ) && count( $answers ) ) {
 													?>
 														<div class="image-matching-item">
 															<p class="dragged-img-rap"><img src="<?php echo esc_url( wp_get_attachment_image_url( $image_answer->image_id ) ); ?>" /> </p>
-															<p class="dragged-caption"><?php echo esc_html( $image_answer->answer_title ); ?></p>
+															<p class="dragged-caption"><?php echo esc_html( stripslashes( $image_answer->answer_title ) ); ?></p>
 														</div>
 													<?php
 												}

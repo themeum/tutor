@@ -35,10 +35,6 @@ $given_raw                               = $question->given_answer ?? null;
 $given_answer                            = maybe_unserialize( $given_raw );
 $is_skipped                              = ! empty( $is_skipped );
 
-$normalize = static function ( $value ) {
-	return strtolower( trim( wp_strip_all_tags( wp_unslash( (string) $value ) ) ) );
-};
-
 $get_answer_by_id = static function ( $answer_id ) {
 	$results = QuizModel::get_answer_by_id( (int) $answer_id );
 	return is_array( $results ) && ! empty( $results ) ? $results[0] : null;
@@ -73,7 +69,7 @@ if ( 'ordering' === $question_type ) {
 		$selected_item = isset( $given_ids[ $idx ] ) ? $get_answer_by_id( $given_ids[ $idx ] ) : null;
 		$given_text    = $is_image_matching ? ( $selected_item->answer_title ?? '' ) : ( $selected_item->answer_two_gap_match ?? '' );
 		$correct_text  = $is_image_matching ? ( $correct_item->answer_title ?? '' ) : ( $correct_item->answer_two_gap_match ?? '' );
-		$is_row_ok     = $normalize( $given_text ) === $normalize( $correct_text );
+		$is_row_ok     = QuizModel::normalize_text_answer( $given_text ) === QuizModel::normalize_text_answer( $correct_text );
 
 		$rows[] = array(
 			'answer_title'  => ! $is_image_matching ? ( $correct_item->answer_title ?? '' ) : '',
@@ -92,7 +88,7 @@ if ( 'ordering' === $question_type ) {
 		$answer_id    = (int) ( $correct_item->answer_id ?? 0 );
 		$given_text   = (string) ( $given_map[ $answer_id ] ?? '' );
 		$correct_text = (string) ( $correct_item->answer_title ?? '' );
-		$is_row_ok    = $normalize( $given_text ) === $normalize( $correct_text );
+		$is_row_ok    = QuizModel::normalize_text_answer( $given_text ) === QuizModel::normalize_text_answer( $correct_text );
 
 		$rows[] = array(
 			'given_text'    => $given_text,
