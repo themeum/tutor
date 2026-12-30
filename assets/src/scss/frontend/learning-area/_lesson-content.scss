@@ -50,6 +50,17 @@
 
   .tutor-lesson-wrapper {
     @include tutor-typography('p1', 'regular', 'secondary');
+    @include tutor-responsive-media();
+    @include tutor-text-wrap();
+
+    overflow-wrap: break-word; // Keep words whole in table columns inside the lesson.
+
+    // A hyphen added at a line break would look like part of the code.
+    code,
+    pre {
+      -webkit-hyphens: none;
+      hyphens: none;
+    }
 
     h1 {
       @include tutor-typography('h1', 'bold', 'primary', 'heading');

@@ -131,15 +131,16 @@
   @if $max > $min {
     @for $i from ($min + 1) through $max {
       // Count all children to increase column count; ignore drag clones.
-      &:has(> #{$selector}:nth-child(#{$i})) {
+      // :where() adds no specificity, so a later call (e.g. in a breakpoint) can override the columns.
+      &:where(:has(> #{$selector}:nth-child(#{$i}))) {
         grid-template-columns: repeat($i, 1fr);
       }
     }
 
     // If a drag clone/placeholder is present, keep columns based on item count minus one.
-    &:has(> #{$selector}[data-dnd-dragging='true']) {
+    &:where(:has(> #{$selector}[data-dnd-dragging='true'])) {
       @for $i from ($min + 1) through ($max + 1) {
-        &:has(> #{$selector}:nth-child(#{$i})) {
+        &:where(:has(> #{$selector}:nth-child(#{$i}))) {
           grid-template-columns: repeat(#{$i - 1}, 1fr);
         }
       }
