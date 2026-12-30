@@ -16,7 +16,6 @@ use Tutor\Core\Input;
 use Tutor\Helpers\HttpHelper;
 use Tutor\Helpers\QueryHelper;
 use Tutor\Helpers\ValidationHelper;
-use Tutor\Models\CourseModel;
 use Tutor\Models\EnrollmentModel;
 use Tutor\Models\LessonModel;
 use Tutor\Traits\JsonResponse;
@@ -683,18 +682,7 @@ class Lesson extends Tutor_Base {
 			$this->response_bad_request( tutor_utils()->error_message( 'invalid_req' ) );
 		}
 
-		if ( ! $can_edit && ( ! CourseModel::is_course_accessible( $course_id ) || post_password_required( $course_id ) ) ) {
-			$this->response_bad_request( tutor_utils()->error_message( 'invalid_req' ) );
-		}
-
-		// Without enrollment, the course must be public and readable by the current user.
-		$has_access = $can_edit || EnrollmentModel::is_enrolled( $course_id );
-
-		if ( ! $has_access && ! Course_List::is_public( $course_id ) ) {
-			$this->response_bad_request( tutor_utils()->error_message() );
-		}
-
-		if ( ! $has_access && CourseModel::STATUS_PRIVATE === get_post_status( $course_id ) && ! current_user_can( 'read_post', $course_id ) ) {
+		if ( ! Course::can_access_course_content( $course_id ) ) {
 			$this->response_bad_request( tutor_utils()->error_message() );
 		}
 

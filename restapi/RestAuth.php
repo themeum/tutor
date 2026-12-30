@@ -1890,22 +1890,9 @@ class RestAuth {
 	 * @return bool
 	 */
 	public static function can_reveal_learning_payload( $course_id, $user_id = 0 ) {
-		$course_id = absint( $course_id );
-		if ( ! $course_id || ! CourseModel::get_post_types( $course_id ) ) {
-			return false;
-		}
+		$allow_ia = (bool) tutor_utils()->get_option( 'course_content_access_for_ia' );
 
-		$user_id = tutor_utils()->get_user_id( $user_id );
-
-		if ( $user_id && EnrollmentModel::is_enrolled( $course_id, $user_id ) ) {
-			return true;
-		}
-
-		if ( $user_id && tutor_utils()->has_user_course_content_access( $user_id, $course_id ) ) {
-			return true;
-		}
-
-		return Course_List::is_public( $course_id ) && ! tutor_utils()->is_course_purchasable( $course_id );
+		return Course::can_access_course_content( $course_id, $user_id, $allow_ia );
 	}
 
 	/**
