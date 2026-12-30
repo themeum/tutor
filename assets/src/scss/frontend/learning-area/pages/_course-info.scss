@@ -53,27 +53,9 @@
   }
 
   .tutor-course-info-description {
+    @include tutor-responsive-media();
+
     overflow-wrap: break-word; // Keep words whole in table columns inside the description.
-
-    img,
-    video,
-    iframe,
-    object,
-    embed {
-      max-width: 100%;
-    }
-
-    img,
-    video {
-      height: auto;
-    }
-
-    // An iframe ignores its width/height ratio when it shrinks.
-    iframe[src*='youtube'],
-    iframe[src*='vimeo'] {
-      aspect-ratio: 16 / 9;
-      height: auto;
-    }
   }
 
   .tutor-course-info-list {
