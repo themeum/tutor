@@ -14,9 +14,17 @@
 
 	// .tutor-course-details-title
 	&-title {
+		@include tutor-text-wrap();
+
 		@include breakpoint.breakpoint-min(desktop) {
 			max-width: 80%;
 		}
+	}
+
+	// .tutor-course-details-content
+	&-content {
+		@include tutor-text-wrap();
+		overflow-wrap: break-word; // Keep words whole in table columns inside the description.
 	}
 
 	// .tutor-course-details-page-main

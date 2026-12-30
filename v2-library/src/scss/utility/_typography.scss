@@ -69,3 +69,8 @@ $typographyUtils: (
 .tutor-text-wrap {
 	@include tutor-text-wrap;
 }
+
+// Stop table columns from shrinking until ordinary words break.
+td:has(.tutor-text-wrap) {
+	min-width: 160px;
+}
