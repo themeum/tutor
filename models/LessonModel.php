@@ -152,6 +152,23 @@ class LessonModel {
 	}
 
 	/**
+	 * Get a lesson video's poster URL. With no video thumbnail (the builder offers none for
+	 * YouTube/Vimeo), the lesson's featured image stands in.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param int $lesson_id lesson id.
+	 *
+	 * @return string poster URL, empty when there is none.
+	 */
+	public static function get_video_poster_url( $lesson_id = 0 ) {
+		$lesson_id = tutor_utils()->get_post_id( $lesson_id );
+		$poster    = tutor_utils()->avalue_dot( 'poster', (array) tutor_utils()->get_video_info( $lesson_id ) );
+
+		return (string) ( $poster ? wp_get_attachment_url( $poster ) : get_the_post_thumbnail_url( $lesson_id, 'full' ) );
+	}
+
+	/**
 	 * Get lesson details.
 	 *
 	 * @since 3.7.0

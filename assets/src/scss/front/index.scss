@@ -24,6 +24,9 @@
 // Any kind of denied (permission, unauthorized, not found)
 @use "_denied";
 @use "course-spotlight/index" as index2;
+// Video.js lesson player engine sizing (host/skin/embed). Shared partial, no
+// legacy variable dependencies; also compiled into the learning-area bundle.
+@use "../frontend/components/videojs-player";
 @use "../modules/qna";
 @use "../modules/quiz-attempts";
 @use "../modules/quiz-icons";

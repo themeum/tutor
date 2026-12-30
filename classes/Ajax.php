@@ -80,7 +80,7 @@ class Ajax {
 
 		$user_id      = get_current_user_id();
 		$post_id      = Input::post( 'post_id', 0, Input::TYPE_INT );
-		$current_time = Input::post( 'currentTime' );
+		$current_time = (float) Input::post( 'currentTime', 0 );
 
 		if ( ! tutor_utils()->has_enrolled_content_access( 'lesson', $post_id ) ) {
 			wp_send_json_error( array( 'message' => __( 'Access Denied', 'tutor' ) ) );
@@ -91,12 +91,13 @@ class Ajax {
 		 * Sync Lesson Reading Info by Users
 		 */
 
-		$best_watch_time = tutor_utils()->get_lesson_reading_info( $post_id, $user_id, 'video_best_watched_time' );
+		$best_watch_time = ( new LessonModel() )->get_lesson_reading_info( $post_id, $user_id, 'video_best_watched_time' );
 		if ( $best_watch_time < $current_time ) {
 			LessonModel::update_lesson_reading_info( $post_id, $user_id, 'video_best_watched_time', $current_time );
 		}
 
-		if ( Input::post( 'is_ended', false, Input::TYPE_BOOL ) ) {
+		// Same gate as the Complete button: strict mode's watch percentage is checked here too.
+		if ( Input::post( 'is_ended', false, Input::TYPE_BOOL ) && apply_filters( 'tutor_validate_lesson_complete', true, $user_id, $post_id ) ) {
 			LessonModel::mark_lesson_complete( $post_id );
 			LessonModel::update_lesson_reading_info( $post_id, $user_id, 'video_best_watched_time', 0 );
 
