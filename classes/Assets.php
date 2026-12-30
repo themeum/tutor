@@ -331,8 +331,7 @@ class Assets {
 
 		// Plyr.
 		if ( is_single_course( true ) ) {
-			wp_enqueue_style( 'tutor-plyr', tutor()->url . 'assets/lib/plyr/plyr.css', array(), TUTOR_VERSION );
-			wp_enqueue_script( 'tutor-plyr', tutor()->url . 'assets/lib/plyr/plyr.polyfilled.min.js', array( 'jquery' ), TUTOR_VERSION, true );
+			$this->enqueue_plyr( TUTOR_VERSION );
 		}
 
 		// Social Share.
@@ -855,6 +854,36 @@ class Assets {
 	}
 
 	/**
+	 * Enqueue Plyr with privacy friendly defaults.
+	 *
+	 * Plyr rebuilds the YouTube and Vimeo iframes from its own config, so the
+	 * privacy options in the template iframe URLs have to be repeated here.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param string $version assets version.
+	 *
+	 * @return void
+	 */
+	private function enqueue_plyr( $version ) {
+		$plyr_url = tutor()->url . 'assets/lib/plyr/';
+
+		wp_enqueue_style( 'tutor-plyr', $plyr_url . 'plyr.css', array(), $version );
+		wp_enqueue_script( 'tutor-plyr', $plyr_url . 'plyr.polyfilled.min.js', array( 'jquery' ), $version, true );
+
+		$defaults = array(
+			'iconUrl' => $plyr_url . 'plyr.svg',
+			'youtube' => array( 'noCookie' => true ),
+			'vimeo'   => array( 'dnt' => 1 ),
+		);
+
+		wp_add_inline_script(
+			'tutor-plyr',
+			'if ( window.Plyr ) { jQuery.extend( true, window.Plyr.defaults, ' . wp_json_encode( $defaults ) . ' ); }'
+		);
+	}
+
+	/**
 	 * Enqueue styles & scripts for latest design system
 	 *
 	 * @since 4.0.0
@@ -875,7 +904,7 @@ class Assets {
 		$kids_css_url          = tutor()->assets_url . 'css/tutor-kids.min.css';
 		$dashboard_css_url     = tutor()->assets_url . 'css/tutor-dashboard.min.css';
 		$learning_area_css_url = tutor()->assets_url . 'css/tutor-learning-area.min.css';
-		$google_font_url       = 'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap';
+		$font_url              = tutor()->assets_url . 'fonts/inter/inter.css';
 
 		$core_js_url          = tutor()->assets_url . 'js/tutor-core.js';
 		$dashboard_js_url     = tutor()->assets_url . 'js/tutor-dashboard.js';
@@ -888,12 +917,13 @@ class Assets {
 
 		$localize_data = apply_filters( 'tutor_localize_data', $this->get_default_localized_data() );
 		if ( $is_kids_mode ) {
-			$google_font_url = 'https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;500;600;700&display=swap';
+			$font_url = tutor()->assets_url . 'fonts/nunito/nunito.css';
 			wp_enqueue_style( 'tutor-kids', $kids_css_url, array( 'tutor-core' ), $version );
 		}
 
 		// Core.
-		wp_enqueue_style( 'tutor-google-fonts', $google_font_url, array(), $version );
+		// Fonts are self-hosted. The handle name is kept for sites that already target it.
+		wp_enqueue_style( 'tutor-google-fonts', $font_url, array(), $version );
 
 		wp_enqueue_style( 'tutor-core', $core_css_url, array( 'tutor-google-fonts' ), $version );
 		wp_enqueue_script( 'tutor-core', $core_js_url, array( 'wp-i18n', 'wp-date' ), $version, true );
@@ -916,8 +946,7 @@ class Assets {
 			wp_enqueue_script( 'tutor-learning', $learning_area_js_url, array( 'tutor-core', 'wp-i18n', 'wp-date' ), $version, true );
 
 			if ( is_single_course( true ) ) {
-				wp_enqueue_style( 'tutor-plyr', tutor()->url . 'assets/lib/plyr/plyr.css', array(), $version );
-				wp_enqueue_script( 'tutor-plyr', tutor()->url . 'assets/lib/plyr/plyr.polyfilled.min.js', array( 'jquery' ), $version, true );
+				$this->enqueue_plyr( $version );
 			}
 		}
 

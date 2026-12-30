@@ -32,6 +32,8 @@ if ( $video_hash ) {
 	$embed_url = add_query_arg( 'h', $video_hash, $embed_url );
 }
 
+$embed_url = add_query_arg( 'dnt', '1', $embed_url );
+
 $tutor_player_embed_url = add_query_arg(
 	array(
 		'loop'        => 'false',

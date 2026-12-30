@@ -338,6 +338,11 @@ Tutor LMS allows you to offer certificates to your students upon course completi
 
 == Changelog ==
 
+= 4.3.0 - Coming soon
+
+Update: YouTube and Vimeo videos now load in privacy-enhanced mode. Vimeo may no longer collect session analytics for videos embedded in courses and lessons.
+Update: Fonts and video player icons are now served from the plugin instead of Google Fonts and the Plyr CDN.
+
 = 4.2.5 - 07 Dec, 2026
 
 Coming soon...
