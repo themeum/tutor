@@ -98,7 +98,7 @@ class QuizAttemptAbilities {
 					),
 					'manual_marks'      => array(
 						'type'        => 'object',
-						'description' => 'Object keyed by question_id with numeric mark values. Supported only for manual-review question types (e.g. open_ended, short_answer).',
+						'description' => 'Object keyed by question_id with numeric mark values from 0 to the question mark. Supported only for manual-review question types (e.g. open_ended, short_answer).',
 					),
 					'question_feedback' => array(
 						'type'        => 'object',
@@ -249,8 +249,8 @@ class QuizAttemptAbilities {
 	 * Review quiz attempt answers.
 	 *
 	 * Mirrors dashboard grading for manual-review question types: sets
-	 * achieved_mark, clamps manual marks, fires review/graded hooks, and
-	 * updates attempt totals.
+	 * achieved_mark, fires review/graded hooks, and updates attempt totals.
+	 * Mark range and question ownership are enforced by Quiz::review_attempt().
 	 *
 	 * @since 4.3.0
 	 *

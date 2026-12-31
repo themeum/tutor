@@ -1528,7 +1528,11 @@ class Quiz {
 
 		if ( null !== $manual_mark && $attempt_answer ) {
 			$mark_delta = $this->apply_manual_quiz_answer_mark( $attempt_answer, $manual_mark );
-			$attempt    = tutor_utils()->get_attempt( $attempt_id );
+			if ( is_wp_error( $mark_delta ) ) {
+				$this->response_fail( $mark_delta->get_error_message(), HttpHelper::STATUS_BAD_REQUEST );
+			}
+
+			$attempt = tutor_utils()->get_attempt( $attempt_id );
 
 			if ( null !== $mark_delta && is_object( $attempt ) ) {
 				QueryHelper::update(
@@ -1664,7 +1668,15 @@ class Quiz {
 			}
 
 			if ( ! $attempt_answer ) {
-				continue;
+				return new \WP_Error(
+					'not_found',
+					sprintf(
+						/* translators: %d: question ID */
+						__( 'Question %d was not found on this quiz attempt.', 'tutor' ),
+						$question_id
+					),
+					array( 'status' => HttpHelper::STATUS_NOT_FOUND )
+				);
 			}
 
 			$target_is_correct = ( 'correct' === $mark_as ) ? QuizModel::ATTEMPT_ANSWER_CORRECT : QuizModel::ATTEMPT_ANSWER_INCORRECT;
@@ -1681,6 +1693,10 @@ class Quiz {
 		}
 
 		$manual_marks_applied = $this->apply_manual_marks_bulk( $attempt_id, $manual_marks, $answers_by_question_id );
+		if ( is_wp_error( $manual_marks_applied ) ) {
+			return $manual_marks_applied;
+		}
+
 		$this->apply_quiz_feedback_bulk( $attempt_id, $question_feedback, $answers_by_question_id );
 
 		if ( $has_review_updates || $manual_marks_applied || ! empty( $question_feedback ) ) {
@@ -1737,7 +1753,7 @@ class Quiz {
 	 * @param object $attempt_answer Attempt answer row.
 	 * @param mixed  $mark Requested mark.
 	 *
-	 * @return float|null Delta on success, null otherwise.
+	 * @return float|null|\WP_Error Delta on success, null when the mark cannot be applied, WP_Error when the mark is out of range.
 	 */
 	private function apply_manual_quiz_answer_mark( $attempt_answer, $mark ) {
 		if ( ! is_object( $attempt_answer ) || ! is_numeric( $mark ) ) {
@@ -1761,7 +1777,20 @@ class Quiz {
 			$question_mark = (float) ( $question->question_mark ?? 0.0 );
 		}
 
-		$new_mark       = min( max( 0, (float) $mark ), $question_mark );
+		$new_mark = (float) $mark;
+		if ( $new_mark < 0 || $new_mark > $question_mark ) {
+			return new \WP_Error(
+				'invalid_mark',
+				sprintf(
+					/* translators: 1: question ID, 2: maximum mark */
+					__( 'Mark for question %1$d must be between 0 and %2$s.', 'tutor' ),
+					(int) ( $attempt_answer->question_id ?? 0 ),
+					(string) round( $question_mark, 2 )
+				),
+				array( 'status' => HttpHelper::STATUS_BAD_REQUEST )
+			);
+		}
+
 		$previous_mark  = (float) ( $attempt_answer->achieved_mark ?? 0.0 );
 		$answer_updated = QueryHelper::update(
 			'tutor_quiz_attempt_answers',
@@ -1791,9 +1820,9 @@ class Quiz {
 	 * @param array $manual_marks Numeric manual marks keyed by question ID.
 	 * @param array $answers_by_question_id Attempt answers keyed by question ID.
 	 *
-	 * @return bool True when at least one manual mark was applied, false otherwise.
+	 * @return bool|\WP_Error True when at least one manual mark was applied, false otherwise.
 	 */
-	private function apply_manual_marks_bulk( int $attempt_id, array $manual_marks, array $answers_by_question_id ): bool {
+	private function apply_manual_marks_bulk( int $attempt_id, array $manual_marks, array $answers_by_question_id ) {
 		$applied = false;
 
 		foreach ( $manual_marks as $question_id => $mark ) {
@@ -1803,7 +1832,22 @@ class Quiz {
 
 			$question_id    = (int) $question_id;
 			$attempt_answer = $answers_by_question_id[ $question_id ] ?? $this->resolve_attempt_answer_for_review( $attempt_id, 0, $question_id );
-			$mark_delta     = $this->apply_manual_quiz_answer_mark( $attempt_answer, $mark );
+			if ( ! $attempt_answer ) {
+				return new \WP_Error(
+					'not_found',
+					sprintf(
+						/* translators: %d: question ID */
+						__( 'Question %d was not found on this quiz attempt.', 'tutor' ),
+						$question_id
+					),
+					array( 'status' => HttpHelper::STATUS_NOT_FOUND )
+				);
+			}
+
+			$mark_delta = $this->apply_manual_quiz_answer_mark( $attempt_answer, $mark );
+			if ( is_wp_error( $mark_delta ) ) {
+				return $mark_delta;
+			}
 
 			if ( null !== $mark_delta ) {
 				$applied = true;
