@@ -498,82 +498,32 @@ class Ajax {
 	public function create_or_update_announcement() {
 		tutor_utils()->checking_nonce();
 
-		$error                = array();
 		$course_id            = Input::post( 'tutor_announcement_course', 0, Input::TYPE_INT );
 		$announcement_title   = Input::post( 'tutor_announcement_title' );
 		$announcement_summary = Input::post( 'tutor_announcement_summary', '', Input::TYPE_TEXTAREA );
+		$announcement_id      = Input::has( 'announcement_id' ) ? Input::post( 'announcement_id', 0, Input::TYPE_INT ) : 0;
+		$action_type          = Input::post( 'action_type' );
 
-		// Check if user can manage this announcement.
-		if ( ! tutor_utils()->can_user_manage( 'course', $course_id ) ) {
-			wp_send_json_error( array( 'message' => __( 'Access Denied', 'tutor' ) ) );
-		}
-
-		// Set data and sanitize it.
-		$form_data = array(
-			'post_type'    => 'tutor_announcements',
-			'post_title'   => $announcement_title,
-			'post_content' => $announcement_summary,
-			'post_parent'  => $course_id,
-			'post_status'  => 'publish',
+		$post_id = Announcements::save_announcement(
+			$course_id,
+			$announcement_title,
+			$announcement_summary,
+			$announcement_id,
+			true,
+			$action_type
 		);
 
-		$announcement_id = 0;
-
-		if ( Input::has( 'announcement_id' ) ) {
-			$form_data['ID'] = Input::post( 'announcement_id', 0, Input::TYPE_INT );
-			$announcement_id = $form_data['ID'];
-		}
-
-		if ( $announcement_id ) {
-			$announcement_post = get_post( $announcement_id );
-			if ( ! $announcement_post || tutor()->announcement_post_type !== $announcement_post->post_type || wp_get_post_parent_id( $announcement_post ) !== $course_id || ! tutor_utils()->can_user_manage( 'announcement', $announcement_id ) ) {
-				wp_send_json_error( array( 'message' => tutor_utils()->error_message() ) );
+		if ( is_wp_error( $post_id ) ) {
+			$data    = $post_id->get_error_data();
+			$payload = array( 'message' => $post_id->get_error_message() );
+			if ( is_array( $data ) && isset( $data['fields'] ) ) {
+				$payload['fields'] = $data['fields'];
 			}
+			wp_send_json_error( $payload );
 		}
 
-		// Validation message set.
-		if ( empty( $form_data['post_parent'] ) ) {
-			$error['post_parent'] = __( 'Course name required', 'tutor' );
-
-		}
-
-		if ( empty( $form_data['post_title'] ) ) {
-			$error['post_title'] = __( 'Announcement title required', 'tutor' );
-		}
-
-		if ( empty( $form_data['post_content'] ) ) {
-			$error['post_content'] = __( 'Announcement summary required', 'tutor' );
-
-		}
-
-		if ( empty( $form_data['post_content'] ) ) {
-			$error['post_content'] = __( 'Announcement summary required', 'tutor' );
-
-		}
-
-		// If validation fails.
-		if ( count( $error ) > 0 ) {
-			wp_send_json_error(
-				array(
-					'message' => __( 'All fields required!', 'tutor' ),
-					'fields'  => $error,
-				)
-			);
-		}
-
-		// Insert or update post.
-		$post_id = wp_insert_post( $form_data );
-		if ( $post_id > 0 ) {
-			$announcement = get_post( $post_id );
-			$action_type  = Input::post( 'action_type' );
-
-			do_action( 'tutor_announcements/after/save', $post_id, $announcement, $action_type );
-
-			$resp_message = 'create' === $action_type ? __( 'Announcement created successfully', 'tutor' ) : __( 'Announcement updated successfully', 'tutor' );
-			wp_send_json_success( array( 'message' => $resp_message ) );
-		}
-
-		wp_send_json_error( array( 'message' => __( 'Something Went Wrong!', 'tutor' ) ) );
+		$resp_message = 'create' === $action_type ? __( 'Announcement created successfully', 'tutor' ) : __( 'Announcement updated successfully', 'tutor' );
+		wp_send_json_success( array( 'message' => $resp_message ) );
 	}
 
 	/**

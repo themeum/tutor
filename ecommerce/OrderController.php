@@ -296,9 +296,9 @@ class OrderController {
 	/**
 	 * Mark an order as paid.
 	 *
-	 * This function verifies a nonce for security, constructs a payload object with
-	 * the order ID, note, and payment status, and updates the payment status of the order
-	 * to 'paid'. It sends a JSON response indicating the success or failure of the operation.
+	 * This function verifies a nonce for security, then delegates to
+	 * mark_order_as_paid_record() for validation and the payment-status update.
+	 * It sends a JSON response indicating the success or failure of the operation.
 	 *
 	 * @since 3.0.0
 	 *
@@ -307,19 +307,49 @@ class OrderController {
 	public function order_mark_as_paid() {
 		tutor_utils()->check_nonce();
 
+		$result = $this->mark_order_as_paid_record(
+			array(
+				'order_id' => Input::post( 'order_id' ),
+				'note'     => Input::post( 'note' ),
+			)
+		);
+
+		if ( is_wp_error( $result ) ) {
+			$this->json_error_response( $result );
+		}
+
+		$this->json_response( __( 'Order payment status successfully updated', 'tutor' ) );
+	}
+
+	/**
+	 * Validate and mark an order as paid.
+	 *
+	 * Shared by the admin AJAX handler and the MCP mark-order-paid ability.
+	 * Does not send a response, so it is safe to call from non-AJAX code.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param array $data Raw or sanitized data. Expects order_id; note is optional.
+	 *
+	 * @return int|\WP_Error Order id on success, or WP_Error carrying the response status and data.
+	 */
+	public function mark_order_as_paid_record( array $data ) {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			$this->json_response( tutor_utils()->error_message( HttpHelper::STATUS_UNAUTHORIZED ), null, HttpHelper::STATUS_UNAUTHORIZED );
+			return $this->error_response(
+				tutor_utils()->error_message( HttpHelper::STATUS_UNAUTHORIZED ),
+				null,
+				HttpHelper::STATUS_UNAUTHORIZED
+			);
 		}
 
 		$params = array(
-			'order_id' => Input::post( 'order_id' ),
-			'note'     => Input::post( 'note' ),
+			'order_id' => $data['order_id'] ?? null,
+			'note'     => sanitize_textarea_field( (string) ( $data['note'] ?? '' ) ),
 		);
 
-		// Validate request.
 		$validation = $this->validate( $params );
 		if ( ! $validation->success ) {
-			$this->json_response(
+			return $this->error_response(
 				tutor_utils()->error_message( HttpHelper::STATUS_BAD_REQUEST ),
 				$validation->errors,
 				HttpHelper::STATUS_BAD_REQUEST
@@ -327,18 +357,39 @@ class OrderController {
 		}
 
 		$order_id = (int) $params['order_id'];
-
-		$updated = $this->model->mark_as_paid( $order_id, $params['note'] );
+		$updated  = $this->model->mark_as_paid( $order_id, $params['note'] );
 
 		if ( ! $updated ) {
-			$this->json_response(
+			return $this->error_response(
 				__( 'Failed to update order payment status', 'tutor' ),
 				null,
 				HttpHelper::STATUS_INTERNAL_SERVER_ERROR
 			);
 		}
 
-		$this->json_response( __( 'Order payment status successfully updated', 'tutor' ) );
+		return $order_id;
+	}
+
+	/**
+	 * Build a WP_Error for shared order methods.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param string $message     Response message.
+	 * @param mixed  $data        Response data.
+	 * @param int    $status_code HTTP status code.
+	 *
+	 * @return \WP_Error
+	 */
+	private function error_response( string $message, $data = null, int $status_code = HttpHelper::STATUS_UNPROCESSABLE_ENTITY ): \WP_Error {
+		return new \WP_Error(
+			'tutor_order_error',
+			$message,
+			array(
+				'status' => $status_code,
+				'data'   => $data,
+			)
+		);
 	}
 
 	/**
@@ -994,20 +1045,40 @@ class OrderController {
 	/**
 	 * Get orders
 	 *
-	 * @since 3.0.0
+	 * Shared by the admin order list and the MCP list-orders ability.
+	 * When $filters is null, values are read from the current request
+	 * (admin list). Callers may pass an explicit filters array instead.
 	 *
-	 * @param integer $limit List limit.
-	 * @param integer $offset List offset.
+	 * @since 3.0.0
+	 * @since 4.3.0 Added optional $filters argument for non-request callers.
+	 *
+	 * @param integer    $limit   List limit.
+	 * @param integer    $offset  List offset.
+	 * @param array|null $filters Optional filters: data (order status tab),
+	 *                            date, search, payment-status, order.
 	 *
 	 * @return array
 	 */
-	public function get_orders( $limit = 10, $offset = 0 ) {
+	public function get_orders( $limit = 10, $offset = 0, ?array $filters = null ) {
+		if ( null === $filters ) {
+			$filters = array(
+				'data'            => Input::get( 'data', 'all' ),
+				'date'            => Input::get( 'date', '' ),
+				'search'          => Input::get( 'search', '' ),
+				'payment-status'  => Input::get( 'payment-status', '' ),
+				'order'           => Input::get( 'order', 'DESC' ),
+			);
+		}
 
-		$active_tab = Input::get( 'data', 'all' );
+		$active_tab     = $filters['data'] ?? 'all';
+		$date           = $filters['date'] ?? '';
+		$search_term    = $filters['search'] ?? '';
+		$payment_status = $filters['payment-status'] ?? '';
+		$list_order     = $filters['order'] ?? 'DESC';
 
-		$date           = Input::get( 'date', '' );
-		$search_term    = Input::get( 'search', '' );
-		$payment_status = Input::get( 'payment-status', '' );
+		if ( '' === $active_tab ) {
+			$active_tab = 'all';
+		}
 
 		$where_clause = array(
 			'order_type' => OrderModel::TYPE_SINGLE_ORDER,
@@ -1025,7 +1096,6 @@ class OrderController {
 			$where_clause['o.order_status'] = $active_tab;
 		}
 
-		$list_order    = Input::get( 'order', 'DESC' );
 		$list_order_by = 'id';
 
 		return $this->model->get_orders( $where_clause, $search_term, $limit, $offset, $list_order_by, $list_order );
