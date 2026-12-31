@@ -114,6 +114,67 @@ class Ecommerce {
 	}
 
 	/**
+	 * Set Tutor-native course price type and amounts.
+	 *
+	 * Shared by the course builder save path consumers and MCP set-course-price.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param int    $course_id     Course post ID.
+	 * @param string $price_type    Course::PRICE_TYPE_FREE or Course::PRICE_TYPE_PAID.
+	 * @param float  $regular_price Regular price. Required when paid.
+	 * @param float  $sale_price    Optional sale price. Must be less than regular when set.
+	 * @return true|\WP_Error
+	 */
+	public static function set_course_price( int $course_id, string $price_type, float $regular_price = 0, float $sale_price = 0 ) {
+		if ( ! tutor_utils()->is_monetize_by_tutor() ) {
+			return new \WP_Error(
+				'tutor_mcp_monetization_unsupported',
+				__( 'This tool requires Tutor native ecommerce.', 'tutor' ),
+				array(
+					'monetize_by' => (string) tutor_utils()->get_option( 'monetize_by' ),
+				)
+			);
+		}
+
+		if ( tutor()->course_post_type !== get_post_type( $course_id ) ) {
+			return new \WP_Error( 'tutor_mcp_not_found', __( 'Course not found.', 'tutor' ) );
+		}
+
+		if ( ! in_array( $price_type, array( Course::PRICE_TYPE_FREE, Course::PRICE_TYPE_PAID ), true ) ) {
+			return new \WP_Error( 'tutor_mcp_invalid', __( 'Invalid price_type.', 'tutor' ) );
+		}
+
+		if ( $sale_price < 0 ) {
+			return new \WP_Error( 'tutor_mcp_invalid', __( 'Sale price cannot be negative.', 'tutor' ) );
+		}
+
+		if ( Course::PRICE_TYPE_PAID === $price_type ) {
+			if ( $regular_price <= 0 ) {
+				return new \WP_Error( 'tutor_mcp_invalid', __( 'Paid courses require a positive regular_price.', 'tutor' ) );
+			}
+			if ( $sale_price > 0 && $sale_price >= $regular_price ) {
+				return new \WP_Error( 'tutor_mcp_invalid', __( 'Sale price must be less than regular price.', 'tutor' ) );
+			}
+		}
+
+		update_post_meta( $course_id, Course::COURSE_PRICE_TYPE_META, $price_type );
+
+		if ( Course::PRICE_TYPE_PAID === $price_type ) {
+			Course::set_course_regular_and_sale_price(
+				$course_id,
+				$regular_price,
+				$sale_price > 0 ? $sale_price : ''
+			);
+		} else {
+			Course::set_course_regular_and_sale_price( $course_id, 0, '' );
+			delete_post_meta( $course_id, Course::COURSE_SALE_PRICE_META );
+		}
+
+		return true;
+	}
+
+	/**
 	 * Add monetization option.
 	 *
 	 * @since 3.0.0

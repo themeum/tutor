@@ -8,6 +8,8 @@
 
 namespace Tutor\Traits;
 
+use Tutor\Helpers\HttpHelper;
+
 /**
  * JsonResponse trait
  *
@@ -35,6 +37,27 @@ trait JsonResponse {
 			),
 			$status_code
 		);
+	}
+
+	/**
+	 * Send a WP_Error as a JSON response.
+	 *
+	 * Reads the HTTP status from the error data `status` key and the
+	 * response payload from the error data `data` key.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param \WP_Error $error               Error to send.
+	 * @param int       $default_status_code Status used when the error data has no `status`.
+	 *
+	 * @return void
+	 */
+	public function json_error_response( \WP_Error $error, int $default_status_code = HttpHelper::STATUS_BAD_REQUEST ) {
+		$error_data  = $error->get_error_data();
+		$status_code = is_array( $error_data ) && ! empty( $error_data['status'] ) ? (int) $error_data['status'] : $default_status_code;
+		$data        = is_array( $error_data ) ? ( $error_data['data'] ?? null ) : null;
+
+		$this->json_response( $error->get_error_message(), $data, $status_code );
 	}
 
 	/**
