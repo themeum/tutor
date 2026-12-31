@@ -12,6 +12,7 @@ namespace Tutor\Mcp\Abilities;
 
 defined( 'ABSPATH' ) || exit;
 
+use Tutor\Core\Input;
 use Tutor\Models\QuizModel;
 use Tutor\Mcp\Support\AbilityFactory;
 use Tutor\Mcp\Support\Permissions;
@@ -864,6 +865,21 @@ class CurriculumAbilities {
 				return new \WP_Error( 'tutor_mcp_invalid', __( 'Invalid Vimeo video URL.', 'tutor' ) );
 			}
 			$video_data['source_vimeo'] = $url;
+		} elseif ( 'embedded' === $source ) {
+			$embedded   = wp_kses(
+				(string) ( $input['source_embedded'] ?? '' ),
+				Input::allow_iframe( array(), 'post' ),
+				array( 'http', 'https' )
+			);
+			$iframe_src = '';
+			if ( preg_match( '/<iframe\b[^>]*\bsrc=(["\'])(.*?)\1/i', $embedded, $matches ) ) {
+				$iframe_src = $matches[2];
+			}
+			$scheme = wp_parse_url( $iframe_src, PHP_URL_SCHEME );
+			if ( '' === $iframe_src || ! in_array( $scheme, array( 'http', 'https' ), true ) ) {
+				return new \WP_Error( 'tutor_mcp_invalid', __( 'Invalid embedded video. An iframe with an http or https src is required.', 'tutor' ) );
+			}
+			$video_data['source_embedded'] = $embedded;
 		} else {
 			$value = trim( (string) ( $input[ $source_key ] ?? '' ) );
 			if ( '' === $value ) {
