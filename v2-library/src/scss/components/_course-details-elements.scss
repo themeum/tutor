@@ -1,6 +1,7 @@
 @use "../mixins/breakpoint";
 @use "../mixins/general-minxins";
 @use "../utility/variables";
+@use '@Core/scss/mixins/typography' as *;
 
 // Course Details Page
 .tutor-course-details {
@@ -13,9 +14,17 @@
 
 	// .tutor-course-details-title
 	&-title {
+		@include tutor-text-wrap();
+
 		@include breakpoint.breakpoint-min(desktop) {
 			max-width: 80%;
 		}
+	}
+
+	// .tutor-course-details-content
+	&-content {
+		@include tutor-text-wrap();
+		overflow-wrap: break-word; // Keep words whole in table columns inside the description.
 	}
 
 	// .tutor-course-details-page-main
@@ -283,6 +292,7 @@
 		}
 
 		&-title {
+			@include tutor-text-wrap();
 			font-size: 16px;
 			font-weight: 400;
 			line-height: 1.6;

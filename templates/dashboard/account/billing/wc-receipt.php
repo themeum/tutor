@@ -107,32 +107,26 @@ $order_num   = (string) ( $order_info['number'] ?? $wc_order->get_order_number()
 					<?php endif; ?>
 				</div>
 
-				<div class="receipt-info tutor-flex tutor-justify-between tutor-flex-wrap tutor-gap-8 tutor-py-8">
-					<div>
+				<div class="receipt-info tutor-flex tutor-justify-between tutor-gap-8 tutor-py-8">
+					<div class="receipt-bill-to">
 						<div class="tutor-text-tiny tutor-text-subdued tutor-mb-4"><?php esc_html_e( 'BILL TO', 'tutor' ); ?></div>
-						<?php if ( ! empty( $customer['name'] ) ) : ?>
-							<div class="tutor-font-bold tutor-text-tiny tutor-text-primary"><?php echo esc_html( $customer['name'] ); ?></div>
-						<?php endif; ?>
 						<div class="tutor-text-tiny-2 tutor-text-primary tutor-font-regular">
-							<?php if ( ! empty( $customer['company'] ) ) : ?>
-								<?php echo esc_html( $customer['company'] ); ?><br>
-							<?php endif; ?>
-
-							<?php if ( ! empty( $customer['tax_id'] ) ) : ?>
-								<strong><?php esc_html_e( 'Tax ID:', 'tutor' ); ?></strong>
-								<?php echo esc_html( $customer['tax_id'] ); ?><br>
-							<?php endif; ?>
-
 							<?php if ( ! empty( $customer['formatted_address'] ) ) : ?>
 								<?php
 								echo wp_kses(
 									$customer['formatted_address'],
 									array(
-										'br' => array(),
+										'br'     => array(),
+										'strong' => array( 'class' => true ),
 									)
 								);
 								?>
 								<br>
+							<?php endif; ?>
+
+							<?php if ( ! empty( $customer['tax_id'] ) ) : ?>
+								<strong><?php esc_html_e( 'Tax ID:', 'tutor' ); ?></strong>
+								<?php echo esc_html( $customer['tax_id'] ); ?><br>
 							<?php endif; ?>
 
 							<?php if ( ! empty( $customer['email'] ) ) : ?>
@@ -143,13 +137,6 @@ $order_num   = (string) ( $order_info['number'] ?? $wc_order->get_order_number()
 								<?php echo esc_html( $customer['phone'] ); ?>
 							<?php endif; ?>
 						</div>
-
-						<?php if ( ! empty( $customer['note'] ) ) : ?>
-							<div class="receipt-note tutor-text-tiny-2 tutor-text-secondary">
-								<strong><?php esc_html_e( 'Customer Note:', 'tutor' ); ?></strong>
-								<?php echo nl2br( esc_html( $customer['note'] ) ); ?>
-							</div>
-						<?php endif; ?>
 					</div>
 
 					<div class="receipt-box">
@@ -220,7 +207,7 @@ $order_num   = (string) ( $order_info['number'] ?? $wc_order->get_order_number()
 												<img src="<?php echo esc_url( (string) $item['image'] ); ?>" alt="<?php echo esc_attr( (string) ( $item['name'] ?? '' ) ); ?>">
 											</div>
 										<?php endif; ?>
-										<div class="tutor-font-bold tutor-text-tiny tutor-text-primary">
+										<div class="tutor-font-regular tutor-text-tiny tutor-text-primary">
 											<?php echo esc_html( (string) ( $item['name'] ?? '' ) ); ?>
 											<?php if ( ! empty( $item['is_course'] ) || ! empty( $item['sku'] ) ) : ?>
 												<div class="item-meta tutor-font-regular tutor-text-subdued">

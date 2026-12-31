@@ -1,5 +1,6 @@
 @use "../mixins/breakpoint";
 @use "../utility/variables";
+@use '@Core/scss/mixins/typography' as *;
 
 .tutor-accordion {
 	&-item {
@@ -16,6 +17,8 @@
 		}
 
         &-header {
+            @include tutor-text-wrap();
+
             position: relative;
             font-size: 20px;
             font-weight: 500;
@@ -71,6 +74,20 @@
                     top: 1px;
 
                     margin-inline-start: 8px;
+
+                    // Open below the heading, so an icon near the edge cannot push the tooltip off screen.
+                    @include breakpoint.breakpoint-max(desktop-lg) {
+                        position: static;
+
+                        .tooltip-txt {
+                            top: 100%;
+                            inset-inline-start: 20px;
+
+                            &::after {
+                                display: none;
+                            }
+                        }
+                    }
                 }
             }
         }

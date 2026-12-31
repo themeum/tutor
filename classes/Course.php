@@ -112,6 +112,13 @@ class Course extends Tutor_Base {
 	const TUTOR_ORDER_FOR_COURSE_ID_META = '_tutor_order_for_course_id_';
 
 	/**
+	 * Meta key for the course ID associated with an instructor.
+	 *
+	 * @since 4.3.0
+	 */
+	const INSTRUCTOR_COURSE_ID_META = '_tutor_instructor_course_id';
+
+	/**
 	 * Additional course meta info
 	 *
 	 * @var array
@@ -2377,9 +2384,6 @@ class Course extends Tutor_Base {
 
 		$current_topic_id = self::save_topic( $course_id, $topic_title, $topic_summary, $topic_id );
 		if ( is_wp_error( $current_topic_id ) ) {
-			if ( 'forbidden' === $current_topic_id->get_error_code() ) {
-				wp_send_json_error( array( 'message' => $current_topic_id->get_error_message() ) );
-			}
 			$this->json_error_response( $current_topic_id, HttpHelper::STATUS_INTERNAL_SERVER_ERROR );
 		}
 

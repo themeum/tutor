@@ -513,7 +513,10 @@ const AssignmentModal = ({
                     {...controllerProps}
                     type="number"
                     label={__('Maximum Resubmission Attempts', 'tutor')}
-                    helpText={__('Set how many times students can resubmit even after the deadline.', 'tutor')}
+                    helpText={__(
+                      'Set the resubmission limit. Failed learners can retry even after the deadline.',
+                      'tutor',
+                    )}
                     selectOnFocus
                   />
                 )}

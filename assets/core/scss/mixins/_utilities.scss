@@ -328,3 +328,26 @@
     transform: translateX(10px);
   }
 }
+
+// Keep author-added media and embeds inside their container
+@mixin tutor-responsive-media {
+  img,
+  video,
+  iframe,
+  object,
+  embed {
+    max-width: 100%;
+  }
+
+  img,
+  video {
+    height: auto;
+  }
+
+  // An iframe ignores its width/height ratio when it shrinks.
+  iframe[src*='youtube'],
+  iframe[src*='vimeo'] {
+    aspect-ratio: 16 / 9;
+    height: auto;
+  }
+}
