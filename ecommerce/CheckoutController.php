@@ -794,10 +794,7 @@ class CheckoutController {
 		}
 
 		// Other students who are still paying also take a seat.
-		$taken_seats = tutor_utils()->count_enrolled_users_by_course( $course_id )
-			+ ( new OrderModel() )->count_recent_unpaid_students( (int) $course_id, get_current_user_id() );
-
-		if ( $taken_seats >= $maximum_students ) {
+		if ( ( new OrderModel() )->count_taken_seats( (int) $course_id, get_current_user_id() ) >= $maximum_students ) {
 			return new WP_Error(
 				'course_seats_on_hold',
 				sprintf(
@@ -1096,10 +1093,27 @@ class CheckoutController {
 
 		$coupon_code = isset( $checkout_data->coupon_code ) ? $checkout_data->coupon_code : '';
 
+		$order_model = new OrderModel();
+		$is_locked   = false;
+
 		try {
 			$save_billing_info = $this->save_billing_info( $current_user_id, $billing_fillable_fields );
 			if ( is_wp_error( $save_billing_info ) ) {
 				return new WP_Error( 'save_billing_info_failed', $save_billing_info->get_error_message() );
+			}
+
+			// Check the seats again and place the order under a lock, so two students cannot take the same seat.
+			$object_ids = array_column( $items, 'item_id' );
+			if ( OrderModel::TYPE_SINGLE_ORDER === $order_type && $order_model->has_student_limit( $object_ids ) ) {
+				$is_locked = $order_model->lock_seats();
+				if ( ! $is_locked ) {
+					return new WP_Error( 'seat_lock_failed', __( 'Another order is being placed. Please try again.', 'tutor' ) );
+				}
+
+				$validated = $this->validate_cart_items( $object_ids, $order_type );
+				if ( true !== $validated ) {
+					return new WP_Error( 'course_not_available', implode( ' ', $validated ) );
+				}
 			}
 
 			if ( ! empty( $order_data ) ) {
@@ -1127,6 +1141,10 @@ class CheckoutController {
 			}
 		} catch ( \Throwable $th ) {
 			return new WP_Error( 'order_placement_failed', $th->getMessage() );
+		} finally {
+			if ( $is_locked ) {
+				$order_model->unlock_seats();
+			}
 		}
 
 		if ( empty( $order_data ) ) {
@@ -1536,9 +1554,6 @@ class CheckoutController {
 							tutor_redirect_after_payment( OrderModel::ORDER_PLACEMENT_FAILED, $order_data->id, implode( ' ', $validated ) );
 							return;
 						}
-
-						// Hold the seat again for this payment attempt.
-						$order_model->update_order( $order_data->id, array( 'updated_at_gmt' => current_time( 'mysql', true ) ) );
 					}
 
 					if ( ! empty( $payment_method ) && OrderModel::PAYMENT_METHOD_MANUAL === $order_data->payment_method ) {
