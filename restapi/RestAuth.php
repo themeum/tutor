@@ -1834,6 +1834,9 @@ class RestAuth {
 			return false;
 		}
 
+		// Expired enrollments must be cancelled before is_enrolled() caches the result.
+		do_action( 'tutor_before_enrolment_check', $course_id, $user_id );
+
 		if ( EnrollmentModel::is_enrolled( $course_id, $user_id ) ) {
 			return true;
 		}
@@ -1879,8 +1882,8 @@ class RestAuth {
 	/**
 	 * Whether full lesson/quiz bodies, video, and attachments may be returned.
 	 *
-	 * Matches Template::load_single_lesson_template: enrolled / instructor-admin,
-	 * or a public course that is not purchasable (guest-readable lessons).
+	 * Uses Course::can_access_course_content(). Admin and course instructors are allowed
+	 * without enrollment only when the course_content_access_for_ia option is enabled.
 	 *
 	 * @since 4.2.0
 	 *

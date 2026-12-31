@@ -3857,6 +3857,8 @@ class Course extends Tutor_Base {
 			return false;
 		}
 
+		do_action( 'tutor_before_enrolment_check', $course_id, $user_id );
+
 		if ( $user_id && EnrollmentModel::is_enrolled( $course_id, $user_id ) ) {
 			return true;
 		}

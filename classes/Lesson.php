@@ -89,13 +89,6 @@ class Lesson extends Tutor_Base {
 		 */
 		add_action( 'template_redirect', array( $this, 'mark_lesson_complete' ) );
 
-		add_action( 'wp_ajax_tutor_render_lesson_content', array( $this, 'tutor_render_lesson_content' ) );
-
-		/**
-		 * For public course access
-		 */
-		add_action( 'wp_ajax_nopriv_tutor_render_lesson_content', array( $this, 'tutor_render_lesson_content' ) );
-
 		/**
 		 * Autoplay next video
 		 *
@@ -648,55 +641,6 @@ class Lesson extends Tutor_Base {
 
 		do_action( 'tutor_lesson_completed_email_after', $lesson_id, $user_id );
 		do_action( 'tutor_lesson_completed_after', $lesson_id, $user_id );
-	}
-
-	/**
-	 * Render the lesson content
-	 *
-	 * @since 1.0.0
-	 *
-	 * @return void
-	 */
-	public function tutor_render_lesson_content() {
-		tutor_utils()->checking_nonce();
-
-		$lesson_id = Input::post( 'lesson_id', 0, Input::TYPE_INT );
-		if ( ! $lesson_id ) {
-			$this->response_bad_request( tutor_utils()->error_message( 'invalid_req' ) );
-		}
-
-		$lesson = get_post( $lesson_id );
-		if ( ! $lesson || $this->post_type !== $lesson->post_type ) {
-			$this->response_bad_request( tutor_utils()->error_message( 'invalid_req' ) );
-		}
-
-		$course_id = (int) tutor_utils()->get_course_id_by( 'lesson', $lesson_id );
-		if ( ! $course_id ) {
-			$this->response_bad_request( tutor_utils()->error_message( 'invalid_req' ) );
-		}
-
-		// Admin and course instructors can access the lesson regardless of lesson and course status.
-		$can_edit = tutor_utils()->can_user_edit_course( get_current_user_id(), $course_id );
-
-		if ( ! $can_edit && 'publish' !== $lesson->post_status ) {
-			$this->response_bad_request( tutor_utils()->error_message( 'invalid_req' ) );
-		}
-
-		if ( ! Course::can_access_course_content( $course_id ) ) {
-			$this->response_bad_request( tutor_utils()->error_message() );
-		}
-
-		ob_start();
-		global $post;
-
-		$post = get_post( $lesson_id ); //phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
-		setup_postdata( $post );
-		tutor_lesson_content();
-		wp_reset_postdata();
-
-		$html = ob_get_clean();
-
-		wp_send_json_success( array( 'html' => $html ) );
 	}
 
 	/**

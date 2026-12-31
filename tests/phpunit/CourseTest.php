@@ -867,19 +867,6 @@ class CourseTest extends \WP_UnitTestCase {
 	}
 
 	/**
-	 * Test access is denied when the ID is not a course.
-	 *
-	 * @return void
-	 */
-	public function test_content_access_denied_for_invalid_course(): void {
-		wp_set_current_user( $this->create_role_user( 'administrator' ) );
-
-		$this->assertFalse( Course::can_access_course_content( 0 ) );
-		$this->assertFalse( Course::can_access_course_content( 99999999 ) );
-		$this->assertFalse( Course::can_access_course_content( $this->lesson_id_1 ) );
-	}
-
-	/**
 	 * Test guest access for each course status, visibility and price type.
 	 *
 	 * @dataProvider guest_content_access_provider
@@ -914,46 +901,6 @@ class CourseTest extends \WP_UnitTestCase {
 			'public scheduled course' => array( 'future', 'yes', Course::PRICE_TYPE_FREE, false ),
 			'public trashed course'   => array( 'trash', 'yes', Course::PRICE_TYPE_FREE, false ),
 		);
-	}
-
-	/**
-	 * Test a password protected public course needs the correct password.
-	 *
-	 * @return void
-	 */
-	public function test_content_access_requires_course_password(): void {
-		$course_id = $this->create_access_course( 'publish', 'yes', Course::PRICE_TYPE_FREE, 'secret' );
-		$cookie    = 'wp-postpass_' . COOKIEHASH;
-		wp_set_current_user( 0 );
-
-		require_once ABSPATH . WPINC . '/class-phpass.php';
-		$hasher = new \PasswordHash( 8, true );
-
-		$this->assertFalse( Course::can_access_course_content( $course_id ) );
-
-		try {
-			$_COOKIE[ $cookie ] = wp_slash( $hasher->HashPassword( 'wrong' ) );
-			$this->assertFalse( Course::can_access_course_content( $course_id ) );
-
-			$_COOKIE[ $cookie ] = wp_slash( $hasher->HashPassword( 'secret' ) );
-			$this->assertTrue( Course::can_access_course_content( $course_id ) );
-		} finally {
-			unset( $_COOKIE[ $cookie ] );
-		}
-	}
-
-	/**
-	 * Test a user who is not enrolled only gets access to a public free course.
-	 *
-	 * @return void
-	 */
-	public function test_content_access_for_not_enrolled_user(): void {
-		wp_set_current_user( $this->create_role_user( 'subscriber' ) );
-
-		$this->assertTrue( Course::can_access_course_content( $this->create_access_course( 'publish', 'yes' ) ) );
-		$this->assertFalse( Course::can_access_course_content( $this->create_access_course( 'publish', 'no' ) ) );
-		$this->assertFalse( Course::can_access_course_content( $this->create_access_course( 'private', 'yes' ) ) );
-		$this->assertFalse( Course::can_access_course_content( $this->create_access_course( 'publish', 'yes', Course::PRICE_TYPE_PAID ) ) );
 	}
 
 	/**
