@@ -624,6 +624,8 @@ class Course extends Tutor_Base {
 	 * Validate price for course create
 	 *
 	 * @since 3.0.0
+	 * @since 4.3.0 Reject WC products the current user is not authorized to use.
+	 * @since 4.3.0 Reject unauthorized WC product IDs when the price type is free.
 	 *
 	 * @param array $params array of params.
 	 * @param array $errors array of errors.
@@ -638,20 +640,41 @@ class Course extends Tutor_Base {
 				$errors['pricing'] = __( 'Invalid price type', 'tutor' );
 			}
 
+			$monetize_by = tutor_utils()->get_option( 'monetize_by' );
+			$product_id  = isset( $params['pricing']['product_id'] ) ? (int) $params['pricing']['product_id'] : 0;
+
 			if ( self::PRICE_TYPE_PAID === $type ) {
-				$monetize_by = tutor_utils()->get_option( 'monetize_by' );
 				if ( 'wc' === $monetize_by ) {
-					$product_id = (int) isset( $params['pricing']['product_id'] ) ? $params['pricing']['product_id'] : 0;
 					// $product_id = 0 then new WC product will be created.
 					if ( $product_id ) {
 						$product = wc_get_product( $product_id );
 						if ( is_a( $product, 'WC_Product' ) ) {
+							if ( ! $this->is_valid_wc_product_author( $product_id, 0 ) ) {
+								$errors['pricing'] = __( 'You are not authorized to use this product', 'tutor' );
+							}
+
 							$is_linked_with_course = tutor_utils()->product_belongs_with_course( $product_id );
 							if ( $is_linked_with_course ) {
 								$errors['pricing'] = __( 'Product already linked with course', 'tutor' );
 							}
+						} else {
+							$errors['pricing'] = __( 'Invalid product', 'tutor' );
 						}
 					}
+				}
+			} elseif ( self::PRICE_TYPE_FREE === $type && 'wc' === $monetize_by && $product_id > 0 ) {
+				$product = wc_get_product( $product_id );
+				if ( is_a( $product, 'WC_Product' ) ) {
+					if ( ! $this->is_valid_wc_product_author( $product_id, 0 ) ) {
+						$errors['pricing'] = __( 'You are not authorized to use this product', 'tutor' );
+					}
+
+					$is_linked_with_course = tutor_utils()->product_belongs_with_course( $product_id );
+					if ( $is_linked_with_course ) {
+						$errors['pricing'] = __( 'Product already linked with course', 'tutor' );
+					}
+				} else {
+					$errors['pricing'] = __( 'Invalid product', 'tutor' );
 				}
 			}
 		}
@@ -687,6 +710,7 @@ class Course extends Tutor_Base {
 	 * Validate price
 	 *
 	 * @since 3.0.0
+	 * @since 4.3.0 Reject unauthorized WC product IDs when the price type is free.
 	 *
 	 * @param array $params array of params.
 	 * @param array $errors array of errors.
@@ -732,6 +756,29 @@ class Course extends Tutor_Base {
 						if ( ! isset( $params['course_price'] ) || ! floatval( $params['course_price'] ) ) {
 							$errors['pricing'] = __( 'Price is required', 'tutor' );
 						}
+					}
+				}
+			} elseif ( self::PRICE_TYPE_FREE === $type ) {
+				$monetize_by = tutor_utils()->get_option( 'monetize_by' );
+				$product_id  = isset( $params['pricing']['product_id'] ) ? (int) $params['pricing']['product_id'] : 0;
+
+				if ( 'wc' === $monetize_by && $product_id > 0 ) {
+					$course_product_id = tutor_utils()->get_course_product_id( $course_id );
+
+					if ( ! $this->is_valid_wc_product_author( $product_id, $course_id ) ) {
+						$errors['pricing'] = __( 'You are not authorized to use this product', 'tutor' );
+					}
+
+					$product = wc_get_product( $product_id );
+					if ( is_a( $product, 'WC_Product' ) ) {
+						if ( $course_product_id !== $product_id ) {
+							$is_linked_with_course = tutor_utils()->product_belongs_with_course( $product_id );
+							if ( $is_linked_with_course ) {
+								$errors['pricing'] = __( 'Product already linked with course', 'tutor' );
+							}
+						}
+					} else {
+						$errors['pricing'] = __( 'Invalid product', 'tutor' );
 					}
 				}
 			}
@@ -2804,6 +2851,7 @@ class Course extends Tutor_Base {
 	 * @since 1.3.4
 	 *
 	 * @since 3.0.0 Store regular & sale price in meta to make compatible with Tutor monetization
+	 * @since 4.3.0 Reject unauthorized WC products on Tutor without Pro.
 	 *
 	 * @param integer $post_ID  course ID.
 	 * @param array   $post_data created course post details.
@@ -2834,7 +2882,7 @@ class Course extends Tutor_Base {
 		 * Free user can only select product from dropdown
 		 */
 		if ( tutor()->has_pro === false && 'wc' === $monetize_by ) {
-			if ( $product_id > 0 ) {
+			if ( $product_id > 0 && wc_get_product( $product_id ) && $this->is_valid_wc_product_author( $product_id, $post_ID ) ) {
 				update_post_meta( $post_ID, self::COURSE_PRODUCT_ID_META, $product_id );
 			}
 
