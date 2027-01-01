@@ -89,13 +89,6 @@ class Lesson extends Tutor_Base {
 		 */
 		add_action( 'template_redirect', array( $this, 'mark_lesson_complete' ) );
 
-		add_action( 'wp_ajax_tutor_render_lesson_content', array( $this, 'tutor_render_lesson_content' ) );
-
-		/**
-		 * For public course access
-		 */
-		add_action( 'wp_ajax_nopriv_tutor_render_lesson_content', array( $this, 'tutor_render_lesson_content' ) );
-
 		/**
 		 * Autoplay next video
 		 *
@@ -767,47 +760,6 @@ class Lesson extends Tutor_Base {
 
 		do_action( 'tutor_lesson_completed_email_after', $lesson_id, $user_id );
 		do_action( 'tutor_lesson_completed_after', $lesson_id, $user_id );
-	}
-
-	/**
-	 * Render the lesson content
-	 *
-	 * @since 1.0.0
-	 *
-	 * @return void
-	 */
-	public function tutor_render_lesson_content() {
-		tutor_utils()->checking_nonce();
-
-		$lesson_id = Input::post( 'lesson_id', 0, Input::TYPE_INT );
-		if ( ! $lesson_id ) {
-			$this->response_bad_request( tutor_utils()->error_message( 'invalid_req' ) );
-		}
-
-		$course_id = tutor_utils()->get_course_id_by( 'lesson', $lesson_id );
-
-		// Course must be public or current user must be enrolled to access this lesson.
-		if ( ! Course_List::is_public( $course_id ) && ! EnrollmentModel::is_enrolled( $course_id ) ) {
-
-			$allowed = User::is_admin() ? true : tutor_utils()->is_instructor_of_this_course( get_current_user_id(), $course_id );
-
-			if ( ! $allowed ) {
-				$this->response_bad_request( tutor_utils()->error_message() );
-				exit;
-			}
-		}
-
-		ob_start();
-		global $post;
-
-		$post = get_post( $lesson_id ); //phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
-		setup_postdata( $post );
-		tutor_lesson_content();
-		wp_reset_postdata();
-
-		$html = ob_get_clean();
-
-		wp_send_json_success( array( 'html' => $html ) );
 	}
 
 	/**

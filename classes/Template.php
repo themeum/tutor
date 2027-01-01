@@ -318,9 +318,9 @@ class Template extends Tutor_Base {
 			}
 			wp_reset_postdata();
 
-			// Forcefully show lessons if it is public and not paid.
+			// Forcefully show lessons if the course is public and open to the user.
 			$course_id = $this->get_root_post_parent_id( $page_id );
-			if ( 'yes' === get_post_meta( $course_id, '_tutor_is_public_course', true ) && ! tutor_utils()->is_course_purchasable( $course_id ) ) {
+			if ( Course_List::is_public( $course_id ) && Course::can_access_course_content( $course_id, 0, false ) ) {
 				$template = tutor_get_template( 'single-lesson' );
 			}
 

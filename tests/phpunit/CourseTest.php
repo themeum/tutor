@@ -867,6 +867,210 @@ class CourseTest extends \WP_UnitTestCase {
 	}
 
 	/**
+	 * Test guest access for each course status, visibility and price type.
+	 *
+	 * @dataProvider guest_content_access_provider
+	 *
+	 * @param string $status     Course status.
+	 * @param string $is_public  Public course meta value.
+	 * @param string $price_type Course price type.
+	 * @param bool   $expected   Expected access.
+	 *
+	 * @return void
+	 */
+	public function test_guest_content_access( $status, $is_public, $price_type, $expected ): void {
+		$course_id = $this->create_access_course( $status, $is_public, $price_type );
+		wp_set_current_user( 0 );
+
+		$this->assertSame( $expected, Course::can_access_course_content( $course_id ) );
+	}
+
+	/**
+	 * Data provider for guest access.
+	 *
+	 * @return array
+	 */
+	public function guest_content_access_provider(): array {
+		return array(
+			'public free course'      => array( 'publish', 'yes', Course::PRICE_TYPE_FREE, true ),
+			'public paid course'      => array( 'publish', 'yes', Course::PRICE_TYPE_PAID, false ),
+			'non-public free course'  => array( 'publish', 'no', Course::PRICE_TYPE_FREE, false ),
+			'public private course'   => array( 'private', 'yes', Course::PRICE_TYPE_FREE, false ),
+			'public draft course'     => array( 'draft', 'yes', Course::PRICE_TYPE_FREE, false ),
+			'public pending course'   => array( 'pending', 'yes', Course::PRICE_TYPE_FREE, false ),
+			'public scheduled course' => array( 'future', 'yes', Course::PRICE_TYPE_FREE, false ),
+			'public trashed course'   => array( 'trash', 'yes', Course::PRICE_TYPE_FREE, false ),
+		);
+	}
+
+	/**
+	 * Test a public private course is open to a user who can read private courses.
+	 *
+	 * @return void
+	 */
+	public function test_content_access_for_private_course_reader(): void {
+		$user_id   = $this->create_role_user( 'subscriber' );
+		$post_type = get_post_type_object( tutor()->course_post_type );
+		get_userdata( $user_id )->add_cap( $post_type->cap->read_private_posts );
+		wp_set_current_user( $user_id );
+
+		$this->assertTrue( Course::can_access_course_content( $this->create_access_course( 'private', 'yes' ) ) );
+		$this->assertFalse( Course::can_access_course_content( $this->create_access_course( 'private', 'no' ) ) );
+	}
+
+	/**
+	 * Test enrolled user access for each course status, price type and password.
+	 *
+	 * @dataProvider enrolled_content_access_provider
+	 *
+	 * @param string $status     Course status.
+	 * @param string $price_type Course price type.
+	 * @param string $password   Course password.
+	 * @param bool   $expected   Expected access.
+	 *
+	 * @return void
+	 */
+	public function test_enrolled_user_content_access( $status, $price_type, $password, $expected ): void {
+		$student_id = $this->create_role_user( 'subscriber' );
+		$course_id  = $this->create_access_course( $status, 'no', $price_type, $password );
+		$this->enroll_user( $student_id, $course_id );
+		wp_set_current_user( $student_id );
+
+		$this->assertSame( $expected, Course::can_access_course_content( $course_id ) );
+	}
+
+	/**
+	 * Data provider for enrolled user access.
+	 *
+	 * @return array
+	 */
+	public function enrolled_content_access_provider(): array {
+		return array(
+			'published course'          => array( 'publish', Course::PRICE_TYPE_FREE, '', true ),
+			'paid course'               => array( 'publish', Course::PRICE_TYPE_PAID, '', true ),
+			'private course'            => array( 'private', Course::PRICE_TYPE_FREE, '', true ),
+			'password protected course' => array( 'publish', Course::PRICE_TYPE_FREE, 'secret', true ),
+			'draft course'              => array( 'draft', Course::PRICE_TYPE_FREE, '', false ),
+			'trashed course'            => array( 'trash', Course::PRICE_TYPE_FREE, '', false ),
+		);
+	}
+
+	/**
+	 * Test a pending enrollment does not give access.
+	 *
+	 * @return void
+	 */
+	public function test_pending_enrollment_does_not_give_content_access(): void {
+		$student_id = $this->create_role_user( 'subscriber' );
+		$course_id  = $this->create_access_course( 'publish', 'no' );
+		$this->enroll_user( $student_id, $course_id, 'pending' );
+		wp_set_current_user( $student_id );
+
+		$this->assertFalse( Course::can_access_course_content( $course_id ) );
+	}
+
+	/**
+	 * Test admin and the course instructor have access regardless of course status, but other instructors do not.
+	 *
+	 * @return void
+	 */
+	public function test_content_access_for_admin_and_course_instructor(): void {
+		$admin_id            = $this->create_role_user( 'administrator' );
+		$instructor_id       = $this->create_role_user( tutor()->instructor_role, 'approved' );
+		$other_instructor_id = $this->create_role_user( tutor()->instructor_role, 'approved' );
+
+		foreach ( array( 'publish', 'private', 'draft' ) as $status ) {
+			$course_id = $this->create_access_course( $status, 'no', Course::PRICE_TYPE_PAID );
+			add_user_meta( $instructor_id, '_tutor_instructor_course_id', $course_id );
+
+			$this->assertTrue( Course::can_access_course_content( $course_id, $admin_id ), "Admin: {$status}" );
+			$this->assertTrue( Course::can_access_course_content( $course_id, $instructor_id ), "Course instructor: {$status}" );
+			$this->assertFalse( Course::can_access_course_content( $course_id, $other_instructor_id ), "Other instructor: {$status}" );
+		}
+	}
+
+	/**
+	 * Test admin and the course instructor follow the student rules when $allow_ia is false.
+	 *
+	 * @return void
+	 */
+	public function test_content_access_without_admin_and_instructor_bypass(): void {
+		$closed_course_id = $this->create_access_course( 'publish', 'no' );
+		$public_course_id = $this->create_access_course( 'publish', 'yes' );
+		$draft_course_id  = $this->create_access_course( 'draft', 'yes' );
+		$admin_id         = $this->create_role_user( 'administrator' );
+		$instructor_id    = $this->create_role_user( tutor()->instructor_role, 'approved' );
+
+		foreach ( array( $closed_course_id, $public_course_id, $draft_course_id ) as $course_id ) {
+			add_user_meta( $instructor_id, '_tutor_instructor_course_id', $course_id );
+		}
+
+		foreach ( array( $admin_id, $instructor_id ) as $user_id ) {
+			$this->assertFalse( Course::can_access_course_content( $closed_course_id, $user_id, false ) );
+			$this->assertTrue( Course::can_access_course_content( $public_course_id, $user_id, false ) );
+			$this->assertFalse( Course::can_access_course_content( $draft_course_id, $user_id, false ) );
+		}
+
+		$enrolled_course_id = $this->create_access_course( 'publish', 'no' );
+		$this->enroll_user( $admin_id, $enrolled_course_id );
+		$this->assertTrue( Course::can_access_course_content( $enrolled_course_id, $admin_id, false ) );
+	}
+
+	/**
+	 * Create a course for the content access tests.
+	 *
+	 * @param string $status     Course status.
+	 * @param string $is_public  Public course meta value.
+	 * @param string $price_type Course price type.
+	 * @param string $password   Course password.
+	 *
+	 * @return int
+	 */
+	private function create_access_course( $status, $is_public, $price_type = Course::PRICE_TYPE_FREE, $password = '' ) {
+		$args = array(
+			'post_type'     => tutor()->course_post_type,
+			'post_status'   => $status,
+			'post_password' => $password,
+			'post_author'   => $this->create_role_user( 'administrator' ),
+		);
+
+		if ( 'future' === $status ) {
+			$args['post_date'] = gmdate( 'Y-m-d H:i:s', time() + WEEK_IN_SECONDS );
+		}
+
+		// Tutor makes the logged-in user the author on save, and an author can always read the course.
+		$current_user_id = get_current_user_id();
+		wp_set_current_user( 0 );
+		$course_id = (int) self::factory()->post->create( $args );
+		wp_set_current_user( $current_user_id );
+
+		update_post_meta( $course_id, '_tutor_is_public_course', $is_public );
+		update_post_meta( $course_id, Course::COURSE_PRICE_TYPE_META, $price_type );
+
+		return $course_id;
+	}
+
+	/**
+	 * Enroll a user in a course.
+	 *
+	 * @param int    $user_id   User ID.
+	 * @param int    $course_id Course ID.
+	 * @param string $status    Enrollment status.
+	 *
+	 * @return void
+	 */
+	private function enroll_user( $user_id, $course_id, $status = 'completed' ) {
+		self::factory()->post->create(
+			array(
+				'post_type'   => tutor()->enrollment_post_type,
+				'post_status' => $status,
+				'post_author' => $user_id,
+				'post_parent' => $course_id,
+			)
+		);
+	}
+
+	/**
 	 * Create a user with the given role and instructor status.
 	 *
 	 * @param string      $role   User role.

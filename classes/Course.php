@@ -4014,4 +4014,47 @@ class Course extends Tutor_Base {
 			throw new Exception( esc_html__( 'Invalid content id provided', 'tutor' ) );
 		}
 	}
+
+	/**
+	 * Check if a user can access the learning content of a course.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param int  $course_id Course ID.
+	 * @param int  $user_id   User ID. Default 0 means the current user.
+	 * @param bool $allow_ia  Allow admin and course instructors without enrollment. Default true.
+	 *
+	 * @return bool
+	 */
+	public static function can_access_course_content( $course_id, $user_id = 0, $allow_ia = true ): bool {
+		$course_id = absint( $course_id );
+		if ( ! $course_id || ! CourseModel::get_post_types( $course_id ) ) {
+			return false;
+		}
+
+		$user_id = tutor_utils()->get_user_id( $user_id );
+		if ( $allow_ia && $user_id && tutor_utils()->can_user_edit_course( $user_id, $course_id ) ) {
+			return true;
+		}
+
+		if ( ! CourseModel::is_course_accessible( $course_id ) ) {
+			return false;
+		}
+
+		do_action( 'tutor_before_enrolment_check', $course_id, $user_id );
+
+		if ( $user_id && EnrollmentModel::is_enrolled( $course_id, $user_id ) ) {
+			return true;
+		}
+
+		if ( CourseModel::STATUS_PRIVATE === get_post_status( $course_id ) && ! user_can( $user_id, 'read_post', $course_id ) ) {
+			return false;
+		}
+
+		if ( post_password_required( $course_id ) ) {
+			return false;
+		}
+
+		return Course_List::is_public( $course_id ) && ! tutor_utils()->is_course_purchasable( $course_id );
+	}
 }

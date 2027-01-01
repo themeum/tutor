@@ -1847,6 +1847,9 @@ class RestAuth {
 			return false;
 		}
 
+		// Expired enrollments must be cancelled before is_enrolled() caches the result.
+		do_action( 'tutor_before_enrolment_check', $course_id, $user_id );
+
 		if ( EnrollmentModel::is_enrolled( $course_id, $user_id ) ) {
 			return true;
 		}
@@ -1892,8 +1895,8 @@ class RestAuth {
 	/**
 	 * Whether full lesson/quiz bodies, video, and attachments may be returned.
 	 *
-	 * Matches Template::load_single_lesson_template: enrolled / instructor-admin,
-	 * or a public course that is not purchasable (guest-readable lessons).
+	 * Uses Course::can_access_course_content(). Admin and course instructors are allowed
+	 * without enrollment only when the course_content_access_for_ia option is enabled.
 	 * In MCP context, requires can_user_edit_course for the course (not merely
 	 * a logged-in user) so RestBridge callers cannot leak paid content.
 	 *
@@ -1915,17 +1918,9 @@ class RestAuth {
 			return (bool) tutor_utils()->can_user_edit_course( get_current_user_id(), $course_id );
 		}
 
-		$user_id = tutor_utils()->get_user_id( $user_id );
+		$allow_ia = (bool) tutor_utils()->get_option( 'course_content_access_for_ia' );
 
-		if ( $user_id && EnrollmentModel::is_enrolled( $course_id, $user_id ) ) {
-			return true;
-		}
-
-		if ( $user_id && tutor_utils()->has_user_course_content_access( $user_id, $course_id ) ) {
-			return true;
-		}
-
-		return Course_List::is_public( $course_id ) && ! tutor_utils()->is_course_purchasable( $course_id );
+		return Course::can_access_course_content( $course_id, $user_id, $allow_ia );
 	}
 
 	/**

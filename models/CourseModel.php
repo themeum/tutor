@@ -1775,10 +1775,10 @@ class CourseModel {
 		switch ( $args['current_post_type'] ) {
 			case tutor()->lesson_post_type:
 				$is_preview = (int) get_post_meta( $args['current_post_id'], Lesson::PREVIEW_META_KEY, true );
-				if ( $args['is_public'] || $is_preview ) {
+				if ( $is_preview || $args['is_enrolled'] || tutor_utils()->has_enrolled_content_access( 'lesson' ) ) {
 					$has_access = true;
-				} elseif ( $args['is_enrolled'] || tutor_utils()->has_enrolled_content_access( 'lesson' ) ) {
-					$has_access = true;
+				} elseif ( $args['is_public'] ) {
+					$has_access = Course::can_access_course_content( $args['course_id'], $user_id, false );
 				}
 				break;
 			case tutor()->quiz_post_type:
