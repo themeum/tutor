@@ -46,6 +46,7 @@ class Registrar {
 	const SERVER_ID                = 'tutor-mcp';
 	const ADAPTER_PLUGIN_FILE      = 'mcp-adapter/mcp-adapter.php';
 	const ADAPTER_GITHUB_URL       = 'https://github.com/WordPress/mcp-adapter';
+	const SETUP_GUIDE_URL          = 'https://tutorlms.com/docs/';
 
 	/**
 	 * Resource ability IDs.
