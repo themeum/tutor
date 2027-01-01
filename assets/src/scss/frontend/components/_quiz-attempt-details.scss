@@ -715,12 +715,12 @@ body:has(#wpadminbar)
 
 .tutor-quiz-open-ended-answer {
   @include tutor-typography(p2, regular, primary);
+  @include tutor-text-wrap();
 
   border: 1px solid $tutor-border-idle;
   border-radius: $tutor-radius-2xl;
   background-color: $tutor-surface-base;
   padding: $tutor-spacing-6;
-  overflow-wrap: break-word;
 
   &.is-empty {
     color: $tutor-text-subdued;
