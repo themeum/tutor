@@ -1,4 +1,3 @@
-import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
@@ -9,19 +8,10 @@ import { rspack } from '@rspack/core';
 import nodeExternals from 'webpack-node-externals';
 
 import { purgecssContent, purgecssSafelist } from './purgecss.config.mjs';
+import { RestoreCommentsPlugin } from './scripts/restore-comments.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-
-let version = '';
-
-try {
-  const data = fs.readFileSync('tutor.php', 'utf8');
-  version = data.match(/Version:\s*([0-9]+(?:\.[0-9]+)*(?:-[0-9A-Za-z.-]+)?)/i)?.[1] || '';
-} catch (err) {
-  // eslint-disable-next-line no-console
-  console.log(`Error reading version from tutor.php: ${err}`);
-}
 
 const createSwcLoaderOptions = (isDevelopment) => ({
   jsc: {
@@ -37,6 +27,9 @@ const createSwcLoaderOptions = (isDevelopment) => ({
         development: isDevelopment,
         refresh: false,
         importSource: '@emotion/react',
+      },
+      reactCompiler: {
+        target: '18',
       },
     },
     experimental: {
@@ -60,6 +53,8 @@ const createSwcLoaderOptions = (isDevelopment) => ({
 
 const createConfig = (env, options) => {
   const mode = options.mode || 'development';
+  // Emotion reads NODE_ENV to decide on debug labels, and a shell-level value would otherwise win over --mode.
+  process.env.NODE_ENV = mode;
   const isDevelopment = mode === 'development';
   const isMakePot = env?.['make-pot'];
 
@@ -137,7 +132,8 @@ const createConfig = (env, options) => {
           test: /\.(png|jp(e*)g|gif|webp)$/,
           type: 'asset/resource',
           generator: {
-            filename: 'js/images/[name]-[hash:8][ext]',
+            // Tutor Pro links to these files, so a changed image must not change its name.
+            filename: 'js/images/[name][ext]?[hash:8]',
           },
         },
         {
@@ -196,6 +192,7 @@ const createConfig = (env, options) => {
         'process.env.NODE_ENV': JSON.stringify(mode),
         __TUTOR_TEXT_DOMAIN__: JSON.stringify(process.env.TEXT_DOMAIN || 'tutor'),
       }),
+      (!isDevelopment || isMakePot) && new RestoreCommentsPlugin(),
       process.env.RSDOCTOR && new RsdoctorRspackPlugin({}),
     ].filter(Boolean),
     externals: {
@@ -223,10 +220,33 @@ const createConfig = (env, options) => {
     performance: {
       hints: false,
     },
+    optimization: {
+      splitChunks: {
+        cacheGroups: {
+          default: false,
+          defaultVendors: false,
+          // Must stay registered as a dependency of both scripts in classes/Assets.php.
+          settings: {
+            name: 'tutor-settings-shared',
+            chunks: (chunk) => chunk.name in settingsEntries,
+            minChunks: 2,
+            enforce: true,
+          },
+          // Vendor code only: strings in an unnamed lazy chunk would not get translations.
+          courseBuilderVendors: !isDevelopment && {
+            test: /[\\/]node_modules[\\/]/,
+            chunks: (chunk) => chunk.name?.startsWith('tutor-course-builder-'),
+            minChunks: 2,
+            enforce: true,
+          },
+        },
+      },
+    },
     output: {
       path: path.resolve('./assets'),
       filename: createOutputFileName,
-      chunkFilename: createChunkFilename,
+      // Keep this a string: a function makes Rspack embed a build-wide hash, so any edit changes unrelated files.
+      chunkFilename: 'js/lazy-chunks/[name].js?ver=[contenthash:8]',
     },
     resolve: {
       extensions: ['.js', '.jsx', '.ts', '.tsx', '.scss', '.css'],
@@ -242,19 +262,22 @@ const createConfig = (env, options) => {
 
   if ('production' === mode) {
     baseConfig.optimization = {
-      splitChunks: false,
+      ...baseConfig.optimization,
       minimize: true,
       minimizer: [
         new rspack.SwcJsMinimizerRspackPlugin({
-          extractComments: false,
+          extractComments: true,
           minimizerOptions: {
-            compress: false,
+            compress: {
+              conditionals: false,
+            },
             ecma: 2015,
             mangle: {
-              reserved: ['__'],
+              reserved: ['__', '_x', '_n', '_nx'],
             },
             format: {
-              comments: /translators/i,
+              // Translator comments are re-added after minification by RestoreCommentsPlugin.
+              comments: false,
             },
           },
         }),
@@ -293,6 +316,12 @@ const createConfig = (env, options) => {
   return baseConfig;
 };
 
+// Always loaded on the same page, so they share a chunk.
+const settingsEntries = {
+  'tutor-tax-settings': './assets/src/js/v3/entries/tax-settings/index.tsx',
+  'tutor-payment-settings': './assets/src/js/v3/entries/payment-settings/index.tsx',
+};
+
 const jsEntries = {
   tutor: './assets/src/js/v2/common.js',
   'tutor-core': './assets/core/ts/index.ts',
@@ -307,8 +336,7 @@ const jsEntries = {
   'tutor-course-builder': './assets/src/js/v3/entries/course-builder/index.tsx',
   'tutor-order-details': './assets/src/js/v3/entries/order-details/index.tsx',
   'tutor-coupon': './assets/src/js/v3/entries/coupon-details/index.tsx',
-  'tutor-tax-settings': './assets/src/js/v3/entries/tax-settings/index.tsx',
-  'tutor-payment-settings': './assets/src/js/v3/entries/payment-settings/index.tsx',
+  ...settingsEntries,
   'tutor-addon-list': './assets/src/js/v3/entries/addon-list/index.tsx',
   'tutor-import-export': './assets/src/js/v3/entries/import-export/index.tsx',
   'tutor-dashboard': './assets/src/js/frontend/dashboard/index.ts',
@@ -362,13 +390,6 @@ const createOutputFileName = (pathData) => {
   return `js/[name].js`;
 };
 
-const createChunkFilename = (entryPath) => {
-  if (isScssEntry(entryPath)) {
-    return `css/ignore/[name].css.ignore?ver=${version}`;
-  }
-  return `js/lazy-chunks/[name].js?ver=${version}`;
-};
-
 export default (env, options) => {
   const baseConfig = createConfig(env, options);
   const isDevelopment = options.mode === 'development';
@@ -377,12 +398,15 @@ export default (env, options) => {
   const allEntries = { ...jsEntries, ...scssEntries };
 
   if (isDevelopment) {
-    return Object.entries(allEntries).map(([entryKey, entryPath]) => ({
+    // The settings entries share a chunk, so they must be compiled together.
+    const separateEntries = Object.entries(allEntries)
+      .filter(([name]) => !(name in settingsEntries))
+      .map(([name, entryPath]) => ({ [name]: entryPath }));
+
+    return [settingsEntries, ...separateEntries].map((entry) => ({
       ...baseConfig,
-      name: entryKey,
-      entry: {
-        [entryKey]: entryPath,
-      },
+      name: Object.keys(entry).join('+'),
+      entry,
     }));
   }
 

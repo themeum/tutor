@@ -18,6 +18,8 @@ use Tutor\Ecommerce\OptionKeys;
 use Tutor\Ecommerce\OrderController;
 use Tutor\Ecommerce\Settings;
 use Tutor\Models\CourseModel;
+use Tutor\Models\LessonModel;
+use Tutor\Models\QuizModel;
 use Tutor\Options_V2;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -275,8 +277,14 @@ class Assets {
 			// @since 3.0.0 add tax react app on the settings page.
 			if ( 'tutor_settings' === $page && ! Input::has( 'edit' ) ) {
 				wp_enqueue_editor();
-				wp_enqueue_script( 'tutor-tax-settings', tutor()->url . 'assets/js/tutor-tax-settings.js', array( 'wp-i18n', 'wp-element' ), TUTOR_VERSION, true );
-				wp_enqueue_script( 'tutor-payment-settings', tutor()->url . 'assets/js/tutor-payment-settings.js', array( 'wp-i18n', 'wp-element' ), TUTOR_VERSION, true );
+
+				$settings_deps = array( 'wp-i18n', 'wp-element' );
+
+				wp_register_script( 'tutor-settings-shared', tutor()->url . 'assets/js/tutor-settings-shared.js', $settings_deps, TUTOR_VERSION, true );
+				$settings_deps[] = 'tutor-settings-shared';
+
+				wp_enqueue_script( 'tutor-tax-settings', tutor()->url . 'assets/js/tutor-tax-settings.js', $settings_deps, TUTOR_VERSION, true );
+				wp_enqueue_script( 'tutor-payment-settings', tutor()->url . 'assets/js/tutor-payment-settings.js', $settings_deps, TUTOR_VERSION, true );
 			}
 		}
 
@@ -387,7 +395,7 @@ class Assets {
 
 				$quiz_options = array_merge( $single_quiz_options, $saved_quiz_options );
 
-				$previous_attempts = tutor_utils()->quiz_attempts();
+				$previous_attempts = ( new QuizModel() )->quiz_attempts();
 
 				if ( $previous_attempts && count( $previous_attempts ) ) {
 					$quiz_options['quiz_auto_start'] = 0;
@@ -401,7 +409,7 @@ class Assets {
 				$localize_data['post_id']         = get_the_ID();
 				$localize_data['best_watch_time'] = 0;
 
-				$best_watch_time = tutor_utils()->get_lesson_reading_info( get_the_ID(), 0, 'video_best_watched_time' );
+				$best_watch_time = ( new LessonModel() )->get_lesson_reading_info( get_the_ID(), 0, 'video_best_watched_time' );
 				if ( $best_watch_time > 0 ) {
 					$localize_data['best_watch_time'] = $best_watch_time;
 				}
@@ -649,7 +657,7 @@ class Assets {
 	 * Add Tinymce button for placing shortcode
 	 *
 	 * @since 1.0.0
-	 * @return void|null
+	 * @return void
 	 */
 	public function tutor_add_mce_button() {
 		// Check user permissions.

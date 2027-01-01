@@ -157,6 +157,7 @@ const LessonModal = ({
     Number(totalDurationSeconds) === 0;
 
   const isFormDirty = form.formState.dirtyFields && Object.keys(form.formState.dirtyFields).length > 0;
+  const isLessonPreviewEnabled = useWatch({ control: form.control, name: 'lesson_preview' });
 
   const hasRightSidebar = Boolean(
     contentDripType !== '' ||
@@ -621,7 +622,7 @@ const LessonModal = ({
                     />
                   )}
                 />
-                <Show when={form.watch('lesson_preview')}>
+                <Show when={isLessonPreviewEnabled}>
                   <div css={styles.previewInfo}>
                     {
                       // prettier-ignore
