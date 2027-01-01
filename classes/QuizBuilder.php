@@ -509,19 +509,21 @@ class QuizBuilder {
 	 * @param array $deleted_question_ids question ids.
 	 * @param array $deleted_answer_ids answer ids.
 	 * @param array $deleted_temp_mask_values unsaved draw/pin/puzzle mask values.
+	 * @param int   $quiz_id quiz id the questions and answers must belong to.
 	 *
 	 * @return void
 	 */
-	public function handle_delete( $deleted_question_ids = array(), $deleted_answer_ids = array(), $deleted_temp_mask_values = array() ) {
+	public function handle_delete( $deleted_question_ids = array(), $deleted_answer_ids = array(), $deleted_temp_mask_values = array(), $quiz_id = 0 ) {
 		global $wpdb;
-		$deleted_question_ids     = array_filter( $deleted_question_ids, 'is_numeric' );
-		$deleted_answer_ids       = array_filter( $deleted_answer_ids, 'is_numeric' );
+		$quiz_id                  = (int) $quiz_id;
+		$deleted_question_ids     = $quiz_id ? array_values( array_filter( array_map( 'absint', (array) $deleted_question_ids ) ) ) : array();
+		$deleted_answer_ids       = $quiz_id ? array_values( array_filter( array_map( 'absint', (array) $deleted_answer_ids ) ) ) : array();
 		$deleted_temp_mask_values = is_array( $deleted_temp_mask_values ) ? array_values( array_filter( array_map( 'strval', $deleted_temp_mask_values ) ) ) : array();
 		$question_file_paths      = array();
 		$mask_question_ids        = array();
 
 		if ( count( $deleted_question_ids ) ) {
-			$mask_question_ids = $this->get_deletable_mask_question_ids( $deleted_question_ids );
+			$mask_question_ids = $this->get_deletable_mask_question_ids( $deleted_question_ids, $quiz_id );
 
 			if ( count( $mask_question_ids ) ) {
 				$question_file_paths = $this->get_question_file_paths_for_deletion( $mask_question_ids );
@@ -535,14 +537,22 @@ class QuizBuilder {
 			$in_clause = QueryHelper::prepare_in_clause( $deleted_question_ids );
 			// Preserve previous behavior for all non file-based quiz types and linked-content hooks.
 			//phpcs:ignore -- sanitized $in_clause.
-			$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}tutor_quiz_questions WHERE content_id IS NULL AND question_id IN ({$in_clause})" ) );
+			$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}tutor_quiz_questions WHERE content_id IS NULL AND quiz_id = %d AND question_id IN ({$in_clause})", $quiz_id ) );
 			do_action( 'tutor_deleted_quiz_question_ids', $deleted_question_ids );
 		}
 
 		if ( count( $deleted_answer_ids ) ) {
 			$in_clause = QueryHelper::prepare_in_clause( $deleted_answer_ids );
-            //phpcs:ignore -- sanitized $in_clause.
-            $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}tutor_quiz_question_answers WHERE answer_id IN ({$in_clause})" ) );
+			//phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- sanitized $in_clause.
+			$wpdb->query(
+				$wpdb->prepare(
+					"DELETE answer FROM {$wpdb->prefix}tutor_quiz_question_answers AS answer
+					INNER JOIN {$wpdb->prefix}tutor_quiz_questions AS question ON question.question_id = answer.belongs_question_id
+					WHERE question.quiz_id = %d AND answer.answer_id IN ({$in_clause})",
+					$quiz_id
+				)
+			);
+			//phpcs:enable
 		}
 
 		if ( count( $question_file_paths ) ) {
@@ -565,10 +575,11 @@ class QuizBuilder {
 	 * @since 4.0.0
 	 *
 	 * @param array $question_ids Question IDs from payload.
+	 * @param int   $quiz_id Quiz ID the questions must belong to.
 	 *
 	 * @return int[]
 	 */
-	private function get_deletable_mask_question_ids( array $question_ids ) {
+	private function get_deletable_mask_question_ids( array $question_ids, $quiz_id ) {
 		$question_ids = array_map( 'intval', array_filter( $question_ids, 'is_numeric' ) );
 		if ( empty( $question_ids ) ) {
 			return array();
@@ -578,6 +589,7 @@ class QuizBuilder {
 			QueryHelper::prepare_table_name( 'tutor_quiz_questions' ),
 			array(
 				'question_id'   => array( 'IN', $question_ids ),
+				'quiz_id'       => (int) $quiz_id,
 				'content_id'    => array( 'IS', 'NULL' ),
 				'question_type' => array( 'IN', array( 'draw_image', 'pin_image', 'puzzle' ) ),
 			),
@@ -752,6 +764,7 @@ class QuizBuilder {
 	 * @return string[]
 	 */
 	private function get_temp_mask_file_paths_for_deletion( array $stored_values ) {
+		global $wpdb;
 		$paths = array();
 
 		if ( empty( $stored_values ) || ! class_exists( '\TUTOR_PRO\QuizImageStorage' ) ) {
@@ -785,6 +798,21 @@ class QuizBuilder {
 			}
 
 			if ( 0 !== strpos( $path, $quiz_dir ) ) {
+				continue;
+			}
+
+			// Unsaved masks are not referenced yet; a referenced file belongs to a saved answer or a student attempt.
+			// shortcut: LIKE '%name%' scans both tables per value, fine for the few values per save; match exact stored values if saves get slow.
+			$like          = '%' . $wpdb->esc_like( wp_basename( $path ) ) . '%';
+			$is_referenced = (int) $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT EXISTS( SELECT 1 FROM {$wpdb->prefix}tutor_quiz_question_answers WHERE answer_two_gap_match LIKE %s )
+						OR EXISTS( SELECT 1 FROM {$wpdb->prefix}tutor_quiz_attempt_answers WHERE given_answer LIKE %s )",
+					$like,
+					$like
+				)
+			);
+			if ( $is_referenced ) {
 				continue;
 			}
 
@@ -880,7 +908,7 @@ class QuizBuilder {
 			$deleted_answer_ids       = Input::post( 'deleted_answer_ids', array(), Input::TYPE_ARRAY );
 			$deleted_temp_mask_values = Input::post( 'deleted_temp_mask_values', array(), Input::TYPE_ARRAY );
 
-			$this->handle_delete( $deleted_question_ids, $deleted_answer_ids, $deleted_temp_mask_values );
+			$this->handle_delete( $deleted_question_ids, $deleted_answer_ids, $deleted_temp_mask_values, $quiz_id );
 
 			$wpdb->query( 'COMMIT' );
 
