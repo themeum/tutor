@@ -47,7 +47,7 @@ window.jQuery(document).ready($=>{
                 let push_link = link_el.closest('[data-push_state_link]').attr('data-push_state_link');
                 if(push_link){
                     const new_url = new URL(push_link);
-                    new_url.searchParams.append('current_page', data.current_page);
+                    new_url.searchParams.set('current_page', data.current_page);
                     window.history.pushState({}, '', new_url);
                 }
 

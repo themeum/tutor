@@ -4,6 +4,8 @@ import tutorFormData from "../../helper/tutor-formdata";
 const tutor_filters = [
     'keyword',
     'course_order',
+    'course_orderby',
+    'course_sort_order',
     'tutor-course-filter-type',
     'tutor-course-filter-level',
     'tutor-course-filter-tag',
@@ -46,8 +48,8 @@ const getAllUrlParams = () => {
     let param_array = {};
 
     new URL(window.location).searchParams.forEach(function(value, key) {
-        if (key.slice(-2) == '[]') {
-            let name = key.slice(0, -2);
+        if (key.slice(-2) == '[]' || /\[\d+\]$/.test(key)) {
+            let name = key.replace(/\[\d+\]$/, '').replace(/\[\]$/, '');
             !param_array[name] ? param_array[name] = [] : 0;
             !Array.isArray(param_array[name]) ? param_array[name] = [param_array[name]] : 0;
             param_array[name].push(value);

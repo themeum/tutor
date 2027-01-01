@@ -544,11 +544,12 @@ export const convertCourseDataToPayload = (data: CourseFormData, slot_fields: st
       : {}),
     tutor_attachments: (data.course_attachments || []).map((item) => item.id) ?? [],
     bp_attached_group_ids: data.bp_attached_group_ids,
-    ...(isBefore(new Date(), new Date(`${data.schedule_date} ${data.schedule_time}`)) && {
-      enable_coming_soon: data.enable_coming_soon ? '1' : '0',
-      coming_soon_thumbnail_id: data.coming_soon_thumbnail?.id ?? 0,
-      enable_curriculum_preview: data.enable_curriculum_preview ? '1' : '0',
-    }),
+    ...(data.isScheduleEnabled &&
+      isBefore(new Date(), new Date(`${data.schedule_date} ${data.schedule_time}`)) && {
+        enable_coming_soon: data.enable_coming_soon ? '1' : '0',
+        coming_soon_thumbnail_id: data.coming_soon_thumbnail?.id ?? 0,
+        enable_curriculum_preview: data.enable_curriculum_preview ? '1' : '0',
+      }),
     'course_settings[course_enrollment_period]': data.course_enrollment_period ? 'yes' : 'no',
     'course_settings[enrollment_starts_at]': isValid(
       new Date(`${data.enrollment_starts_date} ${data.enrollment_starts_time}`),

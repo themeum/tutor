@@ -128,12 +128,13 @@ const HeaderActions = () => {
 
     if (courseId) {
       const determinedPostStatus = determinePostStatus(postStatus, postVisibility);
+      const shouldResetDate = !data.isScheduleEnabled && isBefore(new Date(), new Date(courseDetails.post_date));
 
       const response = await updateCourseMutation.mutateAsync({
         course_id: Number(courseId),
         ...payload,
         post_status: determinedPostStatus,
-        ...(!data.isScheduleEnabled
+        ...(shouldResetDate
           ? {
               post_date: format(new Date(), DateFormats.yearMonthDayHourMinuteSecond24H),
               post_date_gmt: convertToGMT(new Date()),
@@ -189,7 +190,7 @@ const HeaderActions = () => {
         tutorConfig.settings?.enable_redirect_on_course_publish_from_frontend === 'on' &&
         ['publish', 'future'].includes(determinedPostStatus)
       ) {
-        window.location.href = config.TUTOR_MY_COURSES_PAGE_URL;
+        window.location.assign(config.TUTOR_MY_COURSES_PAGE_URL);
       }
 
       return;
@@ -198,7 +199,9 @@ const HeaderActions = () => {
     const response = await createCourseMutation.mutateAsync({ ...payload });
 
     if (response.data) {
-      window.location.href = `${config.TUTOR_SITE_URL}/wp-admin/admin.php?page=create-course&course_id=${response.data}`;
+      window.location.assign(
+        `${config.TUTOR_SITE_URL}/wp-admin/admin.php?page=create-course&course_id=${response.data}`,
+      );
     }
   };
 

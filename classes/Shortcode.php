@@ -162,13 +162,18 @@ class Shortcode {
 				'exclude_ids' => '',
 				'category'    => '',
 
-				'orderby'     => 'ID',
+				'orderby'     => 'date',
 				'order'       => 'DESC',
 				'count'       => tutils()->get_option( 'courses_per_page', 12 ),
-				'paged'       => get_query_var( 'paged' ) ? get_query_var( 'paged' ) : 1,
+				'paged'       => get_query_var( 'paged' ) ? get_query_var( 'paged' ) : max( 1, Input::get( 'current_page', 1, Input::TYPE_INT ) ),
 			),
 			$atts
 		);
+
+		$a['orderby'] = Course_Filter::sanitize_course_orderby( $a['orderby'] ?? '' ) ?? sanitize_key( $a['orderby'] ?? '' );
+		if ( empty( $a['orderby'] ) ) {
+			$a['orderby'] = 'date';
+		}
 
 		$a = apply_filters( 'tutor_get_course_list_filter_args', $a );
 
@@ -253,6 +258,29 @@ class Shortcode {
 		 */
 		$a = apply_filters( 'tutor_course_filter_args', $a );
 
+		$course_order = Input::get( 'course_order', '' );
+		switch ( $course_order ) {
+			case 'newest_first':
+				$a['orderby'] = 'post_date';
+				$a['order']   = 'DESC';
+				break;
+
+			case 'oldest_first':
+				$a['orderby'] = 'post_date';
+				$a['order']   = 'ASC';
+				break;
+
+			case 'course_title_az':
+				$a['orderby'] = 'post_title';
+				$a['order']   = 'ASC';
+				break;
+
+			case 'course_title_za':
+				$a['orderby'] = 'post_title';
+				$a['order']   = 'DESC';
+				break;
+		}
+
 		wp_reset_query();
 		$the_query = new \WP_Query( $a );
 
@@ -279,9 +307,11 @@ class Shortcode {
 					'loop_content_only'         => false,
 					'column_per_row'            => isset( $atts['column_per_row'] ) ? $atts['column_per_row'] : null,
 					'course_per_page'           => $a['posts_per_page'],
+					'course_orderby'            => $a['orderby'],
+					'course_sort_order'         => $a['order'],
 					'show_pagination'           => isset( $atts['show_pagination'] ) && 'on' === $atts['show_pagination'],
 					'the_query'                 => $the_query,
-					'current_page'              => isset( $get['current_page'] ) ? (int) $get['current_page'] : 1,
+					'current_page'              => isset( $get['current_page'] ) ? max( 1, (int) $get['current_page'] ) : max( 1, (int) $a['paged'] ),
 					'course_filter_category'    => ! empty( $course_filter_category ) ? json_encode( $course_filter_category ) : null,
 					'course_filter_exclude_ids' => ! empty( $course_filter_exclude_ids ) ? json_encode( $course_filter_exclude_ids ) : null,
 					'course_filter_post_ids'    => ! empty( $course_filter_post_ids ) ? json_encode( $course_filter_post_ids ) : null,
