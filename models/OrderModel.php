@@ -16,6 +16,7 @@ use Tutor\Cache\TutorCache;
 use Tutor\Components\Badge;
 use Tutor\Components\Button;
 use Tutor\Components\Constants\Variant;
+use Tutor\Core\DB;
 use TUTOR\Earnings;
 use Tutor\Ecommerce\BillingController;
 use Tutor\Ecommerce\CheckoutController;
@@ -139,6 +140,16 @@ class OrderModel {
 	 * @since 3.0.0
 	 */
 	const ORDER_PLACEMENT_FAILED = 'failed';
+
+	/**
+	 * Minutes a student without an enrollment can hold a course seat by placing orders.
+	 * Allowed once per day for each course, so new or retried orders cannot extend it.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @var int
+	 */
+	const SEAT_HOLD_MINUTES = 30;
 
 	/**
 	 * Order table name
@@ -2177,6 +2188,104 @@ class OrderModel {
 		}
 
 		return $is_valid;
+	}
+
+	/**
+	 * Count the seats of a course taken by enrolled students and by other students who are still paying.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param int $course_id       Course or bundle id.
+	 * @param int $exclude_user_id Student whose own orders are ignored.
+	 *
+	 * @return int
+	 */
+	public function count_taken_seats( int $course_id, int $exclude_user_id = 0 ): int {
+		$now = time();
+
+		/**
+		 * The hold starts from the first order of the day, whatever its status is now.
+		 * Completed orders are included as the enrollment is added shortly after the order is completed.
+		 */
+		$holder_ids = DB::table( 'tutor_orders', 'o' )
+			->join( 'tutor_order_items AS i', 'i.order_id', '=', 'o.id' )
+			->where( 'i.item_id', $course_id )
+			->where( 'o.order_type', self::TYPE_SINGLE_ORDER )
+			->where( 'o.user_id', '!=', $exclude_user_id )
+			->where( 'o.created_at_gmt', '>', gmdate( 'Y-m-d H:i:s', $now - DAY_IN_SECONDS ) )
+			->group_by( 'o.user_id' )
+			->having_raw( 'MIN(o.created_at_gmt) > %s', array( gmdate( 'Y-m-d H:i:s', $now - self::SEAT_HOLD_MINUTES * MINUTE_IN_SECONDS ) ) )
+			->having_raw( 'SUM(o.order_status IN (%s, %s, %s)) > 0', array( self::ORDER_INCOMPLETE, self::ORDER_PENDING, self::ORDER_COMPLETED ) )
+			->pluck( 'o.user_id' );
+
+		// Fetched after the holders, so a student who gets enrolled meanwhile is not missed.
+		$enrolled_ids = DB::table( 'posts' )
+			->where( 'post_type', EnrollmentModel::POST_TYPE )
+			->where( 'post_status', EnrollmentModel::STATUS_COMPLETED )
+			->where( 'post_parent', $course_id )
+			->pluck( 'post_author' );
+
+		return count( $enrolled_ids ) + count( array_diff( $holder_ids, $enrolled_ids ) );
+	}
+
+	/**
+	 * Check whether any of the courses has a maximum student limit.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param array $object_ids Course or bundle ids.
+	 *
+	 * @return bool
+	 */
+	public function has_student_limit( array $object_ids ): bool {
+		foreach ( $object_ids as $object_id ) {
+			if ( (int) tutor_utils()->get_course_settings( $object_id, 'maximum_students' ) > 0 ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Lock the course seats, so only one request at a time can check and take a seat.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @return bool False if another request is still holding the lock after 10 seconds.
+	 */
+	public function lock_seats(): bool {
+		global $wpdb;
+
+		return 1 === (int) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 10)', $this->get_seat_lock_name() ) );
+	}
+
+	/**
+	 * Release the lock taken by `lock_seats()`.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @return void
+	 */
+	public function unlock_seats() {
+		global $wpdb;
+
+		$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $this->get_seat_lock_name() ) );
+	}
+
+	/**
+	 * Get the seat lock name.
+	 *
+	 * Lock names are shared across the MySQL server and limited to 64 characters.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @return string
+	 */
+	private function get_seat_lock_name(): string {
+		global $wpdb;
+
+		return 'tutor_seat_lock_' . md5( DB_NAME . $wpdb->prefix );
 	}
 
 	/**
