@@ -170,7 +170,7 @@ class Shortcode {
 			$atts
 		);
 
-		$a['orderby'] = sanitize_key( $a['orderby'] ?? '' );
+		$a['orderby'] = Course_Filter::sanitize_course_orderby( $a['orderby'] ?? '' ) ?? sanitize_key( $a['orderby'] ?? '' );
 		if ( empty( $a['orderby'] ) ) {
 			$a['orderby'] = 'date';
 		}
