@@ -219,6 +219,28 @@ $overview_url      = add_query_arg(
 					</div>
 				</div>
 			<?php endif; ?>
+
+			<div class="tutor-option-single-item tutor-mcp-connections tutor-mb-32">
+				<div class="tutor-option-group-title tutor-mb-8">
+					<div class="tutor-fs-6 tutor-color-muted"><?php esc_html_e( 'Connections', 'tutor' ); ?></div>
+				</div>
+				<div class="tutor-mcp-connection-empty">
+					<div class="tutor-mcp-connection-empty-copy">
+						<div class="tutor-mcp-field-title"><?php esc_html_e( 'Connect your first AI app', 'tutor' ); ?></div>
+						<div class="tutor-mcp-field-desc">
+							<?php esc_html_e( 'The setup guide shows where to add the key created for your AI app. Setup takes about a minute.', 'tutor' ); ?>
+						</div>
+					</div>
+					<a
+						class="tutor-btn tutor-btn-primary tutor-btn-sm tutor-mcp-setup-guide-btn"
+						href="<?php echo esc_url( Registrar::SETUP_GUIDE_URL ); ?>"
+						target="_blank"
+						rel="noopener noreferrer"
+					>
+						<?php esc_html_e( 'MCP setup guide', 'tutor' ); ?>
+					</a>
+				</div>
+			</div>
 		<?php endif; ?>
 
 		<?php
