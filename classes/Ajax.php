@@ -364,7 +364,7 @@ class Ajax {
 				$wpdb->usermeta,
 				array(
 					'user_id'    => $user_id,
-					'meta_key'   => '_tutor_course_wishlist',
+					'meta_key'   => UserMeta::key( '_tutor_course_wishlist' ),
 					'meta_value' => $course_id,
 				)
 			);

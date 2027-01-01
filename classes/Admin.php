@@ -610,7 +610,7 @@ class Admin {
 
 		$user_id = get_current_user_id();
 
-		$get_assigned_courses_ids = $wpdb->get_col( $wpdb->prepare( "SELECT meta_value from {$wpdb->usermeta} WHERE meta_key = '_tutor_instructor_course_id' AND user_id = %d", $user_id ) );
+		$get_assigned_courses_ids = $wpdb->get_col( $wpdb->prepare( "SELECT meta_value from {$wpdb->usermeta} WHERE meta_key = %s AND user_id = %d", UserMeta::key( '_tutor_instructor_course_id' ), $user_id ) );
 		$own_courses              = is_array( $get_assigned_courses_ids ) ? $get_assigned_courses_ids : array();
 
 		$in_query_pre   = count( $own_courses ) ? implode( ',', $own_courses ) : null;
@@ -659,8 +659,9 @@ class Admin {
 					$wpdb->prepare(
 						"SELECT user_id
 					from {$wpdb->usermeta}
-					WHERE user_id = %d AND meta_key = '_tutor_instructor_course_id' AND meta_value = %d ",
+					WHERE user_id = %d AND meta_key = %s AND meta_value = %d ",
 						$current_user,
+						UserMeta::key( '_tutor_instructor_course_id' ),
 						$get_post_id
 					)
 				);

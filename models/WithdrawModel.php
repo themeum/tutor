@@ -13,6 +13,7 @@ namespace Tutor\Models;
 use Tutor\Helpers\QueryHelper;
 use Tutor\Helpers\UrlHelper;
 use Tutor\Core\Input;
+use TUTOR\UserMeta;
 
 /**
  * WithdrawModel Class
@@ -331,7 +332,7 @@ class WithdrawModel {
 			$wpdb->prepare(
 				"SELECT meta_value FROM {$wpdb->usermeta} WHERE user_id = %d AND meta_key = %s LIMIT 1",
 				$user_id,
-				$meta_key
+				UserMeta::key( $meta_key )
 			)
 		);
 

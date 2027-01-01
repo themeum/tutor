@@ -69,6 +69,15 @@ class UserModel {
 			),
 		);
 
+		if ( is_multisite() ) {
+			$capability_key   = $wpdb->get_blog_prefix( get_current_blog_id() ) . 'capabilities';
+			$joining_tables[] = array(
+				'type'  => 'INNER',
+				'table' => "{$wpdb->usermeta} um",
+				'on'    => $wpdb->prepare( 'u.ID = um.user_id AND um.meta_key = %s', $capability_key ),
+			);
+		}
+
 		$response = QueryHelper::get_joined_data(
 			$primary_table,
 			$joining_tables,

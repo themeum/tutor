@@ -45,7 +45,7 @@ class REST_Author {
 
 		$user_data = get_userdata( $this->user_id );
 
-		if ( ! is_a( $user_data, 'WP_User' ) ) {
+		if ( ! is_a( $user_data, 'WP_User' ) || ( is_multisite() && ! is_user_member_of_blog( $this->user_id ) ) ) {
 			return $this->response(
 				'tutor_read_author',
 				__( 'Author not found', 'tutor' ),

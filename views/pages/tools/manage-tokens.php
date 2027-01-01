@@ -13,6 +13,7 @@ defined( 'ABSPATH' ) || exit;
 
 use Tutor\Core\DB;
 use TUTOR\RestAuth;
+use TUTOR\UserMeta;
 
 $user_id = get_current_user_id();
 
@@ -20,7 +21,7 @@ $user_id = get_current_user_id();
 // not return umeta_id .
 $tokens = DB::table( 'usermeta' )
 	->where( 'user_id', $user_id )
-	->where( 'meta_key', RestAuth::KEYS_USER_META_KEY )
+	->where( 'meta_key', UserMeta::key( RestAuth::KEYS_USER_META_KEY ) )
 	->order_by( 'umeta_id', 'DESC' )
 	->get();
 

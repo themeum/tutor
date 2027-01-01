@@ -18,6 +18,7 @@ use Tutor\Components\SvgIcon;
 use Tutor\Helpers\UrlHelper;
 use Tutor\Core\Input;
 use TUTOR\User;
+use TUTOR\UserMeta;
 
 $is_account_route = tutor_utils()->is_dashboard_page( Dashboard::ACCOUNT_PAGE_SLUG );
 $student_id       = Input::get( 'student_id', 0, Input::TYPE_INT );
@@ -27,13 +28,13 @@ $student_details  = get_userdata( $user_id );
 $student_meta     = get_user_meta( $user_id );
 $cover_photo_url  = tutor_utils()->get_cover_photo_url( $user_id );
 $edit_profile_url = Dashboard::get_account_page_url( 'settings' ) . '?tab=account';
-$phone_number     = $student_meta['phone_number'][0] ?? '';
+$phone_number     = $student_meta[ UserMeta::key( User::PHONE_NUMBER_META ) ][0] ?? '';
 
 $social_fields = tutor_utils()->tutor_user_social_icons();
 $social_links  = array();
 
 foreach ( $social_fields as $meta_key => $field ) {
-	$url                       = $student_meta[ $meta_key ][0] ?? '';
+	$url                       = $student_meta[ UserMeta::key( $meta_key ) ][0] ?? '';
 	$social_links[ $meta_key ] = array(
 		'url'   => $url,
 		'icon'  => $field['svg_icon'] ?? Icon::GLOBE,

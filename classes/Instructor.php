@@ -677,7 +677,7 @@ class Instructor {
 					topic.post_parent AS course_id
 				FROM {$wpdb->usermeta} AS um
 				INNER JOIN {$wpdb->posts} AS lesson
-					ON um.meta_key = CONCAT('_tutor_completed_lesson_id_', lesson.ID)
+					ON um.meta_key = CONCAT(%s, lesson.ID)
 				INNER JOIN {$wpdb->posts} AS topic
 					ON lesson.post_parent = topic.ID
 				WHERE 1 = 1
@@ -732,7 +732,7 @@ class Instructor {
 					topic.post_parent AS course_id
 				FROM {$wpdb->usermeta} AS um
 				INNER JOIN {$wpdb->posts} AS meeting
-					ON um.meta_key = CONCAT('_tutor_completed_lesson_id_', meeting.ID)
+					ON um.meta_key = CONCAT(%s, meeting.ID)
 				INNER JOIN {$wpdb->posts} AS topic
 					ON meeting.post_parent = topic.ID
 				WHERE 1 = 1
@@ -754,8 +754,10 @@ class Instructor {
 				{$enrollment_post_parent_clause}
 		";
 
-		$prepare_args = array_merge(
+		$completed_lesson_prefix = UserMeta::key( '_tutor_completed_lesson_id_' );
+		$prepare_args            = array_merge(
 			// lesson_progress.
+			array( $completed_lesson_prefix ),
 			$instructor_course_ids,
 			array(
 				$topic_type,
@@ -774,6 +776,7 @@ class Instructor {
 				$assignment_type,
 			),
 			// meeting_progress.
+			array( $completed_lesson_prefix ),
 			$instructor_course_ids,
 			array(
 				$topic_type,
