@@ -199,7 +199,7 @@ class Template extends Tutor_Base {
 				$selected_archive_page = (int) apply_filters( 'tutor_filter_course_archive_page', tutor_utils()->get_option( 'course_archive_page' ) );
 
 				if ( $page_id === $selected_archive_page ) {
-					$paged             = ( get_query_var( 'paged' ) ) ? absint( get_query_var( 'paged' ) ) : 1;
+					$paged             = get_query_var( 'paged' ) ? absint( get_query_var( 'paged' ) ) : max( 1, Input::get( 'current_page', 1, Input::TYPE_INT ) );
 					$search_query      = get_search_query();
 					$course_query_args = array(
 						'post_type'      => $this->course_post_type,
