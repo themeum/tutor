@@ -3,7 +3,7 @@
  * Social profile link security tests.
  *
  * @package TutorTest
- * @since 4.3.0
+ * @since 4.2.5
  */
 
 namespace TutorTest;

@@ -4,6 +4,8 @@
 @use '@Core/scss/tokens' as *;
 
 .tutor-course-info {
+  @include tutor-text-wrap();
+
   .tutor-course-thumb {
     border-radius: $tutor-radius-lg;
     overflow: hidden;
@@ -48,6 +50,12 @@
     @include tutor-flex(column);
 
     gap: $tutor-spacing-4;
+  }
+
+  .tutor-course-info-description {
+    @include tutor-responsive-media();
+
+    overflow-wrap: break-word; // Keep words whole in table columns inside the description.
   }
 
   .tutor-course-info-list {

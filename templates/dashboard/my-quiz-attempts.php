@@ -12,7 +12,6 @@
 defined( 'ABSPATH' ) || exit;
 
 use Tutor\Components\Button;
-use Tutor\Components\ConfirmationModal;
 use Tutor\Components\Constants\Variant;
 use Tutor\Components\DropdownFilter;
 use Tutor\Components\EmptyState;
@@ -21,6 +20,7 @@ use Tutor\Components\Sorting;
 use Tutor\Helpers\QueryHelper;
 use Tutor\Core\Input;
 use Tutor\Models\QuizModel;
+use TUTOR\Quiz;
 use TUTOR\Quiz_Attempts_List;
 
 if ( Input::has( 'attempt_id', Input::GET_REQUEST ) ) {
@@ -182,15 +182,7 @@ if ( tutor_utils()->count( $all_quizzes ) ) {
 
 	<div x-data="tutorQuizRetryAttempt()">
 		<?php
-		ConfirmationModal::make()
-			->id( 'tutor-retry-modal' )
-			->title( __( 'Retake Quiz?', 'tutor' ) )
-			->icon( tutor_utils()->get_themed_svg( 'images/illustrations/quiz-retry.svg' ), 80, 80, ConfirmationModal::ICON_TYPE_HTML )
-			->message( __( 'Retrying this quiz will reset your current attempt. Your answers and score from this attempt will be lost.', 'tutor' ) )
-			->confirm_handler( 'retryMutation?.mutate({...payload?.data})' )
-			->confirm_text( __( 'Retry Quiz', 'tutor' ) )
-			->mutation_state( 'retryMutation' )
-			->render();
+		Quiz::render_retry_modal( 'tutor-retry-modal' );
 		?>
 	</div>
 </div>

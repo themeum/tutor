@@ -129,7 +129,7 @@ if ( ! function_exists( 'tutor_esc_attr_no_shortcodes' ) ) {
 	/**
 	 * Escape an HTML attribute value and prevent later shortcode parsing.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param string $text Attribute value.
 	 * @return string
@@ -1108,23 +1108,21 @@ if ( ! function_exists( 'tutor_log' ) ) {
 	 *
 	 * @since 1.0.0
 	 * @since 3.0.0 exception logging support added.
+	 * @since 4.3.0 debug enable check added.
 	 *
 	 * @return void
 	 */
 	function tutor_log() {
-		$arg_list = func_get_args();
+		if ( ! defined( 'WP_DEBUG' ) || ! WP_DEBUG ) {
+			return;
+		}
 
-		foreach ( $arg_list as $data ) {
-			ob_start();
-
-			if ( $data instanceof Exception ) {
-				var_dump( $data->getMessage() );
-				var_dump( $data->getTraceAsString() );
-			} else {
-				var_dump( $data );
+		foreach ( func_get_args() as $data ) {
+			if ( $data instanceof Throwable ) {
+				$data = $data->getMessage() . "\n" . $data->getTraceAsString();
 			}
 
-			error_log( ob_get_clean() );
+			error_log( print_r( $data, true ) );
 		}
 	}
 }

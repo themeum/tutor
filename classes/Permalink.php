@@ -64,7 +64,7 @@ class Permalink {
 	/**
 	 * Set the default permalink structure after initial setup.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @return void
 	 */

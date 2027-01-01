@@ -112,6 +112,13 @@ class Course extends Tutor_Base {
 	const TUTOR_ORDER_FOR_COURSE_ID_META = '_tutor_order_for_course_id_';
 
 	/**
+	 * Meta key for the course ID associated with an instructor.
+	 *
+	 * @since 4.3.0
+	 */
+	const INSTRUCTOR_COURSE_ID_META = '_tutor_instructor_course_id';
+
+	/**
 	 * Additional course meta info
 	 *
 	 * @var array
@@ -474,7 +481,7 @@ class Course extends Tutor_Base {
 	/**
 	 * Check if course is eligible for single purchase.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param int $course_id course id.
 	 *
@@ -949,7 +956,7 @@ class Course extends Tutor_Base {
 	/**
 	 * Meta query for users who can author a course.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @return array
 	 */
@@ -2182,13 +2189,21 @@ class Course extends Tutor_Base {
 
 		// Validate if user can manage the topic.
 		if ( ! tutor_utils()->can_user_manage( 'course', $course_id ) || ( $topic_id && ! tutor_utils()->can_user_manage( 'topic', $topic_id ) ) ) {
-			wp_send_json_error( array( 'message' => __( 'Access Denied', 'tutor' ) ) );
+			$this->json_response(
+				tutor_utils()->error_message(),
+				null,
+				HttpHelper::STATUS_FORBIDDEN
+			);
 		}
 
 		if ( $topic_id ) {
 			$existing_topic = get_post( $topic_id );
 			if ( ! $existing_topic || tutor()->topics_post_type !== $existing_topic->post_type || (int) $existing_topic->post_parent !== $course_id ) {
-				wp_send_json_error( array( 'message' => __( 'Access Denied', 'tutor' ) ) );
+				$this->json_response(
+					tutor_utils()->error_message(),
+					null,
+					HttpHelper::STATUS_FORBIDDEN
+				);
 			}
 		}
 
@@ -2574,7 +2589,7 @@ class Course extends Tutor_Base {
 	 * a logged-in user (imports, cron) are left untouched.
 	 *
 	 * @since 2.0.0
-	 * @since 4.3.0 Applies to all course saves, not just Gutenberg.
+	 * @since 4.2.5 Applies to all course saves, not just Gutenberg.
 	 *
 	 * @param array $data Sanitized post data.
 	 * @param array $postarr Raw post data.

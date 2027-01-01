@@ -1255,7 +1255,8 @@ class Quiz {
 		$wpdb->update( $wpdb->prefix . 'tutor_quiz_attempts', $attempt_info, array( 'attempt_id' => $attempt_id ) );
 		do_action( 'tutor_quiz_finished', $attempt_id, $quiz_id, $attempt->user_id );
 
-		wp_safe_redirect( wp_get_referer() ?: get_permalink( $quiz_id ) );
+		$referer = wp_get_referer();
+		wp_safe_redirect( $referer ? $referer : get_permalink( $quiz_id ) );
 		exit;
 	}
 
@@ -2657,6 +2658,29 @@ class Quiz {
 	}
 
 	/**
+	 * Render the quiz retry confirmation modal.
+	 *
+	 * Must be rendered inside a `tutorQuizRetryAttempt()` Alpine component.
+	 *
+	 * @since 4.3.0
+	 *
+	 * @param string $modal_id Modal ID.
+	 *
+	 * @return void
+	 */
+	public static function render_retry_modal( string $modal_id ): void {
+		ConfirmationModal::make()
+			->id( $modal_id )
+			->title( __( 'Retry Quiz?', 'tutor' ) )
+			->icon( tutor_utils()->get_themed_svg( 'images/illustrations/quiz-retry.svg' ), 80, 80, ConfirmationModal::ICON_TYPE_HTML )
+			->message( __( 'You can take this quiz again. Your earlier attempts stay on your record.', 'tutor' ) )
+			->confirm_handler( 'retryMutation?.mutate({...payload?.data})' )
+			->confirm_text( __( 'Retry Quiz', 'tutor' ) )
+			->mutation_state( 'retryMutation' )
+			->render();
+	}
+
+	/**
 	 * Render quiz actions
 	 *
 	 * @since 4.0.0
@@ -2794,15 +2818,7 @@ class Quiz {
 		<?php if ( $show_retry_modal ) : ?>
 		<div x-data="tutorQuizRetryAttempt()">
 			<?php
-			ConfirmationModal::make()
-				->id( $retry_modal_id )
-				->title( __( 'Retry Quiz?', 'tutor' ) )
-				->icon( tutor_utils()->get_themed_svg( 'images/illustrations/quiz-retry.svg' ), 80, 80, ConfirmationModal::ICON_TYPE_HTML )
-				->message( __( 'Retrying this quiz will reset your current attempt. Your answers and score from this attempt will be lost.', 'tutor' ) )
-				->confirm_handler( 'retryMutation?.mutate({...payload?.data})' )
-				->confirm_text( __( 'Retry Quiz', 'tutor' ) )
-				->mutation_state( 'retryMutation' )
-				->render();
+			self::render_retry_modal( $retry_modal_id );
 			?>
 		</div>
 		<?php endif; ?>
@@ -2988,7 +3004,7 @@ class Quiz {
 	 *
 	 * @return string
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 */
 	public static function get_true_false_title( $answer ): string {
 		$raw_title  = is_array( $answer ) ? ( $answer['answer_title'] ?? '' ) : ( is_object( $answer ) ? ( $answer->answer_title ?? '' ) : (string) $answer );

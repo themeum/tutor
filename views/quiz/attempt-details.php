@@ -441,7 +441,7 @@ if ( is_array( $answers ) && count( $answers ) ) {
 								case 'questions':
 									?>
 										<td class="questions" data-title="<?php echo esc_attr( $column ); ?>">
-											<span class="tutor-fs-7 tutor-fw-medium tutor-d-flex tutor-align-center">
+											<span class="tutor-fs-7 tutor-fw-medium tutor-d-flex tutor-align-center tutor-text-wrap">
 											<?php echo esc_html( stripslashes( $answer->question_title ) ); ?>
 											</span>
 										</td>
@@ -580,9 +580,10 @@ if ( is_array( $answers ) && count( $answers ) ) {
 											 * Allow Pro and add-ons to render given answer for custom question types.
 											 * Pro handles draw_image and pin_image via this action.
 											 *
-											 * @param object $answer Answer object.
+											 * @param object $answer               Answer object.
+											 * @param bool   $is_instructor_review Whether the reviewer is an instructor.
 											 */
-											do_action( 'tutor_quiz_render_given_answer_for_question_type', $answer );
+											do_action( 'tutor_quiz_render_given_answer_for_question_type', $answer, $is_instructor_review );
 										}
 										?>
 										</div>
@@ -834,7 +835,7 @@ if ( is_array( $answers ) && count( $answers ) ) {
 											<div class="tutor-d-inline-flex tutor-align-center tutor-justify-center">
 												<input class="tutor-form-control tutor-form-control-sm quiz-manual-mark-input" style="width: 72px; height: 32px; text-align: center;" type="number" min="0" max="<?php echo esc_attr( (string) $answer->question_mark ); ?>" step="0.01" value="<?php echo esc_attr( $has_manual_mark ? $manual_mark_value : '' ); ?>" aria-label="<?php esc_attr_e( 'Obtained marks', 'tutor' ); ?>" aria-describedby="<?php echo esc_attr( $manual_mark_error_id ); ?>" />
 												<span class="tutor-fs-7 tutor-color-muted tutor-ml-4">/ <?php echo esc_html( (string) $answer->question_mark ); ?></span>
-												<a href="javascript:;" data-back-url="<?php echo esc_url( $back_url ); ?>" data-attempt-id="<?php echo esc_attr( $attempt_id ); ?>" data-attempt-answer-id="<?php echo esc_attr( $answer->attempt_answer_id ); ?>" data-question-id="<?php echo esc_attr( $answer->question_id ); ?>" data-context="<?php echo esc_attr( $context ); ?>" title="<?php esc_attr_e( 'Save mark', 'tutor' ); ?>" class="quiz-manual-mark-save tutor-quiz-question-review-action tutor-ml-8" data-review-status="correct"<?php echo $has_manual_mark ? '' : ' style="display:none;"'; ?>>
+												<a href="javascript:;" data-back-url="<?php echo esc_url( $back_url ); ?>" data-attempt-id="<?php echo esc_attr( $attempt_id ); ?>" data-attempt-answer-id="<?php echo esc_attr( $answer->attempt_answer_id ); ?>" data-question-id="<?php echo esc_attr( $answer->question_id ); ?>" data-context="<?php echo esc_attr( $context ); ?>" title="<?php esc_attr_e( 'Save mark', 'tutor' ); ?>" class="quiz-manual-mark-save tutor-quiz-question-review-action tutor-ml-8" data-review-status="graded" style="opacity: 0; pointer-events: none;">
 													<input class="tutor-quiz-question-review-input" type="radio" name="tutor-quiz-save-marks-<?php echo esc_attr( (int) $answer->attempt_answer_id ); ?>" value="correct" <?php checked( $has_manual_mark, true ); ?> tabindex="-1" aria-hidden="true" />
 													<?php SvgIcon::make()->name( Icon::CHECK_2 )->size( 20 )->render(); ?>
 												</a>

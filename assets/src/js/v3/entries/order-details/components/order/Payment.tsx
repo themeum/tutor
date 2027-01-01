@@ -33,8 +33,7 @@ function PaymentActionButton({
 
   switch (payment_status) {
     case 'paid':
-    case 'partially-refunded':
-    case 'failed': {
+    case 'partially-refunded': {
       if (net_payment <= 0) {
         return null;
       }
@@ -46,9 +45,10 @@ function PaymentActionButton({
       );
     }
     case 'unpaid':
+    case 'failed':
       return (
         <Button variant="primary" size="small" isOutlined onClick={() => onClick('mark-as-paid')}>
-          {__('Mark as paid', 'tutor')}
+          {__('Mark as Paid', 'tutor')}
         </Button>
       );
     default:

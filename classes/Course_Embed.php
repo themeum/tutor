@@ -40,7 +40,7 @@ class Course_Embed {
 	 * `allow-same-origin` is never combined with `allow-scripts`, as that lets the
 	 * framed document lift its own sandbox. Top navigation needs a user click.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @var string
 	 */
@@ -49,7 +49,7 @@ class Course_Embed {
 	/**
 	 * Iframe height for course embeds.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @var int
 	 */
@@ -58,7 +58,7 @@ class Course_Embed {
 	/**
 	 * Class added to course embed iframes on the embedding page.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @var string
 	 */
@@ -67,7 +67,7 @@ class Course_Embed {
 	/**
 	 * Class added to the embed block figure of course embeds.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @var string
 	 */
@@ -80,7 +80,7 @@ class Course_Embed {
 	 * (zero height, 16:9 bottom padding, hidden overflow), which crops the
 	 * course card to its thumbnail.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @var string
 	 */
@@ -90,7 +90,7 @@ class Course_Embed {
 	 * Filter oembed data
 	 *
 	 * @since 2.1.0
-	 * @since 4.3.0 Restrictive sandbox, visible iframe on any core markup and auto height.
+	 * @since 4.2.5 Restrictive sandbox, visible iframe on any core markup and auto height.
 	 *
 	 * @param string $html  html content to filter.
 	 * @param string $url  post embed url.
@@ -131,7 +131,7 @@ class Course_Embed {
 	 * embed iframes absolutely would then collapse the iframe, so the new height
 	 * is applied as inline style after core handles the message.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @return void
 	 */
@@ -171,7 +171,7 @@ class Course_Embed {
 	 * so the body would fill the frame in quirks mode; the style makes the body
 	 * fit the course card, so the measured height is the card height.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @return void
 	 */
@@ -187,7 +187,7 @@ class Course_Embed {
 	/**
 	 * Let the course embed block figure grow to the course card height.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param string $block_content rendered embed block html.
 	 * @param array  $block         parsed block.
@@ -211,7 +211,7 @@ class Course_Embed {
 	/**
 	 * Add the course class and inline style to the embed block figure tag.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param array $matches regex matches, index 0 is the figure opening tag.
 	 *
@@ -238,7 +238,7 @@ class Course_Embed {
 	 * and height keep the iframe visible when theme CSS stretches embed iframes
 	 * absolutely, until core resizes it to the embedded page's height.
 	 *
-	 * @since 4.3.0
+	 * @since 4.2.5
 	 *
 	 * @param array $matches regex matches, index 0 is the iframe opening tag.
 	 *

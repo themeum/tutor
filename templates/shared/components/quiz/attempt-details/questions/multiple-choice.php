@@ -33,40 +33,47 @@ $given_ids = array_map( 'intval', array_filter( $given_ids ) );
 <div class="tutor-quiz-question-options">
 	<?php foreach ( $question_answers as $index => $answer ) : ?>
 		<?php
-		$is_selected = in_array( (int) $answer->answer_id, $given_ids, true );
-		$is_correct  = (bool) ( $answer->is_correct ?? false );
-		$option_attr = '';
-		if ( $is_selected && $is_correct ) {
-			$option_attr = 'correct';
-		} elseif ( $is_selected && ! $is_correct ) {
-			$option_attr = 'incorrect';
-		} elseif ( ! $is_selected && $is_correct ) {
-			$option_attr = 'correct';
-		}
+		$is_selected   = in_array( (int) $answer->answer_id, $given_ids, true );
+		$is_correct    = (bool) ( $answer->is_correct ?? false );
+		$answer_title  = Quiz::sanitize_quiz_content( $answer->answer_title ?? '' );
+		$has_title     = '' !== trim( $answer_title );
+		$has_image     = ! empty( $answer->image_id );
+
+		$option_attr = $is_correct ? 'correct' : ( $is_selected ? 'incorrect' : '' );
+
+		$input_id    = 'attempt-review-' . $question->question_id . '-' . $index;
+		$input_type  = $has_multiple_correct_answer ? 'checkbox' : 'radio';
+		$input_class = $has_multiple_correct_answer ? 'tutor-checkbox' : 'tutor-radio';
 		?>
-		<div class="tutor-quiz-question-option" data-option="<?php echo esc_attr( $option_attr ); ?>" data-readonly="true">
-			<?php if ( ! empty( $answer->image_id ) ) : ?>
+		<div
+			class="tutor-quiz-question-option"
+			data-option="<?php echo esc_attr( $option_attr ); ?>"
+			data-readonly="true"
+		>
+			<?php if ( $has_image ) : ?>
 				<img
 					src="<?php echo esc_url( wp_get_attachment_image_url( $answer->image_id, 'full' ) ); ?>"
-					alt="<?php echo esc_attr( Quiz::sanitize_quiz_content( $answer->answer_title ?? '' ) ); ?>"
+					alt="<?php echo esc_attr( $answer_title ); ?>"
 				>
 				<div data-title>
-					<?php echo esc_html( Quiz::sanitize_quiz_content( $answer->answer_title ?? '' ) ); ?>
-				</div>
-			<?php else : ?>
+			<?php endif; ?>
 				<div class="tutor-input-field">
 					<div class="tutor-input-wrapper">
 						<input
-							type="<?php echo esc_attr( $has_multiple_correct_answer ? 'checkbox' : 'radio' ); ?>"
-							class="<?php echo esc_attr( $has_multiple_correct_answer ? 'tutor-checkbox' : 'tutor-radio' ); ?>"
-							id="<?php echo esc_attr( 'attempt-review-' . $question->question_id . '-' . $index ); ?>"
+							type="<?php echo esc_attr( $input_type ); ?>"
+							class="<?php echo esc_attr( $input_class ); ?>"
+							id="<?php echo esc_attr( $input_id ); ?>"
 							<?php checked( $is_selected ); ?>
 							disabled
 						>
-						<label class="tutor-label" for="<?php echo esc_attr( 'attempt-review-' . $question->question_id . '-' . $index ); ?>">
-							<span><?php echo esc_html( Quiz::sanitize_quiz_content( $answer->answer_title ?? '' ) ); ?></span>
-						</label>
+						<?php if ( $has_title || ! $has_image ) : ?>
+							<label class="tutor-label" for="<?php echo esc_attr( $input_id ); ?>">
+								<span><?php echo esc_html( $answer_title ); ?></span>
+							</label>
+						<?php endif; ?>
 					</div>
+				</div>
+			<?php if ( $has_image ) : ?>
 				</div>
 			<?php endif; ?>
 		</div>
