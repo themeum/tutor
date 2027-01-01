@@ -8,6 +8,7 @@ use Ollyo\PaymentHub\Core\Support\Arr;
 use Ollyo\PaymentHub\Core\Payment\BasePayment;
 use Ollyo\PaymentHub\Exceptions\NotFoundException;
 use Ollyo\PaymentHub\Contracts\Config\RepositoryContract;
+use Tutor\Core\DB;
 use Tutor\PaymentGateways\Exceptions\HttpRequestException;
 use Tutor\PaymentGateways\Utils;
 
@@ -202,7 +203,7 @@ class Paypal extends BasePayment {
 				throw new ErrorException( 'Checkout Link is Invalid' );
 			}
 
-			header( "Location: {$checkoutUrl}" );
+			wp_redirect( $checkoutUrl );
 			exit();
 		} catch ( HttpRequestException $error ) {
 
@@ -228,7 +229,7 @@ class Paypal extends BasePayment {
 	public function verifyAndCreateOrderData( object $payload ): object {
 		try {
 
-			if ( ! Helper::checkWebhookVariables( $payload->server ) ) {
+			if ( ! Helper::checkWebhookVariables( $payload->server ) || ! Helper::isWebhookEventPayload( $payload->stream ) ) {
 				return new \stdClass();
 			}
 
@@ -274,6 +275,7 @@ class Paypal extends BasePayment {
 	 * @return object                     The constructed order data object.
 	 * @since  3.0.0
 	 * @since  4.2.0 Uses Utils::defaultOrderData() instead of System::defaultOrderData().
+	 * @since  4.3.0 Rejects orders with mismatched amounts and returns empty object.
 	 */
 	private function setReturnData( $payloadStream ): object {
 		$returnData = Utils::defaultOrderData();
@@ -284,13 +286,27 @@ class Paypal extends BasePayment {
 			'PENDING'   => 'pending',
 		);
 
-		$transactionInfo            = $payloadStream->resource;
-		$returnData->id             = $transactionInfo->custom_id;
-		$returnData->payment_status = $statusMap[ $transactionInfo->status ];
-		$returnData->transaction_id = $transactionInfo->id;
-		$returnData->fees           = $transactionInfo->seller_receivable_breakdown->paypal_fee->value ?? null;
-		$returnData->earnings       = $transactionInfo->seller_receivable_breakdown->net_amount->value ?? null;
+		$transactionInfo = $payloadStream->resource;
+		$orderId         = absint( $transactionInfo->custom_id ?? 0 );
 
+		$tutorOrder = DB::table( 'tutor_orders' )->where( 'id', $orderId )->first();
+		if ( ! $tutorOrder ) {
+			error_log('Paypal Error: Tutor Order Not Found for Order ID ' . $orderId); //phpcs:ignore.
+			return new \stdClass();
+		}
+
+		$is_amount_matched = ! empty( $tutorOrder->total_price ) &&
+							abs( (float) $transactionInfo->amount->value - (float) $tutorOrder->total_price ) <= 0.01; // Free trial minimum charge is 0.01.
+		if ( ! $is_amount_matched ) {
+			error_log('Order amount does not match for Order ID: ' . $orderId); //phpcs:ignore.
+			return new \stdClass();
+		}
+
+		$returnData->id              = $orderId;
+		$returnData->payment_status  = $statusMap[ $transactionInfo->status ];
+		$returnData->transaction_id  = $transactionInfo->id;
+		$returnData->fees            = $transactionInfo->seller_receivable_breakdown->paypal_fee->value ?? null;
+		$returnData->earnings        = $transactionInfo->seller_receivable_breakdown->net_amount->value ?? null;
 		$returnData->payment_payload = addslashes( json_encode( $payloadStream ) );
 		$returnData->payment_method  = $this->config->get( 'name' );
 
@@ -361,7 +377,8 @@ class Paypal extends BasePayment {
 
 		} catch ( HttpRequestException $error ) {
 			$errorMessage = Helper::handleErrorResponse( $error ) ?? $error->getMessage();
-			throw new ErrorException( esc_html( $errorMessage ) );
+			error_log( 'Paypal Refund Error: ' . $errorMessage ); //phpcs:ignore.
+			throw new ErrorException( esc_html__( 'Something Went Wrong', 'tutor' ) );
 		}
 	}
 
@@ -398,7 +415,8 @@ class Paypal extends BasePayment {
 
 		} catch ( HttpRequestException $error ) {
 			$errorMessage = Helper::handleErrorResponse( $error ) ?? $error->getMessage();
-			throw new ErrorException( esc_html( $errorMessage ) );
+			error_log( 'Paypal Refund Error: ' . $errorMessage ); //phpcs:ignore.
+			throw new ErrorException( esc_html__( 'Something Went Wrong', 'tutor' ) );
 		}
 	}
 }
