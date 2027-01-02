@@ -232,6 +232,13 @@ class QuizAttemptAbilities {
 	 * @return array
 	 */
 	private function format_attempt( object $attempt ): array {
+		$result = isset( $attempt->result ) ? (string) $attempt->result : '';
+
+		if ( '' === $result ) {
+			$computed = QuizModel::get_attempt_result( (int) $attempt->attempt_id );
+			$result   = is_string( $computed ) ? $computed : '';
+		}
+
 		return array(
 			'attempt_id'         => (int) $attempt->attempt_id,
 			'quiz_id'            => (int) $attempt->quiz_id,
@@ -239,7 +246,7 @@ class QuizAttemptAbilities {
 			'user_id'            => (int) $attempt->user_id,
 			'total_marks'        => (float) $attempt->total_marks,
 			'earned_marks'       => (float) $attempt->earned_marks,
-			'attempt_status'     => $attempt->attempt_status,
+			'result'             => $result,
 			'attempt_started_at' => $attempt->attempt_started_at,
 			'attempt_ended_at'   => $attempt->attempt_ended_at ?? null,
 		);
